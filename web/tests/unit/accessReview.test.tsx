@@ -51,9 +51,10 @@ const review: AccessReview = {
       groups: ["Design"],
       reach: [{ place: { ...team, node_id: "r", path: [] }, role: "editor", via: "group", group: "Design", expires_at: null }],
       app_passwords: [],
+      api_tokens: [],
       ssh_keys: [],
     },
-    { id: 9, username: "outside", display_name: "", guest: true, admin: false, disabled: false, groups: [], reach: [], app_passwords: [], ssh_keys: [] },
+    { id: 9, username: "outside", display_name: "", guest: true, admin: false, disabled: false, groups: [], reach: [], app_passwords: [], api_tokens: [], ssh_keys: [] },
   ],
   links: [
     {

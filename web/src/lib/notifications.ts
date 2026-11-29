@@ -10,7 +10,7 @@ export const NOTIFICATION_KINDS: { kind: NotificationKind; label: string; desc: 
   { kind: "space_full", label: t("Space almost full"), desc: t("A space you own or manage is 90% full") },
   { kind: "access_expiring", label: t("Access ending"), desc: t("Your access to something shared with you ends within 3 days") },
   { kind: "link_upload", label: t("Files received through a link"), desc: t("Someone uploads files through a link you made that accepts files") },
-  { kind: "app_password", label: t("New app password"), desc: t("An app password is created for your account") },
+  { kind: "app_password", label: t("New app password or API token"), desc: t("An app password or API token is created for your account") },
   { kind: "sign_in_method", label: t("New sign-in method"), desc: t("A Microsoft, Google, GitHub or other account is linked to yours") },
   { kind: "backup", label: t("Backups"), desc: t("Administrators: a backup fails, can't reach its location or is overdue, and when it works again") },
   { kind: "access_review", label: t("Access review"), desc: t("Administrators: a review of who can reach what is due") },
@@ -55,6 +55,11 @@ export function notificationText(n: AppNotification): { title: string; detail: s
         : { title: t("“{file}” arrived in “{name}” through a link", { file: d.file ?? "", name }), detail: "" };
     }
     case "app_password":
+      if (d.api_token)
+        return {
+          title: t("An API token “{name}” was created for your account", { name }),
+          detail: t("From {ip}. If you didn't create it, remove it under API tokens and change your password.", { ip: d.ip || "—" }),
+        };
       return {
         title: t("An app password “{name}” was created for your account", { name }),
         detail: t("From {ip}. If you didn't create it, remove it under App passwords and change your password.", { ip: d.ip || "—" }),

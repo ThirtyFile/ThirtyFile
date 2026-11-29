@@ -14,7 +14,6 @@ export default {
   "For your security, accounts can only be linked within 10 minutes of signing in.": "セキュリティのため、アカウントのリンクはサインインしてから 10 分以内にのみ行えます。",
   "Code from your app, or a recovery code": "認証アプリのコードまたは回復コード",
   "New app password": "新しいアプリパスワード",
-  "An app password is created for your account": "アカウントにアプリパスワードが作成されたとき",
   "An app password “{name}” was created for your account": "アカウントにアプリパスワード「{name}」が作成されました",
   "From {ip}. If you didn't create it, remove it under App passwords and change your password.": "アクセス元：{ip}。自分で作成していない場合は、「アプリパスワード」で削除して、パスワードを変更してください。",
   "New sign-in method": "新しいサインイン方法",

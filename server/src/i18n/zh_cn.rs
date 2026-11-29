@@ -70,6 +70,8 @@ pub(super) const TEXTS: &[(Text, &str)] = &[
     (AppPasswordBody, "你的账号刚刚创建了应用密码“{name}”（{access}），来源地址 {ip}。\n\n如果不是你创建的，请在账号菜单的“应用密码”中移除它，并修改你的密码。\n"),
     (AppPasswordReadOnly, "只能读取文件"),
     (AppPasswordReadWrite, "读取并更改文件"),
+    (ApiTokenSubject, "你的账号创建了 API 令牌“{name}”"),
+    (ApiTokenBody, "你的账号刚刚创建了 API 令牌“{name}”，来源地址 {ip}。\n\n如果不是你创建的，请在账号菜单的“API 令牌”中移除它，并修改你的密码。\n"),
     // New sign-in method
     (SignInMethodSubject, "你的账号关联了 {provider} 账号"),
     (

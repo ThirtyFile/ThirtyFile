@@ -88,6 +88,11 @@ pub(super) const TEXTS: &[(Text, &str)] = &[
     ),
     (AppPasswordReadOnly, "ファイルの読み取りのみ"),
     (AppPasswordReadWrite, "ファイルの読み取りと変更"),
+    (ApiTokenSubject, "アカウントに API トークン「{name}」が作成されました"),
+    (
+        ApiTokenBody,
+        "あなたのアカウントに API トークン「{name}」が作成されました。作成元：{ip}。\n\n心当たりがない場合は、アカウントメニューの「API トークン」で削除し、パスワードを変更してください。\n",
+    ),
     // New sign-in method
     (SignInMethodSubject, "アカウントに {provider} アカウントがリンクされました"),
     (

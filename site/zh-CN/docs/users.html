@@ -98,13 +98,13 @@
         <h2 id="users">用户</h2>
         <p>打开<strong>控制面板 › 用户</strong>。要查找用户，在右上角搜索框输入部分用户名、显示名称或邮箱地址。</p>
         <ul>
-          <li>使用用户名和初始密码<strong>创建</strong>账号。用户首次登录时，必须先选择自己的密码，才能继续其他操作；管理员为其设置新密码后也一样。设置新密码还会让所有设备退出登录，并移除应用密码、密码重置链接和<a href="sign-in.html#link">关联的登录方式</a>。</li>
+          <li>使用用户名和初始密码<strong>创建</strong>账号。用户首次登录时，必须先选择自己的密码，才能继续其他操作；管理员为其设置新密码后也一样。设置新密码还会让所有设备退出登录，并移除应用密码、API 令牌、密码重置链接和<a href="sign-in.html#link">关联的登录方式</a>。</li>
           <li><strong>角色</strong>：管理员可以打开控制面板，普通用户不能。</li>
           <li><strong>权限</strong>：<strong>编辑</strong>（含上传）、<strong>删除</strong>和<strong>分享</strong>。<strong>分享</strong>包括分享链接、<strong>共享给…</strong>和管理空间成员，个人空间也适用。没有这些权限的账号只能查看。列表的<strong>权限</strong>列使用相同名称。</li>
           <li><strong>空间大小</strong>：用户允许存储的数据量。<code>0</code> 表示不限制。</li>
           <li><strong>创建“我的文件”</strong>：决定是否给用户<a href="#personal">个人空间</a>及其存储位置。两项初始值都采用<strong>控制面板 › 常规</strong>设置。</li>
-          <li><strong>禁用</strong>账号可阻止登录，不删除文件。其<a href="account.html#app-passwords">应用密码</a>也会失效。</li>
-          <li><strong>重置两步验证</strong>适用于丢失手机和恢复码的用户。与重置密码一样，会让所有设备退出登录，并移除<a href="account.html#app-passwords">应用密码</a>。名称旁的盾牌表示已开启两步验证。</li>
+          <li><strong>禁用</strong>账号可阻止登录，不删除文件。其<a href="account.html#app-passwords">应用密码</a>和 <a href="account.html#api-tokens">API 令牌</a>也会失效。</li>
+          <li><strong>重置两步验证</strong>适用于丢失手机和恢复码的用户。与重置密码一样，会让所有设备退出登录，并移除<a href="account.html#app-passwords">应用密码</a>和 <a href="account.html#api-tokens">API 令牌</a>。名称旁的盾牌表示已开启两步验证。</li>
           <li><strong>设备</strong>列出用户已登录的浏览器。可让单个设备退出，或通过<strong>在所有设备上退出登录</strong>让全部退出。操作会记录在活动日志和该用户的登录历史中。</li>
         </ul>
         <p>设置新密码、更改角色、重置两步验证和创建管理员会让别人能使用账号；<strong>控制面板 › 电子邮件</strong>和<strong>控制面板 › 单点登录</strong>的设置则决定重置密码的邮件发到哪里、谁能登录。所以这些操作都会先要求输入你自己的密码，开启了两步验证时还要输入验证码。如果你使用单点登录，请在登录后 10 分钟内进行。</p>
@@ -236,7 +236,7 @@ def genuine(secret: str, headers, body: bytes) -> bool:
         <ul>
           <li><strong>空间与文件夹：</strong>每个团队空间与公司空间的成员及其角色、空间内单独共享的文件夹，以及受限文件夹与其中有访问权限的人。个人空间只显示数量：每个人共享了多少项目，从不显示名称。</li>
           <li><strong>有结束日期的访问权限</strong>，最快到期的排在最前。</li>
-          <li><strong>人员：</strong>每个账号（或只显示访客）经由授权可访问的每个空间与文件夹，包含直接授权、通过用户组或“所有人”，以及角色与结束日期；还有其应用密码与 SSH 密钥及上次使用时间。</li>
+          <li><strong>人员：</strong>每个账号（或只显示访客）经由授权可访问的每个空间与文件夹，包含直接授权、通过用户组或“所有人”，以及角色与结束日期；还有其应用密码、API 令牌与 SSH 密钥及上次使用时间。</li>
           <li><strong>外部访问：</strong>分享链接（创建者、期限、是否有密码、上次打开时间）、S3 密钥与 FTP 接收文件夹。</li>
         </ul>
         <p>已结束的项目不会列出。管理员本身的访问权限也不会列出：管理员无需授权即可管理团队与公司空间。每个部分都能导出 CSV，点<strong>打印</strong>可打印整页。在<strong>定期审查</strong>中选择间隔（每 30、90、180 或 365 天），到期时会通知管理员；完成后点<strong>标记为已审查</strong>，此操作会记录在活动日志中，下次审查从此时起算。</p>

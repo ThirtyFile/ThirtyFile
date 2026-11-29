@@ -11,6 +11,7 @@ use crate::{
     util::{now, sha256_hex},
 };
 
+pub mod api_tokens;
 pub mod app_passwords;
 pub mod pending;
 pub mod sftp;
@@ -164,6 +165,10 @@ pub struct User {
     #[sqlx(skip)]
     #[serde(skip)]
     pub activity_source: Option<String>,
+    /// What the API token the request signed in with allows (auth/api_tokens.rs); None for every other way of signing in
+    #[sqlx(skip)]
+    #[serde(skip)]
+    pub api_token: Option<api_tokens::ApiToken>,
     /// A verified protocol actor may act only below this stable folder identity.
     #[sqlx(skip)]
     #[serde(skip)]
@@ -211,6 +216,7 @@ pub async fn current_user(conn: &mut sqlx::SqliteConnection, actor: &User) -> Ap
     current.shared_root = actor.shared_root.clone();
     current.session_id = actor.session_id.clone();
     current.activity_source = actor.activity_source.clone();
+    current.api_token = actor.api_token.clone();
     current.protocol_root = actor.protocol_root.clone();
     current.protocol_key = actor.protocol_key.clone();
     current.sftp_credential = actor.sftp_credential.clone();
@@ -257,11 +263,14 @@ async fn session_user(parts: &mut Parts, st: &AppState) -> Result<User, AppError
         user.session_id = None;
         return Ok(user);
     }
-    // App passwords only count on the routes that allow them (file operations); elsewhere the header is ignored
+    // App passwords and API tokens only count on the registered operations (operations/); elsewhere the header is ignored
     if parts.extensions.get::<app_passwords::AllowAppPasswords>().is_some()
         && let Some(credential) = app_passwords::credential(&parts.headers)
     {
-        return app_passwords::authenticate(parts, st, credential).await;
+        return match &credential {
+            app_passwords::Credential::Bearer(token) if token.starts_with(api_tokens::PREFIX) => api_tokens::authenticate(parts, st, token).await,
+            _ => app_passwords::authenticate(parts, st, credential).await,
+        };
     }
     let token = get_cookie(&parts.headers, SESSION_COOKIE).ok_or_else(AppError::unauthorized)?;
     let sql = format!(
@@ -514,12 +523,13 @@ pub fn user_agent(headers: &HeaderMap) -> String {
     headers.get(header::USER_AGENT).and_then(|v| v.to_str().ok()).unwrap_or_default().chars().take(300).collect()
 }
 
-/// Ends a user's sign-in sessions (all but the one whose token hash is `keep`) and removes their app passwords and
-/// password reset links: after the password changed or was reset, or two-factor sign-in was reset. Sign-ins waiting
+/// Ends a user's sign-in sessions (all but the one whose token hash is `keep`) and removes their app passwords, API
+/// tokens and password reset links: after the password changed or was reset, or two-factor sign-in was reset. Sign-ins waiting
 /// for their second step end with the password they were started with (`twofactor::ticket`).
 pub async fn sign_out_everywhere(conn: &mut sqlx::SqliteConnection, user_id: i64, keep: Option<&str>) -> AppResult<()> {
     sqlx::query("DELETE FROM sessions WHERE user_id = ? AND token_hash IS NOT ?").bind(user_id).bind(keep).execute(&mut *conn).await?;
     sqlx::query("DELETE FROM app_passwords WHERE user_id = ?").bind(user_id).execute(&mut *conn).await?;
+    sqlx::query("DELETE FROM api_tokens WHERE user_id = ?").bind(user_id).execute(&mut *conn).await?;
     sqlx::query("DELETE FROM password_resets WHERE user_id = ?").bind(user_id).execute(&mut *conn).await?;
     Ok(())
 }

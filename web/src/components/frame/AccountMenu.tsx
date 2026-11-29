@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { leaveAfterSignOut } from "@/lib/signOut";
 import {
+  BotIcon,
   AppWindowIcon,
   BellIcon,
   ChevronsUpDownIcon,
@@ -37,6 +38,7 @@ import { LoginLogDialog } from "@/components/logs/LoginLog";
 import { LinkedAccountsDialog } from "@/components/LinkedAccountsDialog";
 import { DevicesDialog } from "@/components/DevicesDialog";
 import { AppPasswordsDialog } from "@/components/AppPasswordsDialog";
+import { ApiTokensDialog } from "@/components/ApiTokensDialog";
 import { SftpKeysDialog } from "@/components/SftpKeysDialog";
 import { TwoFactorDialog } from "@/components/TwoFactor";
 import { PasskeysDialog } from "@/components/PasskeysDialog";
@@ -61,6 +63,7 @@ export function AccountMenu({ usage }: { usage: string | null }) {
   const [showAccounts, setShowAccounts] = useState(false);
   const [showDevices, setShowDevices] = useState(false);
   const [showAppPasswords, setShowAppPasswords] = useState(false);
+  const [showApiTokens, setShowApiTokens] = useState(false);
   const [showSftpKeys, setShowSftpKeys] = useState(false);
   const [showTwoFactor, setShowTwoFactor] = useState(false);
   const [showPasskeys, setShowPasskeys] = useState(false);
@@ -139,6 +142,9 @@ export function AccountMenu({ usage }: { usage: string | null }) {
               <DropdownMenuItem onClick={() => setShowAppPasswords(true)}>
                 <KeySquareIcon /> {t("App passwords")}
               </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setShowApiTokens(true)}>
+                <BotIcon /> {t("API tokens")}
+              </DropdownMenuItem>
               <DropdownMenuItem onClick={() => setShowLogins(true)}>
                 <HistoryIcon /> {t("My sign-in history")}
               </DropdownMenuItem>
@@ -212,6 +218,7 @@ export function AccountMenu({ usage }: { usage: string | null }) {
       {showAccounts && <LinkedAccountsDialog onClose={() => setShowAccounts(false)} />}
       {showDevices && <DevicesDialog onClose={() => setShowDevices(false)} />}
       {showAppPasswords && <AppPasswordsDialog onClose={() => setShowAppPasswords(false)} />}
+      {showApiTokens && <ApiTokensDialog onClose={() => setShowApiTokens(false)} />}
       {showSftpKeys && <SftpKeysDialog onClose={() => setShowSftpKeys(false)} />}
       {showTwoFactor && <TwoFactorDialog onClose={() => setShowTwoFactor(false)} />}
       {showPasskeys && <PasskeysDialog onClose={() => setShowPasskeys(false)} />}

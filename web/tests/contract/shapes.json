@@ -409,6 +409,20 @@
     "version": "",
     "version_keep": 0
   },
+  "NewApiToken": {
+    "api_token": {
+      "created_at": 0,
+      "expires_at": 0,
+      "id": "",
+      "last_ip": "",
+      "last_used_at": null,
+      "name": "",
+      "permissions": [
+        ""
+      ]
+    },
+    "token": ""
+  },
   "NewAppPassword": {
     "app_password": {
       "created_at": 0,

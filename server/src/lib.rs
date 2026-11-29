@@ -11,6 +11,7 @@ mod access_review;
 mod admin;
 mod alerts;
 mod analytics;
+mod api_tokens;
 pub mod app;
 mod archive;
 mod auth;

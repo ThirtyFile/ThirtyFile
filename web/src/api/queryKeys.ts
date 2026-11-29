@@ -13,6 +13,7 @@ export const keys = {
   twoFactor: () => ["two-factor"],
   passkeys: () => ["passkeys"],
   appPasswords: () => ["app-passwords"],
+  apiTokens: () => ["api-tokens"],
   identities: () => ["identities"],
   /** Someone's signed-in devices: the person's own ("me"), or an account's (administrators) */
   devices: (user: number | "me") => ["devices", user],

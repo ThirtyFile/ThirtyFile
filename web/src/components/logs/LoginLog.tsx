@@ -38,6 +38,9 @@ export const LOGIN_EVENTS: Record<string, { label: string; tone?: string }> = {
   ftp_failed: { label: t("FTP sign-in failed"), tone: "text-destructive" },
   app_password_created: { label: t("App password created"), tone: "text-brand" },
   app_password_revoked: { label: t("App password removed") },
+  api_token_failed: { label: t("Wrong API token"), tone: "text-destructive" },
+  api_token_created: { label: t("API token created"), tone: "text-brand" },
+  api_token_revoked: { label: t("API token removed") },
   "2fa_failed": { label: t("Wrong two-factor code"), tone: "text-destructive" },
   "2fa_enabled": { label: t("Two-factor sign-in turned on"), tone: "text-brand" },
   "2fa_disabled": { label: t("Two-factor sign-in turned off"), tone: "text-amber-600 dark:text-amber-400" },
@@ -56,6 +59,7 @@ const METHOD_LABEL: Record<string, string> = {
   google: "Google",
   github: "GitHub",
   app_password: t("App password"),
+  api_token: t("API token"),
   ftp: "FTP",
   passkey: t("Passkey"),
   ldap: t("Directory"),
@@ -89,6 +93,7 @@ const EVENT_GROUPS = [
       "locked",
       "sso_denied",
       "app_password_failed",
+      "api_token_failed",
       "ftp_failed",
       "2fa_failed",
       "passkey_failed",
@@ -105,6 +110,7 @@ const EVENT_GROUPS = [
   },
   { label: t("Passkeys"), options: ["passkey_added", "passkey_removed"].map((v) => ({ value: v, label: LOGIN_EVENTS[v].label })) },
   { label: t("App passwords"), options: ["app_password_created", "app_password_revoked"].map((v) => ({ value: v, label: LOGIN_EVENTS[v].label })) },
+  { label: t("API tokens"), options: ["api_token_created", "api_token_revoked"].map((v) => ({ value: v, label: LOGIN_EVENTS[v].label })) },
 ];
 
 /**
@@ -179,7 +185,9 @@ export function LoginLog({ userId, admin, className }: { userId?: number; admin?
                     <td className={cn("px-2.5 py-1.5 whitespace-nowrap", ev?.tone)}>{ev?.label ?? r.event}</td>
                     <td className="px-2.5 py-1.5 whitespace-nowrap">
                       <span className="inline-flex items-center gap-1.5">
-                        {r.method !== "password" && r.method !== "app_password" && r.method !== "ftp" && <ProviderIcon provider={r.method} className="size-3.5" />}
+                        {r.method !== "password" && r.method !== "app_password" && r.method !== "api_token" && r.method !== "ftp" && (
+                          <ProviderIcon provider={r.method} className="size-3.5" />
+                        )}
                         {METHOD_LABEL[r.method] ?? r.method}
                       </span>
                     </td>

@@ -1,0 +1,131 @@
+//! Signing a request in with an API token (api_tokens.rs: making and listing them). An API token works on the API's
+//! registered operations only (operations/), and only on those its permissions cover: never on WebDAV or SFTP, which
+//! take app passwords. What it may do is never more than the account may do at that moment.
+
+use std::net::SocketAddr;
+
+use axum::{
+    extract::ConnectInfo,
+    http::{StatusCode, request::Parts},
+};
+
+use crate::{
+    auth::{self, User, client_ip, limit_key_ip},
+    error::{AppError, AppResult},
+    logs,
+    operations::{Level, Matched, Permission},
+    state::AppState,
+    util::{now, sha256_hex},
+};
+
+/// A token is `tft_<id>_<secret>` (api_tokens.rs)
+pub const PREFIX: &str = "tft_";
+pub const ID_LEN: usize = 12;
+
+/// What the API token a request signed in with allows
+#[derive(Debug, Clone)]
+pub struct ApiToken {
+    pub permissions: Vec<Permission>,
+}
+
+impl ApiToken {
+    pub fn permits(&self, needed: Permission) -> bool {
+        needed == Permission::Any || self.permissions.contains(&needed)
+    }
+}
+
+/// The refusal of something the token's permissions don't cover
+pub fn lacks(needed: Permission) -> AppError {
+    AppError::forbidden(format!("This API token needs the permission {}", needed.name())).with_code("token_permission")
+}
+
+#[derive(sqlx::FromRow)]
+struct Row {
+    user_id: i64,
+    username: String,
+    name: String,
+    token_hash: String,
+    permissions: String,
+    expires_at: i64,
+    last_used_at: Option<i64>,
+    disabled: bool,
+}
+
+/// Looks the token up by its public id
+async fn find(st: &AppState, token: &str) -> AppResult<Option<(String, Row)>> {
+    let Some((id, _)) = token.strip_prefix(PREFIX).and_then(|t| t.split_once('_')) else { return Ok(None) };
+    if id.len() != ID_LEN || !id.chars().all(|c| c.is_ascii_alphanumeric()) {
+        return Ok(None);
+    }
+    let row: Option<Row> = sqlx::query_as(
+        "SELECT t.user_id, u.username, t.name, t.token_hash, t.permissions, t.expires_at, t.last_used_at, u.disabled
+         FROM api_tokens t JOIN users u ON u.id = t.user_id WHERE t.id = ?",
+    )
+    .bind(id)
+    .fetch_optional(&st.db)
+    .await?;
+    Ok(row.map(|r| (id.to_string(), r)))
+}
+
+/// Signs a request in with an API token (called by the `User` extractor on registered operations)
+pub async fn authenticate(parts: &Parts, st: &AppState, token: &str) -> AppResult<User> {
+    use subtle::ConstantTimeEq;
+    // Only a registered operation says what it needs: anywhere else the token signs nothing in
+    let Some(Matched(operation)) = parts.extensions.get::<Matched>().copied() else { return Err(AppError::unauthorized()) };
+    let ip = parts.extensions.get::<ConnectInfo<SocketAddr>>().map(|c| client_ip(st, c.0, &parts.headers)).unwrap_or_default();
+    // Guessing is limited like signing in: failures per address, the same window and limit as wrong passwords
+    let key = format!("ip:{}", limit_key_ip(&ip));
+    if auth::attempts_exhausted(st, &key, auth::IP_FAIL_LIMIT) {
+        return Err(AppError::new(StatusCode::TOO_MANY_REQUESTS, "Too many failed sign-in attempts. Try again in 15 minutes."));
+    }
+    let found = find(st, token).await?;
+    let valid = |r: &Row| {
+        let hash = sha256_hex(token.as_bytes());
+        let same: bool = hash.len() == r.token_hash.len() && hash.as_bytes().ct_eq(r.token_hash.as_bytes()).into();
+        same && r.expires_at > now() && !r.disabled
+    };
+    let (id, row) = match found {
+        Some((id, row)) if valid(&row) => (id, row),
+        owner => {
+            auth::begin_attempt(st, &key, auth::IP_FAIL_LIMIT);
+            let locked = auth::attempts_exhausted(st, &key, auth::IP_FAIL_LIMIT);
+            // A known token with a wrong secret (or an expired one) is recorded in its owner's sign-in log
+            let user_id = owner.as_ref().map(|(_, r)| r.user_id);
+            let name = owner.map(|(_, r)| r.username).unwrap_or_default();
+            logs::record_login_via(st, user_id, &name, "api_token_failed", "api_token", &ip, &parts.headers);
+            if locked {
+                logs::record_login_via(st, user_id, &name, "locked", "api_token", &ip, &parts.headers);
+            }
+            return Err(AppError::new(StatusCode::UNAUTHORIZED, "Wrong or expired API token"));
+        }
+    };
+    let allowed = ApiToken { permissions: row.permissions.split_whitespace().filter_map(Permission::parse).collect() };
+    // What can't be undone is for a person: no permission of a token covers it
+    if operation.level == Level::Approval {
+        return Err(AppError::forbidden("An API token can't do this: do it in the browser").with_code("approval_required"));
+    }
+    if !allowed.permits(operation.permission) {
+        return Err(lacks(operation.permission));
+    }
+    if row.last_used_at.is_none_or(|t| now() - t >= auth::SESSION_TOUCH) {
+        touch(st.clone(), id, ip);
+    }
+    let mut conn = st.db.acquire().await?;
+    let mut user = auth::user_by_id(st, &mut conn, row.user_id).await?.ok_or_else(AppError::unauthorized)?;
+    user.can_share = false;
+    user.api_token = Some(allowed);
+    // Named in the activity log, so what a program did can be told from what the person did
+    user.activity_source = Some(format!("API token {}", row.name));
+    Ok(user)
+}
+
+/// Records that a token was used (in the background, at most every few minutes)
+fn touch(st: AppState, id: String, ip: String) {
+    tokio::spawn(async move {
+        let _w = st.write_lock.lock().await;
+        let res = sqlx::query("UPDATE api_tokens SET last_used_at = ?, last_ip = ? WHERE id = ?").bind(now()).bind(ip).bind(&id).execute(&st.db).await;
+        if let Err(e) = res {
+            tracing::debug!("Couldn't record the use of an API token: {e}");
+        }
+    });
+}
