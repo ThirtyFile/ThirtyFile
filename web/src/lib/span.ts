@@ -29,6 +29,8 @@ export interface FolderSpan extends ListSpan {
   folder: string;
   sort: SortKey;
   order: SortOrder;
+  /** The folder's visibility filter when this selection was made */
+  hideHidden?: boolean;
   /** How many items it held when selected */
   count: number;
 }
@@ -84,7 +86,7 @@ export async function* batchesOf(picked: Picked): AsyncGenerator<string[]> {
   const smart = smartOf(span.folder);
   do {
     const req = { sort: span.sort, order: span.order, from: span.from?.id, to: span.to?.id, except: [...span.except], after };
-    const page = smart !== null ? await api.smartSelection(smart, req) : await api.selection(span.folder, req);
+    const page = smart !== null ? await api.smartSelection(smart, req) : await api.selection(span.folder, { ...req, hide_hidden: span.hideHidden || undefined });
     const ids = done.size ? page.ids.filter((id) => !done.has(id)) : page.ids;
     if (ids.length) yield ids;
     after = page.next ?? undefined;

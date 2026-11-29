@@ -98,7 +98,7 @@ export function ColumnsView({ p, s, a, list }: { p: ExplorerProps; s: ExplorerSt
     if (item.kind !== "folder") return;
     // An empty folder has nothing to go to (as far as its column has loaded it)
     const sort = p.sort ?? { key: "name", order: "asc" };
-    const first = qc.getQueryData<PositionedPage<Node>>([...windowsKey(item.id, sort.key, sort.order), 0]);
+    const first = qc.getQueryData<PositionedPage<Node>>([...windowsKey(item.id, sort.key, sort.order, p.hideHidden), 0]);
     if (first && first.total === 0) return;
     // Back into a folder whose columns were kept: what was open in it is selected again
     const next = trail[depth + 1]?.id === item.id ? trail[depth + 2]?.id : undefined;
@@ -267,7 +267,7 @@ function Column({
 }) {
   const sort = p.sort ?? { key: "name" as const, order: "asc" as const };
   // The open folder's items are the explorer's; another folder's are loaded here, the same way
-  const windows = useFolderWindows(folder?.id, sort.key, sort.order, enabled && !open && !!folder);
+  const windows = useFolderWindows(folder?.id, sort.key, sort.order, enabled && !open && !!folder, p.hideHidden);
   const items = windows.list;
   const nav = useRef<ListNav | null>(null);
   const marked = useMemo(() => new Set(next ? [next] : []), [next]);
@@ -291,7 +291,7 @@ function Column({
   // Named after its folder, but not a list: a list box may hold only its items, not a message
   const empty = (
     <div role="group" aria-label={label} className="px-3 py-4 text-xs text-muted-foreground">
-      {t("This folder is empty.")}
+      {p.hideHidden ? t("No items to display.") : t("This folder is empty.")}
     </div>
   );
   let body: ReactNode;

@@ -70,3 +70,9 @@ export function usePersisted<T>(key: string, initial: T, valid: (v: T) => boolea
   };
   return [value, set];
 }
+
+/** Dotfiles are hidden by default in single-user sandboxes. */
+export function useShowHiddenFiles() {
+  const { single_user } = useMe();
+  return usePersisted(single_user ? "tf-show-hidden-single-user" : "tf-show-hidden", !single_user);
+}

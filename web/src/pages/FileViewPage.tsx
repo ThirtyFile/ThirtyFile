@@ -30,7 +30,7 @@ import { ItemError } from "@/components/ErrorState";
 import { FileViewer } from "@/components/FileViewer";
 import { crumbPath, Frame, ToolButton, ToolSeparator } from "@/components/Frame";
 import { ShareDialog } from "@/components/ShareDialog";
-import { useMe } from "@/lib/session";
+import { useMe, useShowHiddenFiles } from "@/lib/session";
 import { useDetailsPane } from "@/lib/detailsPane";
 import { extOf, formatBytes, formatDateTime } from "@/lib/utils";
 import { hasDraft } from "@/lib/drafts";
@@ -79,9 +79,10 @@ export function FileViewPage() {
   // Previous / next file of the folder, in the order the folder is sorted in. The pages are the folder list's (already
   // loaded when the file was opened from it); otherwise only as many are loaded as it takes to find the file after this one
   const [sort] = useSort();
+  const [showHidden] = useShowHiddenFiles();
   const parentId = node?.parent_id ?? undefined;
   const nodeId = node?.id;
-  const { list } = useFolderWindows(parentId, sort.key, sort.order, !!parentId && node?.kind === "file");
+  const { list } = useFolderWindows(parentId, sort.key, sort.order, !!parentId && node?.kind === "file", !showHidden);
   // Where the file is in its folder (asked of the server when that part isn't loaded): the parts around it load
   const [located, setLocated] = useState<{ id: string; at: number | null } | null>(null);
   const known = list.total >= 0;

@@ -102,9 +102,9 @@ export function toKeep(starts: readonly number[], shown: [number, number], keep 
 }
 
 /** The cache key of a folder's parts; the part's start follows it */
-export const windowsKey = (folder: string | undefined, sort: SortKey, order: SortOrder): QueryKey => keys.childrenAt(folder, sort, order);
+export const windowsKey = (folder: string | undefined, sort: SortKey, order: SortOrder, hideHidden = false): QueryKey => keys.childrenAt(folder, sort, order, hideHidden);
 
-const startOf = (q: Query) => q.queryKey[5] as number;
+const startOf = (q: Query) => q.queryKey.at(-1) as number;
 
 /** Whether `key` begins with `prefix` (whose parts are plain values: ids, sort keys): compared part by part, since the
  * cache tells every subscriber of every change while files arrive */
@@ -140,7 +140,7 @@ function useCacheVersion(key: QueryKey) {
 
 /** Where a list's parts come from: a folder's items, or what a smart folder holds */
 export interface WindowSource<T> {
-  /** The cache key of the parts (5 parts long); the part's start follows it */
+  /** The cache key of the parts; the part's start follows it */
   key: QueryKey;
   /** The part from `start` on, with how many items the list has */
   part(start: number, limit: number, signal: AbortSignal): Promise<PositionedPage<T>>;
@@ -149,14 +149,14 @@ export interface WindowSource<T> {
 }
 
 /** A folder's items, a part at a time (see the top of this file) */
-export function useFolderWindows(folder: string | undefined, sort: SortKey, order: SortOrder, enabled = true) {
+export function useFolderWindows(folder: string | undefined, sort: SortKey, order: SortOrder, enabled = true, hideHidden = false) {
   const source = useMemo<WindowSource<Node>>(
     () => ({
-      key: windowsKey(folder, sort, order),
-      part: (start, limit, signal) => api.childrenAt(folder!, sort, order, start, limit, signal),
-      position: async (id) => (folder ? (await api.position(folder, id, sort, order)).position : null),
+      key: windowsKey(folder, sort, order, hideHidden),
+      part: (start, limit, signal) => api.childrenAt(folder!, sort, order, start, limit, signal, hideHidden),
+      position: async (id) => (folder ? (await api.position(folder, id, sort, order, hideHidden)).position : null),
     }),
-    [folder, sort, order],
+    [folder, sort, order, hideHidden],
   );
   return useWindows(source, enabled && !!folder);
 }
@@ -181,7 +181,7 @@ export function useWindows<T extends { id: string }>(source: WindowSource<T>, en
         qc
           .getQueryCache()
           .findAll({ queryKey: key })
-          .filter((q) => q.queryKey.length === 6 && q.state.data)
+          .filter((q) => q.queryKey.length === key.length + 1 && q.state.data)
           .map((q) => {
             const d = q.state.data as PositionedPage<T>;
             return { start: startOf(q), items: d.items, total: d.total, at: q.state.dataUpdatedAt };
@@ -208,7 +208,7 @@ export function useWindows<T extends { id: string }>(source: WindowSource<T>, en
   useEffect(() => {
     if (!outdated) return;
     const stale = new Set(outdated.split(",").map(Number));
-    const predicate = (q: Query) => q.queryKey.length === 6 && stale.has(startOf(q));
+    const predicate = (q: Query) => q.queryKey.length === key.length + 1 && stale.has(startOf(q));
     qc.removeQueries({ queryKey: key, predicate, type: "inactive" });
     void qc.invalidateQueries({ queryKey: key, predicate });
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- the key is the text
@@ -219,7 +219,7 @@ export function useWindows<T extends { id: string }>(source: WindowSource<T>, en
     const cached = qc
       .getQueryCache()
       .findAll({ queryKey: key })
-      .filter((q) => q.queryKey.length === 6);
+      .filter((q) => q.queryKey.length === key.length + 1);
     if (cached.length <= KEEP) return;
     const keep = toKeep(cached.map(startOf), shown);
     for (const q of cached) if (!keep.has(startOf(q)) && !q.getObserversCount()) qc.removeQueries({ queryKey: q.queryKey, exact: true });
@@ -257,6 +257,6 @@ export function useWindows<T extends { id: string }>(source: WindowSource<T>, en
     /** A part in view couldn't be loaded: retrying loads it again (in its place, so nothing shows twice) */
     partError: built.total >= 0 ? (results.find((r) => r.error)?.error ?? null) : null,
     loadingMore: results.some((r) => r.isFetching),
-    retry: () => qc.invalidateQueries({ queryKey: key, predicate: (q) => q.queryKey.length === 6 && (!!q.state.error || q.getObserversCount() > 0) }),
+    retry: () => qc.invalidateQueries({ queryKey: key, predicate: (q) => q.queryKey.length === key.length + 1 && (!!q.state.error || q.getObserversCount() > 0) }),
   };
 }

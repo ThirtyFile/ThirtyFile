@@ -10,7 +10,7 @@ import { InlineRename } from "@/components/InlineRename";
 import { useClickToRename } from "@/lib/clickToRename";
 import { capsFor, capsOf } from "@/lib/drives";
 import { refreshFiles, renamed } from "@/lib/queries";
-import { useMe } from "@/lib/session";
+import { useMe, useShowHiddenFiles } from "@/lib/session";
 import { toastWithUndo } from "@/lib/undo";
 import { useStyleKit } from "@/components/style";
 import { ToolButton } from "@/components/frame/ToolButton";
@@ -207,9 +207,10 @@ function TreeFolder({
   restricted?: boolean;
 }) {
   const open = useExpanded().has(id);
+  const [showHidden] = useShowHiddenFiles();
   const children = useQuery({
-    queryKey: keys.folders(id),
-    queryFn: ({ signal }) => api.children(id, "name", "asc", true, signal),
+    queryKey: keys.folders(id, !showHidden),
+    queryFn: ({ signal }) => api.children(id, "name", "asc", true, signal, !showHidden),
     enabled: open,
   });
   // No folders in it: no arrow to expand (its listing, once loaded, is what counts)
@@ -280,9 +281,10 @@ function SpaceRoot({
   offline?: string | null;
 }) {
   const open = useExpanded().has(rootId);
+  const [showHidden] = useShowHiddenFiles();
   const folders = useQuery({
-    queryKey: keys.folders(rootId),
-    queryFn: ({ signal }) => api.children(rootId, "name", "asc", true, signal),
+    queryKey: keys.folders(rootId, !showHidden),
+    queryFn: ({ signal }) => api.children(rootId, "name", "asc", true, signal, !showHidden),
     enabled: open,
   });
   const empty = folders.data?.length === 0;

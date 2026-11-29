@@ -26,17 +26,18 @@ export const SORT_KEYS = ["name", "updated", "created", "size", "type"] as const
 /** Folders and files: listing, changing, the trash, search, favorites, tasks and versions */
 export const filesApi = {
   node: (id: string, signal?: AbortSignal) => get<NodeInfo>(enc`/nodes/${id}`, signal).then((n) => ({ ...n, drive: { ...n.drive, name: driveName(n.drive) } })),
-  children: (id: string, sort?: SortKey, order?: SortOrder, foldersOnly?: boolean, signal?: AbortSignal) =>
-    get<Node[]>(enc`/nodes/${id}/children` + qs({ sort, order, folders_only: foldersOnly ? "true" : undefined }), signal),
-  childrenPage: (id: string, sort: SortKey, order: SortOrder, limit: number, after?: string, signal?: AbortSignal) =>
-    get<CursorPage<Node>>(enc`/nodes/${id}/children` + qs({ sort, order, limit: String(limit), after }), signal),
+  children: (id: string, sort?: SortKey, order?: SortOrder, foldersOnly?: boolean, signal?: AbortSignal, hideHidden?: boolean) =>
+    get<Node[]>(enc`/nodes/${id}/children` + qs({ sort, order, folders_only: foldersOnly ? "true" : undefined, hide_hidden: hideHidden ? "true" : undefined }), signal),
+  childrenPage: (id: string, sort: SortKey, order: SortOrder, limit: number, after?: string, signal?: AbortSignal, hideHidden?: boolean) =>
+    get<CursorPage<Node>>(enc`/nodes/${id}/children` + qs({ sort, order, limit: String(limit), after, hide_hidden: hideHidden ? "true" : undefined }), signal),
   /** The part of a folder from `offset` on (a large folder is shown a part at a time), with how many items it has */
-  childrenAt: (id: string, sort: SortKey, order: SortOrder, offset: number, limit: number, signal?: AbortSignal) =>
-    get<PositionedPage<Node>>(enc`/nodes/${id}/children` + qs({ sort, order, limit: String(limit), offset: String(offset) }), signal),
+  childrenAt: (id: string, sort: SortKey, order: SortOrder, offset: number, limit: number, signal?: AbortSignal, hideHidden?: boolean) =>
+    get<PositionedPage<Node>>(enc`/nodes/${id}/children` + qs({ sort, order, limit: String(limit), offset: String(offset), hide_hidden: hideHidden ? "true" : undefined }), signal),
   /** Where an item is in a folder's listing (null: not in it) */
-  position: (id: string, item: string, sort: SortKey, order: SortOrder) => get<{ position: number | null; total: number }>(enc`/nodes/${id}/position` + qs({ item, sort, order })),
+  position: (id: string, item: string, sort: SortKey, order: SortOrder, hideHidden?: boolean) =>
+    get<{ position: number | null; total: number }>(enc`/nodes/${id}/position` + qs({ item, sort, order, hide_hidden: hideHidden ? "true" : undefined })),
   /** The ids of items selected in a folder (all of them, or from one to another, less some), a batch at a time */
-  selection: (id: string, req: { sort: SortKey; order: SortOrder; from?: string; to?: string; except: string[]; after?: string }) =>
+  selection: (id: string, req: { sort: SortKey; order: SortOrder; from?: string; to?: string; except: string[]; after?: string; hide_hidden?: boolean }) =>
     post<{ ids: string[]; next: string | null }>(enc`/nodes/${id}/select`, req),
   /** What a typed path names; `aliases` maps names as the UI language shows them to the ones paths use */
   findPath: (path: string, aliases: Record<string, string>) => post<FoundPath>("/nodes/find", { path, aliases }),

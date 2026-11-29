@@ -201,6 +201,11 @@ function ViewOptions({ p, s }: { p: ExplorerProps; s: ExplorerState }) {
       <DropdownMenuCheckboxItem checked={s.detailsOpen} onCheckedChange={s.setDetailsOpen} closeOnClick>
         <PanelRightIcon /> {t("Details pane")}
       </DropdownMenuCheckboxItem>
+      {p.onShowHiddenChange && (
+        <DropdownMenuCheckboxItem checked={!p.hideHidden} onCheckedChange={p.onShowHiddenChange} closeOnClick>
+          {t("Show hidden files")}
+        </DropdownMenuCheckboxItem>
+      )}
     </>
   );
 }
