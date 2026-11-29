@@ -180,7 +180,7 @@ tfile files list --profile work</code></pre><ul>
   <li><code>tfile auth logout</code> forgets a token on this computer. To stop it from working at all, remove it in the web interface.</li>
 </ul>
 <h2 id="single-user">Single-user mode</h2>
-<p>In <a href="single-user.html">single-user mode</a> there are no tokens:</p><pre><code>tfile auth login --server http://localhost:8080 --no-token</code></pre><div class="note">Without a token nothing is limited: every program on that computer can do what the page itself can, deleting for good included.</div>
+<p>In <a href="single-user.html">single-user mode</a> there are no tokens:</p><pre><code>tfile auth login --server http://localhost:8080 --no-token</code></pre><div class="note">Without a token nothing is limited: every program on that computer can do what the page itself can, deleting for good included. With <a href="single-user.html#no-history"><code>THIRTYFILE_KEEP_HISTORY=false</code></a> there is no trash: <code>tfile files trash</code> deletes for good.</div>
       </main>
     </div>
     <footer class="site-footer">

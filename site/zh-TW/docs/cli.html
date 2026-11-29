@@ -180,7 +180,7 @@ tfile files list --profile work</code></pre><ul>
   <li><code>tfile auth logout</code> 只清除這台電腦上的權杖。要讓權杖完全失效，請到網頁介面移除。</li>
 </ul>
 <h2 id="single-user">單一使用者模式</h2>
-<p><a href="single-user.html">單一使用者模式</a>沒有權杖：</p><pre><code>tfile auth login --server http://localhost:8080 --no-token</code></pre><div class="note">沒有權杖就沒有任何限制：這台電腦上的任何程式都能做網頁能做的事，包括永久刪除。</div>
+<p><a href="single-user.html">單一使用者模式</a>沒有權杖：</p><pre><code>tfile auth login --server http://localhost:8080 --no-token</code></pre><div class="note">沒有權杖就沒有任何限制：這台電腦上的任何程式都能做網頁能做的事，包括永久刪除。設定 <a href="single-user.html#no-history"><code>THIRTYFILE_KEEP_HISTORY=false</code></a> 時沒有垃圾桶：<code>tfile files trash</code> 會永久刪除。</div>
       </main>
     </div>
     <footer class="site-footer">

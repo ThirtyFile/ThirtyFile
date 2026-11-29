@@ -180,7 +180,7 @@ tfile files list --profile work</code></pre><ul>
   <li><code>tfile auth logout</code> 只清除这台电脑上的令牌。要让令牌彻底失效，请到网页界面移除。</li>
 </ul>
 <h2 id="single-user">单用户模式</h2>
-<p><a href="single-user.html">单用户模式</a>没有令牌：</p><pre><code>tfile auth login --server http://localhost:8080 --no-token</code></pre><div class="note">没有令牌就没有任何限制：这台电脑上的任何程序都能做网页能做的事，包括永久删除。</div>
+<p><a href="single-user.html">单用户模式</a>没有令牌：</p><pre><code>tfile auth login --server http://localhost:8080 --no-token</code></pre><div class="note">没有令牌就没有任何限制：这台电脑上的任何程序都能做网页能做的事，包括永久删除。设置 <a href="single-user.html#no-history"><code>THIRTYFILE_KEEP_HISTORY=false</code></a> 时没有回收站：<code>tfile files trash</code> 会永久删除。</div>
       </main>
     </div>
     <footer class="site-footer">

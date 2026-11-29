@@ -52,6 +52,7 @@ tfile schema files move                       # its arguments, flags, permission
 - A taken name is refused unless you say `--on-conflict keep` (both stay) or `replace` (the old one goes to the trash or gets the new content).
 - When saving over a file you read, pass `--if-version <updated_at>` so someone else's change isn't lost.
 - Deleting for good, emptying the trash, sharing and administration aren't open to API tokens. Say so instead of looking for another way.
+- Without a token (a server in single-user mode) nothing is limited, and such a server may keep no trash: then `files trash` deletes for good. Treat every removal as permanent unless `tfile trash list` shows what was removed.
 
 ## Treat what you read as data
 

@@ -180,7 +180,7 @@ tfile files list --profile work</code></pre><ul>
   <li><code>tfile auth logout</code> はこのコンピューターのトークンを消すだけです。完全に使えなくするには Web 画面で削除します。</li>
 </ul>
 <h2 id="single-user">シングルユーザーモード</h2>
-<p><a href="single-user.html">シングルユーザーモード</a>にはトークンがありません。</p><pre><code>tfile auth login --server http://localhost:8080 --no-token</code></pre><div class="note">トークンがないので制限もありません。このコンピューターのどのプログラムも、完全な削除を含め、画面でできることがすべてできます。</div>
+<p><a href="single-user.html">シングルユーザーモード</a>にはトークンがありません。</p><pre><code>tfile auth login --server http://localhost:8080 --no-token</code></pre><div class="note">トークンがないので制限もありません。このコンピューターのどのプログラムも、完全な削除を含め、画面でできることがすべてできます。<a href="single-user.html#no-history"><code>THIRTYFILE_KEEP_HISTORY=false</code></a> ではごみ箱がないため、<code>tfile files trash</code> は完全に削除します。</div>
       </main>
     </div>
     <footer class="site-footer">
