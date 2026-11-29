@@ -258,6 +258,10 @@ mod tests {
         }
         assert!(parse(&["--trash-days=-5"]).is_err(), "a negative number of days would turn off emptying the trash");
         assert_eq!(parse(&["--trash-days", "0"]).unwrap().server.trash_days, 0);
+        // Keeping no trash and versions is for single-user mode only
+        assert!(parse(&[]).unwrap().server.keep_history);
+        assert!(parse(&["--keep-history", "false"]).unwrap().server.check_history().is_err());
+        assert!(parse(&["--keep-history", "false", "--single-user", "true"]).unwrap().server.check_history().is_ok());
     }
 
     #[test]

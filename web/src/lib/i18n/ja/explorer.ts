@@ -273,6 +273,7 @@ export default {
   "Items stay until the trash is emptied": "ごみ箱を空にするまで項目は保持されます",
   "Date deleted": "削除日時",
   "Trash is empty": "ごみ箱は空です",
+  "Nothing is kept here: deleting is permanent on this server.": "ここには何も残りません。このサーバーでは削除すると完全に削除されます。",
   "Restore {n} item|Restore {n} items": "{n} 個の項目を復元",
   "Open original location": "元の場所を開く",
   "Empties the trash of: {spaces}. Permanently deleted items can't be recovered.": "次のスペースのごみ箱を空にします：{spaces}。完全に削除した項目は元に戻せません。",

@@ -128,9 +128,15 @@
         <p>各フォルダーは、上の <code>/files</code> と同じようにコンテナーにマウントします。項目はカンマで区切り、すべてのフォルダーに名前を付けてください。フォルダーを別のフォルダーの中に置くことはできず、データフォルダーもすべてのフォルダーの外に置きます。後から一覧から外したフォルダーはディスク上にそのまま残り、再び名前を付ければ表示されます。名前なしのパスを 1 つだけ書く場合は従来どおりで、「My files」と表示されます。</p>
 
         <h3 id="read-only">読み取り専用のフォルダー</h3>
-        <p>ThirtyFile が新しいファイルを作れないフォルダー（<code>:ro</code> でマウントしたものなど）は、読み取り専用のスペースとして表示されます。ファイルは開いたりダウンロードしたりでき、中身は何も変わらないため、ごみ箱や以前のバージョンはありません。別のディスクやマウントにあるために <code>THIRTYFILE_FOLDER_STATE</code> を使えないフォルダー（<a href="storage.html#folder-state">保存場所</a>を参照）も同じように表示されます。ThirtyFile は起動時に各フォルダーを調べ、読み取り専用にした理由をログに出力します。権限やマウントを変えた後は再起動してください。</p>
+        <p>ThirtyFile が新しいファイルを作れないフォルダー（<code>:ro</code> でマウントしたものなど）は、読み取り専用のスペースとして表示されます。ファイルは開いたりダウンロードしたりでき、中身は何も変わらないため、ごみ箱や以前のバージョンはありません。別のディスクやマウントにあるために <code>THIRTYFILE_FOLDER_STATE</code> を使えないフォルダー（<a href="storage.html#folder-state">保存場所</a>を参照）も同じように表示されます。ただし、ごみ箱と以前のバージョンを残さない設定（<a href="#no-history">下記</a>）では除きます。ThirtyFile は起動時に各フォルダーを調べ、読み取り専用にした理由をログに出力します。権限やマウントを変えた後は再起動してください。</p>
         <pre><code>-v /mnt/assets:/assets:ro \
   -e THIRTYFILE_FILES=Workspace=/workspace,Assets=/assets</code></pre>
+
+        <h3 id="no-history">ごみ箱と以前のバージョンを残さない</h3>
+        <p><code>THIRTYFILE_KEEP_HISTORY=false</code> にすると、ごみ箱も以前のバージョンも残しません。削除は完全な削除になり（ThirtyFile は先に確認します）、保存すると以前の内容を残さずにファイルを置き換え、ごみ箱は表示されません。<code>THIRTYFILE_FOLDER_STATE</code> をフォルダーと同じマウントに置く必要があるのはごみ箱とバージョンのためなので、別のマウントにあるフォルダーも書き込めるままになります。</p>
+        <p>複数のサンドボックスが同じフォルダーを共有し、それぞれが自分のデータフォルダーと <code>THIRTYFILE_FOLDER_STATE</code> で ThirtyFile を動かす場合に向いています。共有フォルダーには ThirtyFile のものが何も残らず、一方の変更はほかでも表示されます。同じファイルを同時に変更した場合は、最後に保存したものが残ります。</p>
+        <pre><code>-e THIRTYFILE_FOLDER_STATE=/state \
+  -e THIRTYFILE_KEEP_HISTORY=false</code></pre>
 
         <h3 id="mounts">フォルダー内のマウントとリンク</h3>
         <p>フォルダーの中にマウントされたディスクやフォルダー（Home にマウントした <code>~/.agents/skills</code> など）は、その場所で開けます。<code>THIRTYFILE_FILES</code> に指定しなくても、Home › .agents › skills でシェルと同じファイルが表示されます。独立したフォルダーとして扱われ、ThirtyFile が書き込めない場合は読み取り専用になり、「すべてのスペース」には個別に表示されません。ThirtyFile は起動時と、その後 1 分ごとにこうしたマウントを探すので、後からマウントしたものも 1 分以内に表示されます。なくなったものは表示されなくなり、再びマウントすると戻ります。同じディスクのフォルダーを中にマウントしたもの（バインドマウント）は、そのままフォルダーの一部です。</p>
@@ -163,6 +169,7 @@
               <tr><td><code>THIRTYFILE_FILES</code></td><td></td><td>管理するフォルダーのフルパス。または <code>名前=/パス,名前=/パス</code> で複数指定（下記参照）。このモードでは必須で、どれもデータフォルダーを含んだり、その中にあったり、互いに含み合ったりしてはいけません</td></tr>
               <tr><td><code>THIRTYFILE_ADDR</code></td><td><code>127.0.0.1:8080</code></td><td>サーバーが待ち受ける場所（通常のサーバーは <code>0.0.0.0:8080</code>。Docker イメージは自分で設定します）</td></tr>
               <tr><td><code>THIRTYFILE_ALLOWED_HOSTS</code></td><td></td><td><code>localhost</code> のほかに、ページを開ける名前をカンマで区切って指定します</td></tr>
+              <tr><td><code>THIRTYFILE_KEEP_HISTORY</code></td><td><code>true</code></td><td><code>false</code> にすると、ごみ箱も以前のバージョンも残さず、削除は完全な削除になります（<a href="#no-history">上記</a>）</td></tr>
             </tbody>
           </table>
         </div>

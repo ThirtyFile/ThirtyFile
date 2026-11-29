@@ -54,6 +54,15 @@ use crate::{
 
 /// A folder space's trash, in its folder: `.thirtyfile-trash/<trash id>/<name>` (never indexed)
 pub const TRASH_DIR: &str = ".thirtyfile-trash";
+/// Where an item goes on its way out when no trash is kept (single-user mode, `THIRTYFILE_KEEP_HISTORY`): in the space's
+/// own folder (on its mount, unlike the trash, which `THIRTYFILE_FOLDER_STATE` may put on another), laid out as the trash
+/// is, and removed with what is in it as soon as the item is deleted for good
+pub const DELETING_DIR: &str = ".thirtyfile-deleting";
+
+/// The folder items go to when they leave their place: the trash, or `DELETING_DIR` when no trash is kept
+pub fn out_dir(st: &AppState) -> &'static str {
+    if crate::single_user::keeps_history(st) { TRASH_DIR } else { DELETING_DIR }
+}
 
 /// What the index keeps of an item on disk
 #[derive(Debug, Clone, Copy)]

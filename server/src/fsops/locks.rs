@@ -30,6 +30,11 @@ pub struct SpaceLocks {
 }
 
 impl SpaceLocks {
+    /// Whether the server keeps a trash (`single_user::keeps_history`)
+    pub fn keeps_history(&self) -> bool {
+        crate::single_user::keeps_history(&self.st)
+    }
+
     /// An item of a folder space must be in a locked space (it could have moved to another one meanwhile)
     pub fn check(&self, n: &Node) -> AppResult<()> {
         if n.in_folder_space() && !self.held.iter().any(|(d, _)| d == n.drive()) {

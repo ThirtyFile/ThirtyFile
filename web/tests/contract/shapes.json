@@ -383,6 +383,7 @@
     "ftp_enabled": false,
     "guest": false,
     "id": 0,
+    "keeps_history": false,
     "lang": "",
     "max_edit_bytes": 0,
     "min_password_length": 0,

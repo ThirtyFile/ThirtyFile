@@ -392,8 +392,12 @@ export function useExplorerActions(p: ExplorerProps, s: ExplorerState) {
     const kept: KeptItem[] = [];
     try {
       await eachBatch(picked, t("Deleting permanently…"), async (ids) => {
-        // Only items in the trash can be deleted for good: put them there first
+        // Only items in the trash can be deleted for good: put them there first (without a trash, that deletes them)
         await api.trash(ids);
+        if (s.me.keeps_history === false) {
+          void changed(picked.span ? { folders: [picked.span.folder], usage: true } : { removed: ids, usage: true });
+          return;
+        }
         const job = await api.deleteForever(ids);
         // The rows of what is picked one by one go at once; a span's folder loads again
         void changed(picked.span ? { folders: [picked.span.folder], trash: true, usage: true } : { removed: ids, usage: true });
@@ -421,8 +425,10 @@ export function useExplorerActions(p: ExplorerProps, s: ExplorerState) {
   /** Move to the trash (after the dialog asked); `picked` one by one can be put back from the message */
   const trash = async (picked: Picked) => {
     const parents = parentsOf(picked.ids);
+    // Without a trash (single-user mode keeping no history) this deletes for good: nothing to undo
+    const forGood = s.me.keeps_history === false;
     try {
-      await eachBatch(picked, t("Moving to the trash…"), (ids) => api.trash(ids));
+      await eachBatch(picked, forGood ? t("Deleting permanently…") : t("Moving to the trash…"), (ids) => api.trash(ids));
     } catch (e) {
       toast.error(errorMessage(e, t("Operation failed")));
       reportShown("trash", e);
@@ -430,6 +436,12 @@ export function useExplorerActions(p: ExplorerProps, s: ExplorerState) {
       return;
     }
     setSelected(new Set());
+    if (forGood) {
+      toast.success(t("Permanently deleted"));
+      void changed(picked.span ? { folders: [picked.span.folder], contents: true, usage: true } : { removed: picked.ids, usage: true }).then(focusListAgain);
+      s.newItems.drop(picked.ids);
+      return;
+    }
     if (picked.span) {
       toast.success(t("Moved {n} item to trash|Moved {n} items to trash", { n: picked.count }));
       void changed({ folders: [picked.span.folder], trash: true, contents: true, usage: true }).then(focusListAgain);

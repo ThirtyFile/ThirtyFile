@@ -10,6 +10,8 @@ export default {
   "Replace the file in the destination": "替换目标位置中的文件",
   "Replace the folder in the destination": "替换目标位置中的文件夹",
   "The item there moves to the trash.": "原有的项目会移到回收站。",
+  "Files there with the same names are deleted permanently.": "那里同名的文件会被永久删除。",
+  "The item there is deleted permanently.": "那里的项目会被永久删除。",
   "Merge the folders, replacing files with the same names": "合并文件夹，并替换同名文件",
   "Merge the folders, keeping both files when names clash": "合并文件夹，同名文件两者都保留",
   "Files there with the same names move to the trash.": "原有的同名文件会移到回收站。",

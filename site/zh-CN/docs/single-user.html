@@ -128,9 +128,15 @@
         <p>每个文件夹都要像上面的 <code>/files</code> 一样挂载进容器。条目之间用逗号分隔，每个文件夹都要有名称。文件夹不能位于另一个文件夹里面，数据文件夹也必须在所有文件夹之外。之后从列表拿掉的文件夹，在磁盘上保持原样，再次取名后会重新显示。只写一个没有名称的路径，行为和以前相同，显示为“My files”。</p>
 
         <h3 id="read-only">只读文件夹</h3>
-        <p>ThirtyFile 无法在其中创建新文件的文件夹（例如用 <code>:ro</code> 挂载的）会显示为只读空间：可以打开和下载其中的文件，内容不会有任何变动，因此没有回收站，也没有旧版本。因为位于另一块磁盘或另一个挂载而无法使用 <code>THIRTYFILE_FOLDER_STATE</code> 的文件夹（见<a href="storage.html#folder-state">存储位置</a>），也以同样方式显示。ThirtyFile 启动时检查每个文件夹，并在日志中写明某个文件夹为什么是只读的。更改权限或挂载后请重新启动。</p>
+        <p>ThirtyFile 无法在其中创建新文件的文件夹（例如用 <code>:ro</code> 挂载的）会显示为只读空间：可以打开和下载其中的文件，内容不会有任何变动，因此没有回收站，也没有旧版本。因为位于另一块磁盘或另一个挂载而无法使用 <code>THIRTYFILE_FOLDER_STATE</code> 的文件夹（见<a href="storage.html#folder-state">存储位置</a>），也以同样方式显示；不保留回收站和旧版本时（见<a href="#no-history">下文</a>）除外。ThirtyFile 启动时检查每个文件夹，并在日志中写明某个文件夹为什么是只读的。更改权限或挂载后请重新启动。</p>
         <pre><code>-v /mnt/assets:/assets:ro \
   -e THIRTYFILE_FILES=Workspace=/workspace,Assets=/assets</code></pre>
+
+        <h3 id="no-history">不保留回收站和旧版本</h3>
+        <p>设置 <code>THIRTYFILE_KEEP_HISTORY=false</code> 后，既不保留回收站，也不保留旧版本。删除就是永久删除（ThirtyFile 会先询问），保存时直接替换文件、不保留原来的内容，回收站也不再显示。<code>THIRTYFILE_FOLDER_STATE</code> 之所以要和文件夹在同一个挂载上，是为了回收站和旧版本，所以位于另一个挂载上的文件夹仍然可以写入。</p>
+        <p>这适合多个沙盒共用同一个文件夹、各自用自己的数据文件夹和 <code>THIRTYFILE_FOLDER_STATE</code> 运行 ThirtyFile 的情况：共用的文件夹里不会留下 ThirtyFile 的任何东西，一边做的更改另一边也看得到。两边同时更改同一个文件时，以最后保存的为准。</p>
+        <pre><code>-e THIRTYFILE_FOLDER_STATE=/state \
+  -e THIRTYFILE_KEEP_HISTORY=false</code></pre>
 
         <h3 id="mounts">文件夹里的挂载与链接</h3>
         <p>挂载在某个文件夹里的磁盘或文件夹（例如挂载到 Home 里的 <code>~/.agents/skills</code>）可以在原位置打开：不用在 <code>THIRTYFILE_FILES</code> 里列出，Home › .agents › skills 就会显示和命令行相同的文件。它作为一个独立的文件夹使用，ThirtyFile 无法写入时为只读，也不会另外列在“所有空间”里。ThirtyFile 启动时以及之后每分钟都会查找这类挂载，所以之后才挂载的会在一分钟内出现；不见了的不再显示，再次挂载后会回来。同一块磁盘的文件夹挂载在里面（绑定挂载）的，就直接是文件夹的一部分。</p>
@@ -163,6 +169,7 @@
               <tr><td><code>THIRTYFILE_FILES</code></td><td></td><td>要管理的文件夹的完整路径，或用 <code>名称=/路径,名称=/路径</code> 指定多个（见下方）。此模式必填，且都不能包含数据文件夹、位于其中，或互相包含</td></tr>
               <tr><td><code>THIRTYFILE_ADDR</code></td><td><code>127.0.0.1:8080</code></td><td>服务器监听的地址（普通服务器是 <code>0.0.0.0:8080</code>；Docker 镜像自己会设置）</td></tr>
               <tr><td><code>THIRTYFILE_ALLOWED_HOSTS</code></td><td></td><td>除了 <code>localhost</code> 之外，网页可以使用的名称，以逗号分隔</td></tr>
+              <tr><td><code>THIRTYFILE_KEEP_HISTORY</code></td><td><code>true</code></td><td>设为 <code>false</code> 时不保留回收站和旧版本，删除就是永久删除（见<a href="#no-history">上文</a>）</td></tr>
             </tbody>
           </table>
         </div>

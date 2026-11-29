@@ -48,7 +48,9 @@ pub struct Policy {
 impl Policy {
     pub fn of(st: &AppState) -> Policy {
         let s = st.system.read();
-        Policy { keep: s.version_keep, days: s.version_days }
+        // Single-user mode set to keep no history (THIRTYFILE_KEEP_HISTORY): none
+        let keep = if crate::single_user::keeps_history(st) { s.version_keep } else { 0 };
+        Policy { keep, days: s.version_days }
     }
 }
 

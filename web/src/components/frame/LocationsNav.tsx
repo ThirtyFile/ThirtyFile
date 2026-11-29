@@ -59,9 +59,12 @@ export function LocationsNav({ open, activeFolder, onNavigate }: { open: boolean
             <NavItem to="/shares" icon={Link2Icon} label={t("My share links")} />
           </>
         )}
-        <div className="mt-3 grid gap-0 border-t pt-2">
-          <NavItem to="/trash" icon={Trash2Icon} label={t("Trash")} />
-        </div>
+        {/* No trash in single-user mode set to keep no history: deleting is for good */}
+        {me.keeps_history !== false && (
+          <div className="mt-3 grid gap-0 border-t pt-2">
+            <NavItem to="/trash" icon={Trash2Icon} label={t("Trash")} />
+          </div>
+        )}
         <SmartFoldersNav />
         <TagsNav />
         {me.role === "admin" && (

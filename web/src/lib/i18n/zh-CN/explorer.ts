@@ -273,6 +273,7 @@ export default {
   "Items stay until the trash is emptied": "项目会保留到清空回收站为止",
   "Date deleted": "删除日期",
   "Trash is empty": "回收站为空",
+  "Nothing is kept here: deleting is permanent on this server.": "这里不保留任何项目：在这台服务器上删除就是永久删除。",
   "Restore {n} item|Restore {n} items": "还原 {n} 个项目",
   "Open original location": "打开原始位置",
   "Empties the trash of: {spaces}. Permanently deleted items can't be recovered.": "将清空以下空间的回收站：{spaces}。永久删除的项目无法恢复。",

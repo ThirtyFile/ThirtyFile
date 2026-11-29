@@ -1005,6 +1005,10 @@
             "format": "int64",
             "type": "integer"
           },
+          "keeps_history": {
+            "description": "Whether deleted items go to a trash and earlier versions are kept; false in single-user mode set not to\n(`THIRTYFILE_KEEP_HISTORY`), where deleting is permanent",
+            "type": "boolean"
+          },
           "lang": {
             "description": "The language saved with the account; \"\" when none was chosen",
             "type": "string"
@@ -1124,6 +1128,7 @@
           "min_password_length",
           "share_policy",
           "version_keep",
+          "keeps_history",
           "max_edit_bytes",
           "version",
           "lang",
