@@ -20,7 +20,7 @@ import { filesFromDrop, uploadFiles } from "@/uploads";
 import { runJob, waitForJob } from "@/lib/jobs";
 import { keptOf, keptToast } from "@/lib/kept";
 import { reportShown } from "@/lib/errorReport";
-import { type Item, isTyping } from "./types";
+import { type Item, isTyping, shortcutLink } from "./types";
 import { isPending, listRefreshed } from "./newItems";
 import type { ExplorerProps } from "../Explorer";
 import type { ExplorerState } from "./state";
@@ -253,6 +253,12 @@ export function useExplorerActions(p: ExplorerProps, s: ExplorerState) {
   // Folders and files both open in the current tab, so "Back" returns to the original location; a file already open in another tab switches there
   // A folder opened with Enter gets the focus in its list once it's shown (see state), so the keyboard carries on there
   const open = (n: Item, byKey = false) => {
+    // A shortcut opens what it leads to (a folder in another space, say)
+    if (n.shortcut) {
+      if (n.shortcut.kind === "folder") void navigate(shortcutLink(n.shortcut));
+      else tabs.openFile(shortcutLink(n.shortcut));
+      return;
+    }
     if (n.kind === "folder") {
       s.enteredByKey.current = byKey ? n.id : null;
       void navigate(`/files/${n.id}`);

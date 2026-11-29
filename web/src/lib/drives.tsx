@@ -86,6 +86,14 @@ export function useDrives() {
   return useQuery({ queryKey: keys.drives(), queryFn: api.drives, staleTime: 30_000, refetchInterval: 30_000 });
 }
 
+/** Of the spaces, those lists show: a file system mounted in another space's folder (single-user mode) is shown there */
+const listed = (spaces: Drive[]) => spaces.filter((d) => !d.mounted_in);
+
+/** The spaces to list (`useDrives` has them all, for looking one up) */
+export function useSpaces() {
+  return useQuery({ queryKey: keys.drives(), queryFn: api.drives, staleTime: 30_000, refetchInterval: 30_000, select: listed });
+}
+
 export function driveLabel(d: Pick<Drive, "kind" | "name" | "owner_name">, forAdmin = false) {
   return d.kind === "personal" && forAdmin ? t("{name}'s files", { name: d.owner_name }) : d.name;
 }

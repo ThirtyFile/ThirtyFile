@@ -45,7 +45,7 @@ pub fn router(state: AppState) -> Router {
         .fallback(web::serve)
         .layer(middleware::from_fn_with_state(state.clone(), crate::s3::dispatch))
         .layer(middleware::from_fn_with_state(state.clone(), same_origin))
-        // Single-user mode: what it doesn't do, and who may ask (single_user.rs)
+        // Single-user mode: what it doesn't do, and who may ask (single_user/)
         .layer(middleware::from_fn_with_state(state.clone(), crate::single_user::guard))
         .layer(middleware::from_fn_with_state(state.clone(), forwarding))
         // gzip / brotli for JSON, HTML, JS, CSS and SVG (see `Compressible`); file contents and other downloads are never compressed
@@ -103,6 +103,7 @@ fn file_api() -> Router<AppState> {
         .route("/auth/me", get(signin::me))
         .route("/nodes/{id}", get(nodes::get).patch(nodes::rename))
         .route("/nodes/{id}/children", get(nodes::children))
+        .route("/nodes/{id}/shortcuts", get(nodes::shortcuts))
         .route("/nodes/{id}/position", get(nodes::position))
         .route("/nodes/{id}/select", post(nodes::select))
         .route("/nodes/rename", post(nodes::rename_many))

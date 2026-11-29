@@ -6,7 +6,7 @@ import { keys } from "@/api/queryKeys";
 import { ErrorState } from "@/components/ErrorState";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useDrives } from "@/lib/drives";
+import { useSpaces } from "@/lib/drives";
 import { t } from "@/lib/i18n";
 import { refreshFiles } from "@/lib/queries";
 import { useShowHiddenFiles } from "@/lib/session";
@@ -25,7 +25,7 @@ export function FolderPickerDialog(props: {
   onPick(folderId: string): Promise<void>;
   onClose(): void;
 }) {
-  const drives = useDrives();
+  const drives = useSpaces();
   // base: where browsing starts (a space root, or a folder accessed via sharing); null until it is known
   const [base, setBase] = useState<Crumb | null>(null);
   const [trail, setTrail] = useState<Crumb[]>([]);

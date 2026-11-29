@@ -187,7 +187,7 @@ export function useListKeyboard({ p, items, n, indexOf, span, layout, rowOf, v, 
     // the folder an item is in
     if (p.tree && (pressed(e, k.expand) || pressed(e, k.collapse))) {
       const tree = p.tree;
-      const open = current.kind === "folder" ? tree.isOpen(current.id) : undefined;
+      const open = current.kind === "folder" && !current.shortcut ? tree.isOpen(current.id) : undefined;
       const depth = tree.depth(index);
       e.preventDefault();
       if (pressed(e, k.expand)) {

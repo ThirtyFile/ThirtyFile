@@ -399,6 +399,17 @@
             "$ref": "#/components/schemas/SpaceMode",
             "description": "In the content store, or a folder on the server"
           },
+          "mounted_in": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MountedIn"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Single-user mode: the space is a file system mounted in another space's folder, shown there (not in the lists)"
+          },
           "name": {
             "type": "string"
           },
@@ -1055,7 +1066,7 @@
             ]
           },
           "single_user": {
-            "description": "Single-user mode: nobody signs in, and accounts, permissions and sharing don't exist (single_user.rs)",
+            "description": "Single-user mode: nobody signs in, and accounts, permissions and sharing don't exist (single_user/)",
             "type": "boolean"
           },
           "style": {
@@ -1123,6 +1134,39 @@
           "sftp_keys",
           "content_search",
           "single_user"
+        ],
+        "type": "object"
+      },
+      "MountedIn": {
+        "description": "Where a mount's space is shown: in the folder of another space",
+        "properties": {
+          "drive_id": {
+            "description": "The space whose folder holds the mount point",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SpaceKind"
+          },
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "description": "Its folders from below its root down to the one holding the mount point (as far as they are indexed)",
+            "items": {
+              "$ref": "#/components/schemas/Crumb"
+            },
+            "type": "array"
+          },
+          "root_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "drive_id",
+          "root_id",
+          "name",
+          "kind",
+          "path"
         ],
         "type": "object"
       },
@@ -1234,6 +1278,17 @@
               "array",
               "null"
             ]
+          },
+          "mounted_in": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MountedIn"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Single-user mode: the space is a file system mounted in another space's folder, shown there"
           },
           "moving": {
             "description": "The space is being moved to another storage location, and is read-only until the move finishes",
@@ -1766,6 +1821,53 @@
           "sharer"
         ],
         "type": "object"
+      },
+      "Shortcut": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ShortcutKind",
+            "description": "What it opens"
+          },
+          "name": {
+            "description": "Its name in the folder",
+            "type": "string"
+          },
+          "target_id": {
+            "description": "The item it opens",
+            "type": "string"
+          },
+          "via": {
+            "$ref": "#/components/schemas/ShortcutVia"
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "target_id",
+          "via"
+        ],
+        "type": "object"
+      },
+      "ShortcutKind": {
+        "enum": [
+          "folder",
+          "file"
+        ],
+        "type": "string"
+      },
+      "ShortcutVia": {
+        "oneOf": [
+          {
+            "const": "mount",
+            "description": "A file system mounted there, shown as a space",
+            "type": "string"
+          },
+          {
+            "const": "link",
+            "description": "A symbolic link",
+            "type": "string"
+          }
+        ]
       },
       "SmartFolder": {
         "properties": {
@@ -3615,6 +3717,43 @@
           ]
         },
         "x-thirtyfile-command": "files list",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/nodes/{id}/shortcuts": {
+      "get": {
+        "operationId": "files.shortcuts",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Shortcut"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "List the shortcuts in a folder: mounts and links that open elsewhere (single-user mode)",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.read",
         "x-thirtyfile-stability": "beta"

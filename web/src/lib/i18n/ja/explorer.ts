@@ -5,6 +5,9 @@ export default {
   "Show path bar": "パスバーを表示",
   "Show status bar": "ステータスバーを表示",
   "Show hidden files": "隠しファイルを表示",
+  "Shortcuts": "ショートカット",
+  "A disk or folder mounted here": "ここにマウントされたディスクまたはフォルダー",
+  "A link to another place": "別の場所へのリンク",
 
   // components/Frame.tsx
   "Collapse": "折りたたむ",

@@ -19,6 +19,8 @@
 //! The data folder belongs to one mode: single-user data can't be started as a normal server, and a normal server's
 //! data can't be started in single-user mode, so nobody gets in without signing in by mistake.
 
+pub mod mounts;
+
 use std::path::Path;
 
 use axum::{
@@ -43,15 +45,25 @@ const USERNAME: &str = "local";
 /// What single-user mode keeps (a part of `AppState`; a normal server has none)
 pub struct Memory {
     pub user_id: i64,
+    /// The folders `THIRTYFILE_FILES` names, as full real paths: what is mounted inside them is shown too (mounts.rs)
+    pub roots: Vec<std::path::PathBuf>,
     /// Names the server answers to besides this computer's own, lower case, without port
     allowed_hosts: Vec<String>,
 }
 
 impl Memory {
-    pub fn new(user_id: i64, allowed_hosts: &str) -> Memory {
+    pub fn new(local: Local, allowed_hosts: &str) -> Memory {
         let allowed_hosts = allowed_hosts.split(',').map(|h| h.trim().trim_matches(['[', ']']).to_ascii_lowercase()).filter(|h| !h.is_empty()).collect();
-        Memory { user_id, allowed_hosts }
+        Memory { user_id: local.user_id, roots: local.roots, allowed_hosts }
     }
+}
+
+/// The local user and the folders shown (`prepare`)
+#[derive(Debug)]
+pub struct Local {
+    pub user_id: i64,
+    /// The folders of `THIRTYFILE_FILES`, as full real paths
+    pub roots: Vec<std::path::PathBuf>,
 }
 
 /// Before a normal server starts: single-user data (a user nobody can sign in as) isn't for it
@@ -99,9 +111,9 @@ pub fn parse_folders(spec: &str) -> AppResult<Folders> {
 }
 
 /// Before the server starts in single-user mode: the local user, and their spaces showing the folders of `files`
-/// (`parse_folders`). Returns the user's id. Choosing other folders later shows those instead (a folder no longer
-/// named is left alone, and shown again if it is named again).
-pub async fn prepare(db: &SqlitePool, data_dir: &Path, storage_dir: &Path, files: &str) -> AppResult<i64> {
+/// (`parse_folders`). Returns the user and the folders. Choosing other folders later shows those instead (a folder no
+/// longer named is left alone, and shown again if it is named again).
+pub async fn prepare(db: &SqlitePool, data_dir: &Path, storage_dir: &Path, files: &str) -> AppResult<Local> {
     let wanted = match parse_folders(files)? {
         Folders::One(path) => vec![(None, path)],
         Folders::Named(list) => list.into_iter().map(|(name, path)| (Some(name), path)).collect(),
@@ -127,6 +139,7 @@ pub async fn prepare(db: &SqlitePool, data_dir: &Path, storage_dir: &Path, files
             "This data folder already has accounts. Single-user mode needs a new data folder (THIRTYFILE_DATA); use another one for it.",
         ));
     }
+    let shown = roots.iter().map(|(_, path)| std::path::PathBuf::from(path)).collect();
     // A folder that can't be changed (a read-only mount, say) is shown read-only rather than not at all
     let roots: Vec<Root> = roots
         .into_iter()
@@ -171,7 +184,7 @@ pub async fn prepare(db: &SqlitePool, data_dir: &Path, storage_dir: &Path, files
         _ => show_by_name(&mut tx, user_id, &roots).await?,
     }
     tx.commit().await?;
-    Ok(user_id)
+    Ok(Local { user_id, roots: shown })
 }
 
 /// A folder to show
@@ -376,7 +389,7 @@ mod tests {
 
     #[test]
     fn only_this_computers_names_are_answered() {
-        let m = Memory::new(1, "files.example.com, [::2]");
+        let m = Memory::new(Local { user_id: 1, roots: vec![] }, "files.example.com, [::2]");
         for host in [
             "localhost",
             "localhost:8080",
@@ -435,7 +448,7 @@ mod tests {
         assert!(work.join("Made").is_dir() && !home.join("Made").exists());
         // Starting again with one name changed, and one folder left out: that one is put away, not deleted
         let again = format!("Code={}", work.display());
-        let id = prepare(&env.st.db, &env.dir, &env.dir.join("blobs"), &again).await.unwrap();
+        let id = prepare(&env.st.db, &env.dir, &env.dir.join("blobs"), &again).await.unwrap().user_id;
         let shown: Vec<(String,)> = sqlx::query_as("SELECT name FROM drives WHERE owner_id = ? AND kind <> 'company' AND disabled = 0 ORDER BY name")
             .bind(id)
             .fetch_all(&env.st.db)
@@ -555,6 +568,44 @@ mod tests {
         (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
     }
 
+    /// Links to a folder or file in a space shown are shortcuts to it; links elsewhere, and broken ones, aren't
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn links_into_a_space_shown_are_shortcuts() {
+        let base = std::env::temp_dir().join(format!("thirtyfile-shortcuts-{}", crate::util::new_id()));
+        let home = base.join("home");
+        std::fs::create_dir_all(home.join("projects/app")).unwrap();
+        // Old enough to be indexed by the scan (files just changed are left for the next one)
+        crate::testutil::write_old(&home.join("projects/app/notes.txt"), b"notes");
+        std::fs::create_dir_all(base.join("outside")).unwrap();
+        let link = |to: std::path::PathBuf, name: &str| std::os::unix::fs::symlink(to, home.join(name)).unwrap();
+        link(home.join("projects/app"), "app");
+        link(home.join("projects/app/notes.txt"), "notes.txt");
+        link(home.clone(), "home");
+        link(base.join("outside"), "outside");
+        link(base.join("missing"), "broken");
+        let env = crate::testutil::single_user_env(&home).await;
+        let app = crate::app::routes::router(env.st.clone());
+        let (_, me) = call(&app, Method::GET, "/api/auth/me", &[], None).await;
+        let root = me["root_id"].as_str().unwrap().to_string();
+        let drive = env.drive_of(&root).await;
+        crate::folders::scan(&env.st, &drive).await.unwrap();
+        let (status, found) = call(&app, Method::GET, &format!("/api/nodes/{root}/shortcuts"), &[], None).await;
+        assert_eq!(status, StatusCode::OK, "{found}");
+        let names: Vec<&str> = found.as_array().unwrap().iter().filter_map(|s| s["name"].as_str()).collect();
+        assert_eq!(names, ["app", "home", "notes.txt"], "{found}");
+        let (app_id, _) = env.node_at(&drive, "projects/app").await.unwrap();
+        let (notes_id, _) = env.node_at(&drive, "projects/app/notes.txt").await.unwrap();
+        assert_eq!(found[0], serde_json::json!({ "name": "app", "kind": "folder", "target_id": app_id, "via": "link" }));
+        assert_eq!(found[1]["target_id"], root.as_str());
+        assert_eq!(found[2], serde_json::json!({ "name": "notes.txt", "kind": "file", "target_id": notes_id, "via": "link" }));
+        // Nothing changes on the disk through them: the listing doesn't hold them
+        let (_, listed) = call(&app, Method::GET, &format!("/api/nodes/{root}/children"), &[], None).await;
+        let listed: Vec<&str> = listed.as_array().unwrap().iter().filter_map(|n| n["name"].as_str()).collect();
+        assert_eq!(listed, ["projects"], "{listed:?}");
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
     fn files_folder() -> std::path::PathBuf {
         let dir = std::env::temp_dir().join(format!("thirtyfile-files-{}", crate::util::new_id()));
         std::fs::create_dir_all(dir.join("Docs")).unwrap();
@@ -669,7 +720,7 @@ mod tests {
         assert!(prepare(&env.st.db, &env.dir, &env.dir.join("blobs"), &env.dir.to_string_lossy()).await.is_err());
         // Starting again with another folder shows that one in the same space
         let other = files_folder();
-        let id = prepare(&env.st.db, &env.dir, &env.dir.join("blobs"), &other.to_string_lossy()).await.unwrap();
+        let id = prepare(&env.st.db, &env.dir, &env.dir.join("blobs"), &other.to_string_lossy()).await.unwrap().user_id;
         let (shown,): (String,) =
             sqlx::query_as("SELECT source_path FROM drives WHERE owner_id = ? AND kind = 'personal'").bind(id).fetch_one(&env.st.db).await.unwrap();
         let expected = crate::folders::check_source_in(&env.dir, &env.dir.join("blobs"), &other.to_string_lossy()).unwrap();

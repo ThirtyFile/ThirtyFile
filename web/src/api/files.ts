@@ -5,6 +5,7 @@ import { driveName, localizeLocated } from "@/api/names";
 import type {
   ArchiveListing,
   Node,
+  Shortcut,
   Job,
   SearchFilter,
   SearchSnippets,
@@ -33,6 +34,8 @@ export const filesApi = {
   /** The part of a folder from `offset` on (a large folder is shown a part at a time), with how many items it has */
   childrenAt: (id: string, sort: SortKey, order: SortOrder, offset: number, limit: number, signal?: AbortSignal, hideHidden?: boolean) =>
     get<PositionedPage<Node>>(enc`/nodes/${id}/children` + qs({ sort, order, limit: String(limit), offset: String(offset), hide_hidden: hideHidden ? "true" : undefined }), signal),
+  /** What a folder holds that opens elsewhere: mounts and links (single-user mode; none elsewhere) */
+  shortcuts: (id: string, signal?: AbortSignal) => get<Shortcut[]>(enc`/nodes/${id}/shortcuts`, signal),
   /** Where an item is in a folder's listing (null: not in it) */
   position: (id: string, item: string, sort: SortKey, order: SortOrder, hideHidden?: boolean) =>
     get<{ position: number | null; total: number }>(enc`/nodes/${id}/position` + qs({ item, sort, order, hide_hidden: hideHidden ? "true" : undefined })),
