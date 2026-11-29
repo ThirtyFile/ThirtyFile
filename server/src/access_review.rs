@@ -3,7 +3,7 @@
 //!
 //! - Spaces: each team space and the company space, its members and their roles, the folders in it shared on their own
 //!   or restricted (and who has access there), as grants say;
-//! - people: each account, what the grants that name it, its groups or everyone give it, its app passwords and SSH keys;
+//! - people: each account, what the grants that name it, its groups or everyone give it, its app passwords, API tokens and SSH keys;
 //! - outside access: share links, S3 buckets and their keys, FTP receive folders;
 //! - grants with an end date, soonest first.
 //!
@@ -136,6 +136,16 @@ pub struct AppPassword {
 }
 
 #[derive(Serialize, Clone, sqlx::FromRow)]
+pub struct ApiToken {
+    pub name: String,
+    #[serde(serialize_with = "crate::api_tokens::as_list")]
+    pub permissions: String,
+    pub created_at: i64,
+    pub expires_at: i64,
+    pub last_used_at: Option<i64>,
+}
+
+#[derive(Serialize, Clone, sqlx::FromRow)]
 pub struct SshKey {
     pub name: String,
     pub created_at: i64,
@@ -153,6 +163,7 @@ pub struct Person {
     pub groups: Vec<String>,
     pub reach: Vec<Reach>,
     pub app_passwords: Vec<AppPassword>,
+    pub api_tokens: Vec<ApiToken>,
     pub ssh_keys: Vec<SshKey>,
 }
 
@@ -351,6 +362,13 @@ struct AppPasswordRow {
 }
 
 #[derive(sqlx::FromRow)]
+struct ApiTokenRow {
+    user_id: i64,
+    #[sqlx(flatten)]
+    token: ApiToken,
+}
+
+#[derive(sqlx::FromRow)]
 struct SshKeyRow {
     user_id: i64,
     #[sqlx(flatten)]
@@ -509,6 +527,11 @@ async fn people(conn: &mut SqliteConnection, places: &mut Places, live: &[&Grant
     .bind(t)
     .fetch_all(&mut *conn)
     .await?;
+    let api_tokens: Vec<ApiTokenRow> =
+        sqlx::query_as("SELECT user_id, name, permissions, created_at, expires_at, last_used_at FROM api_tokens WHERE expires_at > ? ORDER BY created_at")
+            .bind(t)
+            .fetch_all(&mut *conn)
+            .await?;
     let ssh_keys: Vec<SshKeyRow> = sqlx::query_as("SELECT user_id, name, created_at, last_used_at FROM sftp_keys ORDER BY created_at").fetch_all(&mut *conn).await?;
     let mut people = vec![];
     for u in users {
@@ -539,6 +562,7 @@ async fn people(conn: &mut SqliteConnection, places: &mut Places, live: &[&Grant
             groups: groups.into_iter().map(|(_, name)| name).collect(),
             reach,
             app_passwords: app_passwords.iter().filter(|p| p.user_id == u.id).map(|p| p.password.clone()).collect(),
+            api_tokens: api_tokens.iter().filter(|p| p.user_id == u.id).map(|p| p.token.clone()).collect(),
             ssh_keys: ssh_keys.iter().filter(|k| k.user_id == u.id).map(|k| k.key.clone()).collect(),
         });
     }

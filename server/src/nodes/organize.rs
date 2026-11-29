@@ -347,6 +347,11 @@ pub async fn move_items(st: &AppState, user: &User, req: &BatchReq) -> AppResult
             let member_role = tree::role_on(&mut tx, &user, &src_root).await?;
             // (a contributor moves only what they added, checked above, as they may delete it)
             let may_delete = |r: Role| tree::allows(&user, if r == Role::Contributor { Role::Editor } else { r }, Need::Delete).is_ok();
+            if let Some(token) = &user.api_token
+                && !token.permits(crate::operations::Permission::FilesTrash)
+            {
+                return Err(crate::auth::api_tokens::lacks(crate::operations::Permission::FilesTrash));
+            }
             if !member_role.is_some_and(may_delete) {
                 return Err(AppError::forbidden(format!("\"{}\" was shared with you and can't be moved to another space. Use \"Copy\" instead.", node.name)));
             }

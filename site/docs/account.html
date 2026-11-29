@@ -86,6 +86,7 @@
             <li><a href="#passkeys">Passkeys</a></li>
             <li><a href="#devices">Signed-in devices</a></li>
             <li><a href="#app-passwords">App passwords</a></li>
+            <li><a href="#api-tokens">API tokens</a></li>
             <li><a href="#language">Language</a></li>
             <li><a href="#style">Interface style</a></li>
             <li><a href="#history">Sign-in history</a></li>
@@ -149,11 +150,26 @@ curl -u "amy:tfa_…" -o report.pdf "https://drive.example.com/api/files/&lt;fil
           <li><strong>Errors</strong> come as JSON: <code>{"error": "…"}</code>, a message in English, sometimes with a <code>"code"</code> for programs (such as <code>upload_discarded</code>).</li>
           <li><strong>Status codes</strong>: <code>400</code> the request can't be done as asked (an invalid name, or a limit such as 50 app passwords); <code>401</code> not signed in, or the app password isn't valid; <code>403</code> you can see the item but may not do this with it; <code>404</code> not there, or not something you can see (an item you have no access to is "not found", so its existence isn't told); <code>409</code> a conflict (a name taken, something changed meanwhile); <code>413</code> too large for a limit or for the space; <code>429</code> too many at once, try again later; <code>507</code> the server's disk is short of room.</li>
           <li><strong>Lists</strong> of a folder's items come as an array. With <code>?limit=</code> they come a page at a time, as <code>{"items": […], "next": "…"}</code>: pass <code>next</code> as <code>?after=</code> for the next page, until there is no <code>next</code>.</li>
-          <li><strong>Description of the API</strong>: <code>GET /api/spec</code> lists the operations an app password may call, with their parameters and answers, as an OpenAPI document. It is still in beta: operations and fields may change.</li>
+          <li><strong>Description of the API</strong>: <code>GET /api/spec</code> lists the operations an app password or an API token may call, with their parameters and answers, as an OpenAPI document. It is still in beta: operations and fields may change.</li>
         </ul>
         <p>With an app password you can also open your files as a drive in File Explorer, Finder or your phone's Files app: see <a href="webdav.html">Mapping it as a drive</a>.</p>
         <p>App passwords work for files only: browsing, searching, downloading, uploading, and organising files and folders. They can't change your password, create app passwords, link sign-in methods, share links or use the Control panel, and they never get a cookie. One that may only read files is refused for anything that changes something.</p>
-        <div class="note">Changing your password removes all your app passwords, as does an administrator resetting your password or your two-factor sign-in: create new ones afterwards. Signing out devices doesn't affect them; remove the ones you no longer trust. An app password stops working when its account is disabled or deleted. Wrong app passwords count towards the same limit as wrong passwords: after 30 from one address, that address has to wait 15 minutes.</div>
+        <div class="note">Changing your password removes all your app passwords and API tokens, as does an administrator resetting your password or your two-factor sign-in: create new ones afterwards. Signing out devices doesn't affect them; remove the ones you no longer trust. An app password stops working when its account is disabled or deleted. Wrong app passwords count towards the same limit as wrong passwords: after 30 from one address, that address has to wait 15 minutes.</div>
+
+        <h2 id="api-tokens">API tokens</h2>
+        <p>Programs and AI agents that call the API can have an <strong>API token</strong> instead of an app password. It can do less, and it always ends. Create one under <strong>API tokens</strong> in the account menu.</p>
+        <ul>
+          <li>Give it a <strong>name</strong>, choose its <strong>access</strong> and when it <strong>expires</strong>: after 7, 30, 90 or 365 days. Making one asks for your password again, as an app password does, and you get a notification.</li>
+          <li><strong>Read files only</strong>: browse, search and download.</li>
+          <li><strong>Read and change files</strong>: also upload, create, rename, move, copy, make and extract ZIP files, change PDF files and tags. It can't send anything to the trash, so it can't replace an item that has the same name or move items to another space.</li>
+          <li><strong>Read, change, and move to the trash and back</strong>: also that.</li>
+          <li>No API token deletes anything for good, empties the trash, shares, changes your account or uses the Control panel. It never does more than your account may do at that moment.</li>
+          <li>The <a href="logs.html">activity log</a> says which token a change was made through, so you can tell what a program did from what you did.</li>
+          <li><strong>Remove</strong> one and whatever uses it stops working right away. Changing or resetting your password removes all your API tokens, as it does app passwords.</li>
+        </ul>
+        <p>Send it in the <code>Authorization</code> header. It works with the API only: <a href="webdav.html">WebDAV</a> and <a href="protocols.html">SFTP</a> take app passwords.</p>
+        <pre><code>curl -H "Authorization: Bearer tft_…" https://drive.example.com/api/auth/me</code></pre>
+        <p>A request the token doesn't cover is answered with <code>403</code> and the code <code>token_permission</code>, or <code>approval_required</code> for what only a person may do.</p>
 
         <h2 id="language">Language</h2>
         <p><strong>Language</strong> in the account menu changes the language ThirtyFile is shown in. Your choice is saved with your account, so your other computers and phones use it too once you sign in there. Until you choose one, you get the default language your administrator set, or your browser's language. The sign-in page and share links follow your browser, or the language picked in the list at their bottom.</p>

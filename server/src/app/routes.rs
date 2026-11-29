@@ -12,8 +12,9 @@ use axum::{
 use tower_http::{CompressionLevel, compression::CompressionLayer, timeout::TimeoutLayer, trace::TraceLayer};
 
 use crate::{
-    admin, archive, backups, branding, dav, downloads, drives, error, files, history, i18n, jobs, location_tools, locations, logs, mail, moves, nodes, notify,
-    operations, paths, replicas, reset, sessions, shares, signin, sso, state::AppState, style, tags, thumbnails, tokens, twofactor, upload, usage, versions, web,
+    admin, api_tokens, archive, backups, branding, dav, downloads, drives, error, files, history, i18n, jobs, location_tools, locations, logs, mail, moves, nodes,
+    notify, operations, paths, replicas, reset, sessions, shares, signin, sso, state::AppState, style, tags, thumbnails, tokens, twofactor, upload, usage, versions,
+    web,
 };
 
 use super::{
@@ -186,6 +187,8 @@ fn account_api() -> Router<AppState> {
         .route("/auth/sessions/{id}", delete(sessions::sign_out))
         .route("/auth/app-passwords", get(tokens::list).post(tokens::create))
         .route("/auth/app-passwords/{id}", delete(tokens::delete))
+        .route("/auth/api-tokens", get(api_tokens::list).post(api_tokens::create))
+        .route("/auth/api-tokens/{id}", delete(api_tokens::delete))
         .route("/auth/sftp-keys", get(crate::sftp::keys::list).post(crate::sftp::keys::add))
         .route("/auth/sftp-keys/{id}", delete(crate::sftp::keys::remove))
         .route("/admin/sftp", get(crate::sftp::settings::get).put(crate::sftp::settings::update))

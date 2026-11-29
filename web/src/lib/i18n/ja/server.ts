@@ -1242,4 +1242,13 @@ export default {
   "At most {n} webhooks": "webhook は {n} 個までです",
   "Webhook not found": "webhook が見つかりません",
   "not sent within a day": "1 日以内に送信できませんでした",
+  "Choose what the API token may do: read files, also change them, or also move them to the trash": "API トークンに許可する操作を選んでください：ファイルの読み取り、変更も、またはごみ箱への移動も",
+  "Give the API token a name of at most 60 characters": "API トークンに 60 文字以内の名前を付けてください",
+  "An API token can be valid for 1 to 365 days": "API トークンの有効期間は 1〜365 日です",
+  "You can have at most 50 API tokens. Remove one you no longer use first.": "API トークンは 50 個までです。先に使わないものを削除してください。",
+  "API token not found": "API トークンが見つかりません",
+  "This API token needs the permission {permission}": "この API トークンには {permission} の権限が必要です",
+  "Wrong or expired API token": "API トークンが正しくないか、期限切れです",
+  "An API token can't do this: do it in the browser": "API トークンではこの操作はできません。ブラウザーで行ってください",
+  "An API token can't share": "API トークンでは共有できません",
 } satisfies Record<string, string>;

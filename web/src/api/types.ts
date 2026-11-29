@@ -638,6 +638,7 @@ export interface AccessReview {
     groups: string[];
     reach: { place: ReviewPlace; role: Role; via: "direct" | "group" | "everyone"; group: string | null; expires_at: number | null }[];
     app_passwords: { name: string; scope: "read" | "write"; created_at: number; expires_at: number | null; last_used_at: number | null }[];
+    api_tokens: { name: string; permissions: ApiPermission[]; created_at: number; expires_at: number; last_used_at: number | null }[];
     ssh_keys: { name: string; created_at: number; last_used_at: number | null }[];
   }[];
   links: {
@@ -1168,6 +1169,8 @@ export interface NotificationData {
   name?: string;
   /** A backup notice about the database backups (`name` is then "Database") */
   database?: boolean;
+  /** An app password notice that is about an API token */
+  api_token?: boolean;
   /** An access review notice: how often a review is asked for */
   every_days?: number;
   /** Whether a whole space was shared ("space"), or a folder or file */
@@ -1507,7 +1510,7 @@ export interface LoginRecord {
   user_id: number | null;
   username: string;
   /** login, bad_password, password_off, unknown_user, disabled, locked, logout, password_change, sso_denied, sso_provisioned, sso_link, sso_unlink, device_signout, signout_others, admin_signout,
-   * app_password_failed, app_password_created, app_password_revoked, 2fa_failed, 2fa_enabled, 2fa_disabled, 2fa_reset,
+   * app_password_failed, app_password_created, app_password_revoked, api_token_failed, api_token_created, api_token_revoked, 2fa_failed, 2fa_enabled, 2fa_disabled, 2fa_reset,
    * recovery_code_used, recovery_codes_new, passkey_failed, passkey_added, passkey_removed */
   event: string;
   ip: string;
@@ -1724,6 +1727,25 @@ export interface Device {
 export interface NewAppPassword {
   token: string;
   app_password: AppPassword;
+}
+
+export type ApiPermission = "files.read" | "files.write" | "files.trash";
+
+/** An API token just made: the token itself is only returned this once */
+export interface NewApiToken {
+  token: string;
+  api_token: ApiToken;
+}
+
+/** An API token, for programs and agents that call the API */
+export interface ApiToken {
+  id: string;
+  name: string;
+  permissions: ApiPermission[];
+  created_at: number;
+  expires_at: number;
+  last_used_at: number | null;
+  last_ip: string;
 }
 
 /** An app password (the token itself is only returned once, when it is created) */

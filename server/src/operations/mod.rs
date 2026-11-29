@@ -1,7 +1,7 @@
 //! The registry of the API's operations (list.rs): what a token may call, and what `GET /api/spec` describes.
 //!
-//! A route takes a token (an app password, see tokens.rs) only when it is in the registry; every other route needs a
-//! browser session. A test fails for a route that is neither registered nor listed as not offered
+//! A route takes a token (an app password or an API token, see tokens.rs and api_tokens.rs) only when it is in the
+//! registry; every other route needs a browser session. A test fails for a route that is neither registered nor listed as not offered
 //! (not_offered.rs), so a new route is always decided about.
 //!
 //! The description of the operations is an OpenAPI document made from this registry and from the types of the handlers.
@@ -43,7 +43,8 @@ pub enum Kind {
     Interface,
 }
 
-/// What an operation needs. Tokens only tell reading from changing so far (auth/app_passwords.rs)
+/// What an operation needs. An API token is checked for it (auth/api_tokens.rs); an app password only tells reading
+/// from changing (auth/app_passwords.rs)
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Permission {
     /// Any token
@@ -52,6 +53,22 @@ pub enum Permission {
     FilesWrite,
     FilesTrash,
     FilesPurge,
+}
+
+impl Permission {
+    /// As it is written in tokens, requests and the description of the API
+    pub fn name(self) -> &'static str {
+        match self {
+            Permission::Any => "any",
+            Permission::FilesRead => "files.read",
+            Permission::FilesWrite => "files.write",
+            Permission::FilesTrash => "files.trash",
+            Permission::FilesPurge => "files.purge",
+        }
+    }
+    pub fn parse(name: &str) -> Option<Permission> {
+        [Permission::FilesRead, Permission::FilesWrite, Permission::FilesTrash, Permission::FilesPurge].into_iter().find(|p| p.name() == name)
+    }
 }
 
 /// How risky an operation is for a program to run on its own
@@ -68,7 +85,7 @@ pub type Header = (&'static str, bool, &'static str);
 
 /// One operation of the API
 #[derive(Debug)]
-#[cfg_attr(not(test), expect(dead_code, reason = "everything but the route describes the operation, in server/openapi.json"))]
+#[cfg_attr(not(test), expect(dead_code, reason = "what only describes the operation is read by the test that writes server/openapi.json"))]
 pub struct Operation {
     pub method: &'static str,
     /// The route below `/api`
@@ -98,10 +115,16 @@ pub fn find(method: &Method, path: &str) -> Option<&'static Operation> {
     ROUTES.get(&(method.as_str(), path)).or_else(|| (method == Method::HEAD).then(|| ROUTES.get(&("GET", path))).flatten()).copied()
 }
 
+/// The operation a request is for, kept with it so signing in can check what a token allows
+#[derive(Clone, Copy)]
+pub struct Matched(pub &'static Operation);
+
 /// Middleware of the API: requests for a registered operation may sign in with a token
-pub async fn tokens(matched: Option<MatchedPath>, req: Request, next: Next) -> Response {
-    let registered = matched.as_ref().and_then(|m| m.as_str().strip_prefix("/api")).is_some_and(|path| find(req.method(), path).is_some());
-    if registered { app_passwords::allow(req, next).await } else { next.run(req).await }
+pub async fn tokens(matched: Option<MatchedPath>, mut req: Request, next: Next) -> Response {
+    let operation = matched.as_ref().and_then(|m| m.as_str().strip_prefix("/api")).and_then(|path| find(req.method(), path));
+    let Some(operation) = operation else { return next.run(req).await };
+    req.extensions_mut().insert(Matched(operation));
+    app_passwords::allow(req, next).await
 }
 
 /// `GET /api/spec`: the OpenAPI document of the operations, with this server's version

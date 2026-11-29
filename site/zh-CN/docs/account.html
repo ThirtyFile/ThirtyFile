@@ -87,6 +87,7 @@
             <li><a href="#passkeys">通行密钥</a></li>
             <li><a href="#devices">已登录设备</a></li>
             <li><a href="#app-passwords">应用密码</a></li>
+            <li><a href="#api-tokens">API 令牌</a></li>
             <li><a href="#language">语言</a></li>
             <li><a href="#style">界面风格</a></li>
             <li><a href="#history">登录历史</a></li>
@@ -146,11 +147,27 @@ curl -u "amy:tfa_…" -o report.pdf "https://drive.example.com/api/files/&lt;fil
           <li><strong>错误</strong>以 JSON 返回：<code>{"error": "…"}</code>，消息为英文，有时另附给程序用的 <code>"code"</code>（例如 <code>upload_discarded</code>）。</li>
           <li><strong>状态码</strong>：<code>400</code> 无法按要求进行（名称无效，或超过上限，例如 50 个应用密码）；<code>401</code> 未登录，或应用密码无效；<code>403</code> 看得到项目，但不能对它这样做；<code>404</code> 不存在，或不是你看得到的（没有访问权限的项目一律返回“找不到”，不透露它是否存在）；<code>409</code> 冲突（名称已被使用、期间有变动）；<code>413</code> 超过上限或空间大小；<code>429</code> 同时太多，请稍后再试；<code>507</code> 服务器磁盘空间不足。</li>
           <li><strong>列表</strong>：文件夹的项目以数组返回。加上 <code>?limit=</code> 时改为分页，返回 <code>{"items": […], "next": "…"}</code>：把 <code>next</code> 作为 <code>?after=</code> 获取下一页，直到没有 <code>next</code>。</li>
-          <li><strong>API 说明</strong>：<code>GET /api/spec</code> 以 OpenAPI 文档列出应用密码可以调用的操作，以及参数和响应。目前仍为 beta：操作和字段可能变动。</li>
+          <li><strong>API 说明</strong>：<code>GET /api/spec</code> 以 OpenAPI 文档列出应用密码或 API 令牌可以调用的操作，以及参数和响应。目前仍为 beta：操作和字段可能变动。</li>
         </ul>
         <p>应用密码也能让文件在文件资源管理器、Finder 或兼容的手机文件应用中显示为驱动器：参阅<a href="webdav.html">映射为网络驱动器</a>。</p>
         <p>应用密码仅用于文件操作：浏览、搜索、下载、上传，以及整理文件与文件夹。不能修改账号密码、创建应用密码、关联登录方式、创建分享链接或使用控制面板，也不会获取 cookie。只读应用密码会被拒绝执行任何更改操作。</p>
-        <div class="note">修改密码、管理员重置密码或重置两步验证，都会移除所有应用密码；之后需重新创建。让设备退出登录不会影响应用密码，请主动移除不再信任的密码。账号被禁用或删除后，应用密码随即失效。错误的应用密码与错误的登录密码共用同一限制：同一地址失败 30 次后，必须等待 15 分钟。</div>
+        <div class="note">修改密码、管理员重置密码或重置两步验证，都会移除所有应用密码和 API 令牌；之后需重新创建。让设备退出登录不会影响应用密码，请主动移除不再信任的密码。账号被禁用或删除后，应用密码随即失效。错误的应用密码与错误的登录密码共用同一限制：同一地址失败 30 次后，必须等待 15 分钟。</div>
+
+        <h2 id="api-tokens">API 令牌</h2>
+        <p>调用 API 的程序和 AI Agent 可以改用 <strong>API 令牌</strong>，而不是应用密码。它能做的事更少，并且一定会到期。在账号菜单的 <strong>API 令牌</strong>中创建。</p>
+        <ul>
+          <li>填写<strong>名称</strong>，选择<strong>访问权限</strong>和<strong>到期时间</strong>：7、30、90 或 365 天后。和应用密码一样，创建时要再输入一次密码，并会收到通知。</li>
+          <li><strong>只能读取文件</strong>：浏览、搜索和下载。</li>
+          <li><strong>读取并更改文件</strong>：另可上传、新建、重命名、移动、复制、制作和解压 ZIP 文件、修改 PDF 文件和标签。它不能把任何内容移到回收站，所以无法替换同名项目，也不能把项目移到其他空间。</li>
+          <li><strong>读取、更改，以及移到回收站和还原</strong>：再加上这些。</li>
+          <li>任何 API 令牌都不能永久删除内容、清空回收站、分享、更改你的账号或使用控制面板，能做的事也永远不超过你的账号当时的权限。</li>
+          <li><a href="logs.html">活动日志</a>会写明更改是通过哪个令牌做的，让你分得清哪些是程序做的、哪些是你做的。</li>
+          <li><strong>移除</strong>后，使用它的程序立即停止工作。修改或重置密码会移除所有 API 令牌，和应用密码相同。</li>
+        </ul>
+        <p>用 <code>Authorization</code> 请求头发送。它只能用于 API：<a href="webdav.html">WebDAV</a> 和 <a href="protocols.html">SFTP</a> 使用应用密码。</p>
+        <pre><code>curl -H "Authorization: Bearer tft_…" https://drive.example.com/api/auth/me</code></pre>
+        <p>超出令牌权限的请求返回 <code>403</code> 和代码 <code>token_permission</code>；只有本人能做的操作则是 <code>approval_required</code>。</p>
+
         <h2 id="language">语言</h2>
         <p>账号菜单中的<strong>语言</strong>决定 ThirtyFile 的显示语言。选择会随账号保存，因此在其他电脑和手机登录后也会使用同一语言。尚未选择时，使用管理员设置的默认语言或浏览器语言。登录页和分享链接使用浏览器语言，或页面底部列表中选择的语言。</p>
         <h2 id="style">界面风格</h2>
