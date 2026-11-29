@@ -1,0 +1,389 @@
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+
+use axum::{
+    Router,
+    body::Body,
+    http::{Method, Request, StatusCode, header},
+};
+use serde_json::{Map, Value, json};
+use tower::ServiceExt;
+
+use super::{describe::*, *};
+use crate::{app::routes::router, testutil};
+
+const METHODS: [&str; 7] = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"];
+const SPEC: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/openapi.json");
+
+/// The routes of the API as app/routes.rs declares them: "METHOD /path" below `/api`, with the handler's name
+fn declared() -> BTreeMap<String, String> {
+    // Outside the API (see `router`): monitoring and WebDAV
+    const OUTSIDE: [&str; 4] = ["/metrics", "/", "/dav/", "/dav/{*path}"];
+    let source = include_str!("../app/routes.rs").split("#[cfg(test)]").next().unwrap();
+    let mut routes = BTreeMap::new();
+    for (start, _) in source.match_indices(".route(") {
+        let rest = &source[start + ".route(".len()..];
+        let mut depth = 1;
+        let end = rest
+            .char_indices()
+            .find(|(_, c)| {
+                depth += i32::from(*c == '(') - i32::from(*c == ')');
+                depth == 0
+            })
+            .expect("a route's parentheses close")
+            .0;
+        let (path, methods) = rest[..end].split_once(',').expect("a route has a path and its methods");
+        let path = path.trim();
+        if path == "dav::PREFIX" {
+            continue;
+        }
+        let path = path.strip_prefix('"').and_then(|p| p.strip_suffix('"')).unwrap_or_else(|| panic!("write the path of the route as text: {path}"));
+        if OUTSIDE.contains(&path) {
+            continue;
+        }
+        let mut any = false;
+        for method in METHODS {
+            let call = format!("{}(", method.to_lowercase());
+            for (at, _) in methods.match_indices(&call) {
+                // `get(`, not the end of another name
+                if methods[..at].chars().next_back().is_some_and(|c| c.is_alphanumeric() || c == '_') {
+                    continue;
+                }
+                let handler: String = methods[at + call.len()..].trim_start().chars().take_while(|c| c.is_alphanumeric() || *c == '_' || *c == ':').collect();
+                let handler = handler.trim_start_matches("crate::").to_string();
+                assert!(!handler.is_empty(), "name the handler of {method} {path}");
+                assert!(routes.insert(format!("{method} {path}"), handler).is_none(), "{method} {path} is declared twice");
+                any = true;
+            }
+        }
+        assert!(any, "no method found for the route {path}");
+    }
+    routes
+}
+
+fn key(o: &Operation) -> String {
+    format!("{} {}", o.method, o.path)
+}
+
+/// A path with something in place of each parameter
+fn sample(path: &str) -> String {
+    let parts: Vec<&str> = path.split('/').map(|p| if p.starts_with('{') { "1" } else { p }).collect();
+    format!("/api{}", parts.join("/"))
+}
+
+async fn send(app: &Router, method: &str, uri: &str, token: Option<&str>) -> StatusCode {
+    let mut req = Request::builder()
+        .method(Method::from_bytes(method.as_bytes()).unwrap())
+        .uri(uri)
+        .extension(axum::extract::ConnectInfo(std::net::SocketAddr::from(([10, 0, 0, 1], 5000))));
+    if let Some(token) = token {
+        req = req.header(header::AUTHORIZATION, format!("Bearer {token}"));
+    }
+    app.clone().oneshot(req.body(Body::empty()).unwrap()).await.unwrap().status()
+}
+
+async fn token(env: &testutil::TestEnv, app: &Router) -> String {
+    let admin = env.admin().await;
+    let (_, cookie) = env.sign_in(&admin, "Test").await;
+    let req = Request::builder()
+        .method(Method::POST)
+        .uri("/api/auth/app-passwords")
+        .header(header::COOKIE, cookie)
+        .header(header::CONTENT_TYPE, "application/json")
+        .extension(axum::extract::ConnectInfo(std::net::SocketAddr::from(([10, 0, 0, 1], 5000))))
+        .body(Body::from(json!({ "name": "Test", "scope": "write", "password": testutil::password() }).to_string()))
+        .unwrap();
+    let res = app.clone().oneshot(req).await.unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+    let body = axum::body::to_bytes(res.into_body(), usize::MAX).await.unwrap();
+    serde_json::from_slice::<Value>(&body).unwrap()["token"].as_str().unwrap().to_string()
+}
+
+#[test]
+fn every_route_is_registered_or_listed_as_not_offered() {
+    let declared = declared();
+    let registered: BTreeSet<String> = OPERATIONS.iter().map(key).collect();
+    let refused: BTreeSet<String> = not_offered::all().map(str::to_string).collect();
+    assert_eq!(registered.len(), OPERATIONS.len(), "an operation is registered twice");
+    assert_eq!(refused.len(), not_offered::all().count(), "a route is listed twice as not offered");
+    let both: Vec<_> = registered.intersection(&refused).collect();
+    assert!(both.is_empty(), "registered and listed as not offered: {both:?}");
+    let undecided: Vec<_> = declared.keys().filter(|r| !registered.contains(*r) && !refused.contains(*r)).collect();
+    assert!(undecided.is_empty(), "register these routes (operations/list.rs) or list them as not offered (operations/not_offered.rs): {undecided:?}");
+    let gone: Vec<_> = registered.union(&refused).filter(|r| !declared.contains_key(*r)).collect();
+    assert!(gone.is_empty(), "no such route in app/routes.rs: {gone:?}");
+}
+
+#[test]
+fn operations_name_the_handlers_of_their_routes() {
+    let declared = declared();
+    for o in OPERATIONS {
+        let name: String = o.handler.name.split_whitespace().collect();
+        // `spec` is the registry's own, named from inside this module
+        let route = declared[&key(o)].trim_start_matches("operations::");
+        assert_eq!(route, name.trim_start_matches("super::"), "{}", o.id);
+    }
+}
+
+#[test]
+fn ids_name_one_operation_each_and_commands_do_not_run_into_each_other() {
+    let ids: HashSet<&str> = OPERATIONS.iter().map(|o| o.id).collect();
+    assert_eq!(ids.len(), OPERATIONS.len(), "two operations have the same id");
+    for o in OPERATIONS {
+        assert!(o.id.split('.').all(|w| !w.is_empty() && w.chars().all(|c| c.is_ascii_lowercase() || c == '-')), "{}", o.id);
+        assert!(!o.summary.is_empty() && !o.summary.ends_with('.'), "{}", o.id);
+        if o.kind == Kind::Command {
+            let group = format!("{}.", o.id);
+            let under: Vec<_> = OPERATIONS.iter().filter(|p| p.kind == Kind::Command && p.id.starts_with(&group)).map(|p| p.id).collect();
+            assert!(under.is_empty(), "the command {} is also a group of commands: {under:?}", o.id);
+        }
+        if let Some(preview) = o.preview {
+            let preview = OPERATIONS.iter().find(|p| p.id == preview).unwrap_or_else(|| panic!("{}: no operation {preview}", o.id));
+            assert_eq!(preview.permission, Permission::FilesRead, "a preview changes nothing");
+        }
+        // Reading with GET never needs more than permission to read
+        if o.method == "GET" {
+            assert!(matches!(o.permission, Permission::Any | Permission::FilesRead), "{}", o.id);
+        }
+        // Deleting for good is for a person to agree to
+        assert_eq!(o.level == Level::Approval, o.permission == Permission::FilesPurge, "{}", o.id);
+    }
+}
+
+/// What `declared` reads out of app/routes.rs is what the router really answers: no method is missed
+#[tokio::test]
+async fn the_routes_read_from_the_source_are_the_routers() {
+    let env = testutil::env().await;
+    let app = router(env.st.clone());
+    let declared = declared();
+    let paths: BTreeSet<&str> = declared.keys().map(|k| k.split_once(' ').unwrap().1).collect();
+    for path in paths {
+        for method in METHODS {
+            let has = |m: &str| declared.contains_key(&format!("{m} {path}"));
+            let expected = has(method) || (method == "HEAD" && has("GET"));
+            let answered = send(&app, method, &sample(path), None).await != StatusCode::METHOD_NOT_ALLOWED;
+            assert_eq!(answered, expected, "{method} {path}");
+        }
+    }
+}
+
+#[tokio::test]
+async fn tokens_sign_in_on_registered_routes_only() {
+    let env = testutil::env().await;
+    let app = router(env.st.clone());
+    let token = token(&env, &app).await;
+    // Without a token and with one answer the same on a route that takes none
+    for route in not_offered::all() {
+        let (method, path) = route.split_once(' ').unwrap();
+        assert!(find(&Method::from_bytes(method.as_bytes()).unwrap(), path).is_none(), "{route}");
+        let uri = sample(path);
+        let without = send(&app, method, &uri, None).await;
+        assert_eq!(send(&app, method, &uri, Some(&token)).await, without, "{route} answers a token differently");
+    }
+    for o in OPERATIONS {
+        let uri = sample(o.path);
+        // (OPTIONS on uploads asks for no sign-in at all)
+        assert_ne!(send(&app, o.method, &uri, Some(&token)).await, StatusCode::UNAUTHORIZED, "{} {}", o.method, o.path);
+    }
+}
+
+#[tokio::test]
+async fn head_is_the_get_operation_and_the_spec_needs_a_sign_in() {
+    let env = testutil::env().await;
+    let app = router(env.st.clone());
+    let token = token(&env, &app).await;
+    assert_eq!(find(&Method::HEAD, "/files/{id}/content").unwrap().id, "files.download");
+    assert_eq!(find(&Method::HEAD, "/uploads/{id}").unwrap().id, "files.uploads.head");
+    assert!(find(&Method::HEAD, "/shares").is_none());
+    assert_eq!(send(&app, "HEAD", "/api/drives", Some(&token)).await, StatusCode::OK);
+
+    assert_eq!(send(&app, "GET", "/api/spec", None).await, StatusCode::UNAUTHORIZED);
+    let req = Request::builder()
+        .uri("/api/spec")
+        .header(header::AUTHORIZATION, format!("Bearer {token}"))
+        .extension(axum::extract::ConnectInfo(std::net::SocketAddr::from(([10, 0, 0, 1], 5000))))
+        .body(Body::empty())
+        .unwrap();
+    let res = app.clone().oneshot(req).await.unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+    assert_eq!(res.headers()[header::CONTENT_TYPE], "application/json");
+    let body = axum::body::to_bytes(res.into_body(), usize::MAX).await.unwrap();
+    let spec: Value = serde_json::from_slice(&body).unwrap();
+    assert_eq!(spec["info"]["version"], crate::VERSION);
+    assert_eq!(spec["paths"]["/api/spec"]["get"]["operationId"], "spec.get");
+}
+
+// ───────────── server/openapi.json ─────────────
+
+/// Names as they are written in the document
+fn permission(p: Permission) -> &'static str {
+    match p {
+        Permission::Any => "any",
+        Permission::FilesRead => "files.read",
+        Permission::FilesWrite => "files.write",
+        Permission::FilesTrash => "files.trash",
+        Permission::FilesPurge => "files.purge",
+    }
+}
+
+fn parameter(place: &str, name: &str, required: bool, schema: Value) -> Value {
+    json!({ "name": name, "in": place, "required": required, "schema": schema })
+}
+
+fn operation(o: &Operation, d: Description) -> Value {
+    let names: Vec<&str> = o.path.split('/').filter_map(|p| p.strip_prefix('{')?.strip_suffix('}')).collect();
+    assert_eq!(names.len(), d.path.len(), "{}: the handler reads other path parameters than the route has", o.id);
+    let mut parameters: Vec<Value> = names.into_iter().zip(d.path).map(|(name, schema)| parameter("path", name, true, schema)).collect();
+    parameters.extend(d.query.into_iter().map(|(name, required, schema)| parameter("query", &name, required, schema)));
+    parameters.extend(
+        o.headers
+            .iter()
+            .map(|(name, required, what)| json!({ "name": name, "in": "header", "required": required, "description": what, "schema": { "type": "string" } })),
+    );
+
+    let mut out = Map::new();
+    out.insert("operationId".into(), o.id.into());
+    out.insert("summary".into(), o.summary.into());
+    if o.kind == Kind::Command {
+        out.insert("x-thirtyfile-command".into(), o.id.replace('.', " ").into());
+    }
+    out.insert("x-thirtyfile-permission".into(), permission(o.permission).into());
+    out.insert(
+        "x-thirtyfile-level".into(),
+        match o.level {
+            Level::Direct => "direct".into(),
+            Level::Approval => "approval".into(),
+        },
+    );
+    out.insert("x-thirtyfile-stability".into(), "beta".into());
+    if let Some(preview) = o.preview {
+        out.insert("x-thirtyfile-preview".into(), preview.into());
+    }
+    if !parameters.is_empty() {
+        out.insert("parameters".into(), parameters.into());
+    }
+    if let Some(schema) = d.json {
+        out.insert("requestBody".into(), json!({ "required": true, "content": { "application/json": { "schema": schema } } }));
+    } else if d.raw {
+        let kind = o.body_type.unwrap_or("application/octet-stream");
+        out.insert("requestBody".into(), json!({ "required": true, "content": { kind: {} } }));
+    }
+    let done = match d.answer {
+        Answer::Json(schema) => ("200", json!({ "description": "Done", "content": { "application/json": { "schema": schema } } })),
+        Answer::Nothing => ("204", json!({ "description": "Done" })),
+        Answer::Other if o.file => ("200", json!({ "description": "The content of the file", "content": { "application/octet-stream": {} } })),
+        Answer::Other => ("2XX", json!({ "description": "Done" })),
+    };
+    let error = json!({ "$ref": "#/components/responses/Error" });
+    out.insert("responses".into(), json!({ done.0: done.1, "default": error }));
+    Value::Object(out)
+}
+
+/// Points every reference to one of `names` at its schema for requests
+fn for_requests(value: &mut Value, names: &BTreeSet<String>) {
+    match value {
+        Value::Object(fields) => {
+            for (key, value) in fields.iter_mut() {
+                match value.as_str().and_then(|r| r.strip_prefix(SCHEMAS)).filter(|name| key == "$ref" && names.contains(*name)) {
+                    Some(name) => *value = format!("{SCHEMAS}{name}Input").into(),
+                    None => for_requests(value, names),
+                }
+            }
+        }
+        Value::Array(items) => items.iter_mut().for_each(|v| for_requests(v, names)),
+        _ => {}
+    }
+}
+
+fn refers_to(value: &Value, names: &BTreeSet<String>) -> bool {
+    match value {
+        Value::Object(fields) => fields
+            .iter()
+            .any(|(key, v)| (key == "$ref" && v.as_str().and_then(|r| r.strip_prefix(SCHEMAS)).is_some_and(|n| names.contains(n))) || refers_to(v, names)),
+        Value::Array(items) => items.iter().any(|v| refers_to(v, names)),
+        _ => false,
+    }
+}
+
+fn document() -> Value {
+    let mut schemas = Schemas::new();
+    let mut paths: BTreeMap<String, Map<String, Value>> = BTreeMap::new();
+    for o in OPERATIONS.iter().filter(|o| o.kind != Kind::Interface) {
+        let described = (o.handler.describe)(&mut schemas);
+        paths.entry(format!("/api{}", o.path)).or_default().insert(o.method.to_lowercase(), operation(o, described));
+    }
+    let mut paths = serde_json::to_value(paths).unwrap();
+
+    let mut read: HashMap<String, Value> = schemas.read.take_definitions(true).into_iter().collect();
+    let mut components: Map<String, Value> = schemas.answered.take_definitions(true);
+    // A type that reads differently than it answers gets a second schema, as does every type that holds one
+    let mut differ: BTreeSet<String> = read.iter().filter(|(name, s)| components.get(*name).is_some_and(|a| a != *s)).map(|(n, _)| n.clone()).collect();
+    loop {
+        let more: Vec<String> =
+            read.iter().filter(|(name, s)| components.contains_key(*name) && !differ.contains(*name) && refers_to(s, &differ)).map(|(n, _)| n.clone()).collect();
+        if more.is_empty() {
+            break;
+        }
+        differ.extend(more);
+    }
+    // Only requests point at them
+    for path in paths.as_object_mut().unwrap().values_mut() {
+        for o in path.as_object_mut().unwrap().values_mut() {
+            if let Some(body) = o.get_mut("requestBody") {
+                for_requests(body, &differ);
+            }
+        }
+    }
+    for (name, mut schema) in read.drain() {
+        for_requests(&mut schema, &differ);
+        let name = if differ.contains(&name) { format!("{name}Input") } else { name };
+        components.entry(name).or_insert(schema);
+    }
+    components.insert("Error".into(), error_schema());
+
+    json!({
+        "openapi": "3.1.0",
+        "info": {
+            "title": "ThirtyFile API",
+            "version": "0.0.0",
+            "description": "The operations a token (an app password) may call. Everything marked beta may still change."
+        },
+        "security": [{ "token": [] }],
+        "paths": paths,
+        "components": {
+            "securitySchemes": { "token": { "type": "http", "scheme": "bearer" } },
+            "responses": {
+                "Error": { "description": "It failed", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+            },
+            "schemas": components
+        }
+    })
+}
+
+#[test]
+fn api_spec_matches_the_committed_one() {
+    let now = document();
+    if std::env::var_os("THIRTYFILE_UPDATE_SPEC").is_some() {
+        std::fs::write(SPEC, format!("{}\n", serde_json::to_string_pretty(&now).unwrap())).unwrap();
+        return;
+    }
+    let committed: Value = serde_json::from_str(include_str!("../../openapi.json")).unwrap();
+    assert!(committed == now, "server/openapi.json is out of date: run `THIRTYFILE_UPDATE_SPEC=1 cargo test api_spec` and commit the file");
+}
+
+#[test]
+fn every_reference_in_the_spec_leads_somewhere() {
+    fn check(value: &Value, spec: &Value) {
+        match value {
+            Value::Object(fields) => {
+                if let Some(r) = fields.get("$ref").and_then(Value::as_str) {
+                    assert!(spec.pointer(r.trim_start_matches('#')).is_some(), "nothing at {r}");
+                }
+                fields.values().for_each(|v| check(v, spec));
+            }
+            Value::Array(items) => items.iter().for_each(|v| check(v, spec)),
+            _ => {}
+        }
+    }
+    let spec = document();
+    check(&spec, &spec);
+}

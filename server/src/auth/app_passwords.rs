@@ -1,6 +1,5 @@
-//! Signing a request in with an app password (tokens.rs: making and listing them). Tokens only work on the routes that
-//! allow them (file operations, see `allow` in app/routes.rs), and a read-only token is refused for anything but reading
-//! (see `reads_only`).
+//! Signing a request in with an app password (tokens.rs: making and listing them). Tokens only work on the registered
+//! operations (operations/), and a read-only token is refused for anything but reading (see `reads_only`).
 
 use std::net::SocketAddr;
 
@@ -28,8 +27,8 @@ pub const ID_LEN: usize = 12;
 #[derive(Clone, Copy)]
 pub struct AllowAppPasswords;
 
-/// Middleware of the routes that accept app passwords (file operations): lets the `User` extractor accept them, and
-/// makes sure a response to an app password never sets a cookie
+/// For a request to a registered operation (operations/): lets the `User` extractor accept an app password, and makes
+/// sure a response to one never sets a cookie
 pub async fn allow(mut req: Request, next: Next) -> Response {
     let with_credential = credential(req.headers()).is_some();
     req.extensions_mut().insert(AllowAppPasswords);

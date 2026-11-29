@@ -185,6 +185,7 @@ fn split_path(raw: &str) -> Option<Vec<String>> {
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct FindReq {
     path: String,
     /// Names of the top level as the browser shows them in its language (e.g. "我的檔案") → the name used here
@@ -194,6 +195,7 @@ pub struct FindReq {
 }
 
 #[derive(Serialize, Debug, PartialEq)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct FindRes {
     /// `spaces` (all spaces), `shared` (Shared with me), `folder` or `file`
     place: &'static str,

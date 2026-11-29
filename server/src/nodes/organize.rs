@@ -27,6 +27,7 @@ use crate::{
 use super::{MAX_BATCH, MAX_COPY_ITEMS, existing_folder, trash_root};
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct CreateFolderReq {
     pub(super) parent_id: String,
     pub(super) name: String,
@@ -55,6 +56,7 @@ pub async fn create_folder(State(st): State<AppState>, user: User, Json(req): Js
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct RenameReq {
     pub(super) name: String,
 }
@@ -98,11 +100,13 @@ pub async fn rename(State(st): State<AppState>, user: User, Path(id): Path<Strin
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct RenameManyReq {
     pub(super) items: Vec<RenameItem>,
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct RenameItem {
     pub(super) id: String,
     pub(super) name: String,
@@ -177,6 +181,7 @@ pub async fn rename_many(State(st): State<AppState>, user: User, Json(req): Json
 }
 
 #[derive(Deserialize, Default)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct BatchReq {
     pub(super) ids: Vec<String>,
     pub(super) dest_id: Option<String>,
@@ -190,6 +195,7 @@ pub struct BatchReq {
 
 /// The answer to "the destination already has an item with this name"
 #[derive(Deserialize, Serialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(rename_all = "lowercase")]
 pub enum Resolution {
     /// The item already there goes to the trash, and this one takes its place
@@ -621,6 +627,7 @@ pub(super) async fn replace_existing(conn: &mut SqliteConnection, user: &User, l
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct ConflictsReq {
     /// The destination folder; without it, the items are in the trash and go back where they came from
     pub(super) dest_id: Option<String>,
@@ -633,6 +640,7 @@ pub struct ConflictsReq {
 }
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Conflict {
     /// The item being moved, copied or restored (none for uploads)
     pub(super) id: Option<String>,

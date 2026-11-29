@@ -176,6 +176,7 @@ fn disk_error(needed: u64, free: u64) -> AppError {
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct CompressReq {
     pub ids: Vec<String>,
     /// The folder the ZIP file goes into (the one the items are shown in)
@@ -339,6 +340,7 @@ pub async fn store_new_file(
 // ───────────── Extract all ─────────────
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct ExtractReq {
     pub id: String,
     /// Only these files and folders, by their paths in the list of the archive's entries; without them, everything

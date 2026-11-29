@@ -214,6 +214,7 @@ pub async fn saved(st: &AppState, user_id: i64) -> AppResult<Option<Lang>> {
 
 /// What /api/auth/me says about the person's language
 #[derive(Debug, Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct MeLang {
     /// The language saved with the account; "" when none was chosen
     pub lang: &'static str,

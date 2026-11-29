@@ -108,6 +108,7 @@ const SHARE_FROM: &str = "shares s JOIN nodes n ON n.id = s.node_id JOIN users u
 
 /// The administrators' rules for public links (Control panel › General)
 #[derive(Serialize, Clone, Debug)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct SharePolicy {
     pub password_required: bool,
     /// 0 = links may be kept without an expiry

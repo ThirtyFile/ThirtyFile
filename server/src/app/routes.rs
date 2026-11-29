@@ -12,8 +12,8 @@ use axum::{
 use tower_http::{CompressionLevel, compression::CompressionLayer, timeout::TimeoutLayer, trace::TraceLayer};
 
 use crate::{
-    admin, archive, auth, backups, branding, dav, downloads, drives, error, files, history, i18n, jobs, location_tools, locations, logs, mail, moves, nodes, notify,
-    paths, replicas, reset, sessions, shares, signin, sso, state::AppState, style, tags, thumbnails, tokens, twofactor, upload, usage, versions, web,
+    admin, archive, backups, branding, dav, downloads, drives, error, files, history, i18n, jobs, location_tools, locations, logs, mail, moves, nodes, notify,
+    operations, paths, replicas, reset, sessions, shares, signin, sso, state::AppState, style, tags, thumbnails, tokens, twofactor, upload, usage, versions, web,
 };
 
 use super::{
@@ -30,7 +30,9 @@ pub fn router(state: AppState) -> Router {
                 .layer(TimeoutLayer::with_status_code(StatusCode::GATEWAY_TIMEOUT, Duration::from_secs(120)))
                 .merge(untimed())
                 // The error log records the route that answered, not the path asked for (logs/errors.rs)
-                .route_layer(middleware::from_fn(error::note_route)),
+                .route_layer(middleware::from_fn(error::note_route))
+                // Which routes take a token (an app password) is in the registry of operations (operations/list.rs)
+                .route_layer(middleware::from_fn(operations::tokens)),
         )
         // WebDAV (dav/): outside the request timeout too, as it receives and sends whole files
         // Monitoring (metrics/): off until an administrator turns it on, and then asks for its token
@@ -65,7 +67,7 @@ pub fn router(state: AppState) -> Router {
 /// Routes outside the API's request timeout (see `router`): they receive content and write it to the storage
 /// location, or wait in the thumbnail queue, and legitimately take as long as that takes
 fn untimed() -> Router<AppState> {
-    // File operations: app passwords work here too
+    // File operations
     let files = Router::new()
         .route("/files/{id}/content", put(files::save_content).layer(DefaultBodyLimit::max(files::MAX_EDIT_BYTES)))
         .route(
@@ -74,8 +76,7 @@ fn untimed() -> Router<AppState> {
         )
         .route("/files/{id}/versions/{version}/restore", post(versions::restore))
         .route("/uploads", post(upload::create).options(upload::options))
-        .route("/uploads/{id}", head(upload::head).patch(upload::patch).delete(upload::delete).layer(DefaultBodyLimit::disable()))
-        .route_layer(middleware::from_fn(auth::app_passwords::allow));
+        .route("/uploads/{id}", head(upload::head).patch(upload::patch).delete(upload::delete).layer(DefaultBodyLimit::disable()));
     Router::new()
         .merge(files)
         .route("/public/shares/{token}/nodes/{id}/thumbnail", get(shares::public_thumbnail))
@@ -94,10 +95,10 @@ fn untimed() -> Router<AppState> {
         )
 }
 
-/// Routes that also accept app passwords (`Authorization: Bearer` or HTTP Basic, see tokens.rs): file operations only.
-/// Everything else (the account itself, sign-in methods, sharing, logs and administration) needs a browser session.
+/// File operations, with what tokens ask about the API itself
 fn file_api() -> Router<AppState> {
     Router::new()
+        .route("/spec", get(operations::spec))
         .route("/auth/me", get(signin::me))
         .route("/nodes/{id}", get(nodes::get).patch(nodes::rename))
         .route("/nodes/{id}/children", get(nodes::children))
@@ -145,7 +146,6 @@ fn file_api() -> Router<AppState> {
         .route("/pdf/split", post(crate::pdf::api::split))
         .route("/pdf/combine", post(crate::pdf::api::combine_files))
         .route("/jobs/{id}", get(jobs::get))
-        .route_layer(middleware::from_fn(auth::app_passwords::allow))
 }
 
 fn api() -> Router<AppState> {
@@ -216,8 +216,7 @@ fn sharing_api() -> Router<AppState> {
         .route("/ftp/folders/{id}", patch(crate::ftp::manage::update).delete(crate::ftp::manage::delete))
         .route("/ftp/folders/{id}/password", post(crate::ftp::manage::rotate))
         .route("/admin/ftp", get(crate::ftp::config::get).put(crate::ftp::config::save))
-        // Listing the spaces works with an app password too
-        .route("/drives", get(drives::list).layer(middleware::from_fn(auth::app_passwords::allow)).post(drives::create))
+        .route("/drives", get(drives::list).post(drives::create))
         .route("/drives/{id}", patch(drives::update).delete(drives::delete))
         .route("/drives/{id}/analytics", get(crate::analytics::get).post(crate::analytics::refresh))
         .route("/drives/{id}/links-stopping", get(drives::links_stopping))
@@ -365,7 +364,7 @@ mod tests {
     use tower::ServiceExt;
 
     use super::*;
-    use crate::testutil;
+    use crate::{auth, testutil};
 
     async fn call(app: &Router, method: Method, uri: &str, headers: &[(header::HeaderName, String)], body: Option<serde_json::Value>) -> Response {
         let mut req =

@@ -46,6 +46,7 @@ fn refused(e: PdfError) -> AppError {
 /// A page of the new file, as the page sends it: which page of the original (counting from 0) and how many degrees
 /// clockwise it is turned
 #[derive(Deserialize, Clone, Copy)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct PagePick {
     pub page: usize,
     #[serde(default)]
@@ -53,6 +54,7 @@ pub struct PagePick {
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct PagesReq {
     pub id: String,
     /// The pages of the new file, in order. Or `ranges`, written like "1-3, 5"
@@ -67,6 +69,7 @@ pub struct PagesReq {
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct SplitReq {
     pub id: String,
     /// One file per range ("1-3, 4-6"); without ranges, one file per page
@@ -74,6 +77,7 @@ pub struct SplitReq {
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct CombineReq {
     /// The files, in the order of their pages in the result
     pub ids: Vec<String>,

@@ -18,6 +18,7 @@ use crate::{error::AppResult, util::now};
 
 /// Why an item can't be deleted for good now
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Kept {
     /// The retention period of its space runs until then (the latest, for a folder: of what is in it)
     pub until: Option<i64>,

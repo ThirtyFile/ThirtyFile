@@ -280,7 +280,7 @@ pub fn allows(method: &Method, path: &str) -> bool {
     let (first, second, third) = (parts.next().unwrap_or(""), parts.next(), parts.next());
     match first {
         "files" | "uploads" | "folders" | "trash" | "search" | "recent" | "favorites" | "tags" | "smart-folders" | "download" | "archive" | "jobs" | "health"
-        | "client-errors" | "branding" | "branding.css" => true,
+        | "client-errors" | "branding" | "branding.css" | "spec" => true,
         // Items: everything but who may do what to them
         "nodes" => !matches!(third, Some("access" | "restriction" | "retention" | "activity")),
         // The account's own settings that make sense without an account

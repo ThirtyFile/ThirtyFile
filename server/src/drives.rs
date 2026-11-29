@@ -23,6 +23,7 @@ use crate::{
 // ───────────── Spaces ─────────────
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct DriveInfo {
     id: String,
     name: String,

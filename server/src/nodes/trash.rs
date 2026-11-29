@@ -51,6 +51,7 @@ pub(super) async fn trash_drives(conn: &mut SqliteConnection, user: &User, min_r
 }
 
 #[derive(Deserialize, Default)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct TrashQuery {
     /// Items per page (at most MAX_PAGE); without it, the whole list comes at once
     pub(super) limit: Option<i64>,
@@ -581,6 +582,7 @@ pub(super) async fn empty_trash_drives(conn: &mut SqliteConnection, user: &User)
 }
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct EmptyTrashSpace {
     pub(super) kind: String,
     pub(super) name: String,

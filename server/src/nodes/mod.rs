@@ -36,6 +36,7 @@ const MAX_COPY_ITEMS: usize = 20_000;
 
 /// What people who can open a space are told about it
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct DriveBrief {
     id: String,
     name: String,
@@ -52,6 +53,7 @@ impl From<tree::Drive> for DriveBrief {
 }
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct NodeInfo {
     node: Node,
     /// Path from the space root (exclusive) to this node; when accessed through a folder share, starts at the shared folder
@@ -126,12 +128,14 @@ pub async fn get(State(st): State<AppState>, user: User, Path(id): Path<String>)
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct ContentsReq {
     ids: Vec<String>,
 }
 
 /// What a set of folders holds, like Size and Contains in the Windows properties: everything inside them, at any depth
 #[derive(Serialize, Debug, PartialEq)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Contents {
     /// Bytes of the files inside
     size: i64,
@@ -173,6 +177,7 @@ pub async fn contents(State(st): State<AppState>, user: User, Json(req): Json<Co
 }
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Located {
     #[serde(flatten)]
     node: Node,
@@ -192,6 +197,7 @@ pub struct Located {
 }
 
 #[derive(Serialize, Clone)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct SpaceRef {
     kind: tree::SpaceKind,
     name: String,

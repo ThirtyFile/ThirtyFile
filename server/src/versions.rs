@@ -451,6 +451,7 @@ pub async fn clean_folder(st: &AppState, drive_id: &str, root: &Path) -> AppResu
 // ───────────── API ─────────────
 
 #[derive(Serialize, sqlx::FromRow)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct VersionInfo {
     id: String,
     size: i64,
@@ -512,6 +513,7 @@ async fn version_source(conn: &mut SqliteConnection, node: &Node, version: &str)
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct ContentQuery {
     download: Option<u8>,
 }

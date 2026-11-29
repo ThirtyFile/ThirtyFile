@@ -49,6 +49,7 @@ mod metrics;
 mod moves;
 mod nodes;
 mod notify;
+mod operations;
 mod passkeys;
 mod paths;
 mod pdf;

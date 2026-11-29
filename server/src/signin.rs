@@ -22,7 +22,9 @@ use crate::{
     util::{now, random_token, sha256_hex},
 };
 
+/// The signed-in account, and what the web interface needs to know about the site
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Me {
     #[serde(flatten)]
     pub user: User,

@@ -114,6 +114,7 @@ pub const USER_COLS: &str = "u.id, u.username, u.display_name, u.role, u.guest, 
 
 /// What an account may do (`users.role`)
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, sqlx::Type)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(rename_all = "lowercase")]
 #[sqlx(rename_all = "lowercase")]
 pub enum UserRole {
@@ -135,6 +136,7 @@ impl UserRole {
 }
 
 #[derive(Debug, Clone, sqlx::FromRow, Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct User {
     pub id: i64,
     pub username: String,
