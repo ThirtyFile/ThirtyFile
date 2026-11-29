@@ -55,8 +55,10 @@ impl Intent {
         };
         match self {
             Intent::Version { from, to, .. } => inside(from, None) && inside(to, Some(crate::versions::VERSIONS_DIR)),
-            Intent::Trash { from, to, .. } => inside(from, None) && inside(to, Some(super::TRASH_DIR)),
-            Intent::Move { from, to, .. } => (inside(from, None) || inside(from, Some(super::TRASH_DIR))) && inside(to, None),
+            Intent::Trash { from, to, .. } => inside(from, None) && (inside(to, Some(super::TRASH_DIR)) || inside(to, Some(super::DELETING_DIR))),
+            Intent::Move { from, to, .. } => {
+                (inside(from, None) || inside(from, Some(super::TRASH_DIR)) || inside(from, Some(super::DELETING_DIR))) && inside(to, None)
+            }
             Intent::Step { home, from, to, .. } => {
                 // In one folder, under a name items have or one a change steps aside to
                 let folder = |path: &str| path.rsplit_once('/').map_or("", |(up, _)| up).to_string();

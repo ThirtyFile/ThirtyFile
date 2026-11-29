@@ -45,9 +45,15 @@ export function ExplorerDialogs({ p, s, a }: { p: ExplorerProps; s: ExplorerStat
       )}
       {dialog?.t === "trash" && (
         <ConfirmDialog
-          title={t("Move {n} item to trash?|Move {n} items to trash?", { n: dialog.picked.count })}
-          description={trashHint(me.trash_days)}
-          confirmText={t("Move to trash")}
+          // Without a trash (single-user mode keeping no history) deleting is for good
+          title={
+            me.keeps_history === false
+              ? t("Permanently delete {n} item?|Permanently delete {n} items?", { n: dialog.picked.count })
+              : t("Move {n} item to trash?|Move {n} items to trash?", { n: dialog.picked.count })
+          }
+          description={me.keeps_history === false ? t("Permanently deleted items can't be recovered.") : trashHint(me.trash_days)}
+          confirmText={me.keeps_history === false ? t("Delete permanently") : t("Move to trash")}
+          irreversible={me.keeps_history === false}
           destructive
           onClose={() => setDialog(null)}
           onConfirm={async () => {

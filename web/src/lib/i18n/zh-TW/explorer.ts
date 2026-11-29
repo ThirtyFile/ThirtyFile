@@ -273,6 +273,7 @@ export default {
   "Items stay until the trash is emptied": "項目會保留到清空垃圾桶為止",
   "Date deleted": "刪除日期",
   "Trash is empty": "垃圾桶是空的",
+  "Nothing is kept here: deleting is permanent on this server.": "這裡不保留任何項目：在這個伺服器上刪除就是永久刪除。",
   "Restore {n} item|Restore {n} items": "還原 {n} 個項目",
   "Open original location": "開啟原本的位置",
   "Empties the trash of: {spaces}. Permanently deleted items can't be recovered.": "將清空以下空間的垃圾桶：{spaces}。永久刪除的項目無法復原。",

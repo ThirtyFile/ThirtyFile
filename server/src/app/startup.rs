@@ -32,6 +32,11 @@ pub struct Settings {
     /// port forwarding or a reverse proxy)
     #[arg(long, env = "THIRTYFILE_ALLOWED_HOSTS", default_value = "")]
     pub allowed_hosts: String,
+    /// Single-user mode: `false` keeps no trash and no earlier versions. Deleting is then permanent, and a folder whose
+    /// THIRTYFILE_FOLDER_STATE is on another mount can still be changed (trash and versions are what need the same
+    /// mount)
+    #[arg(long, env = "THIRTYFILE_KEEP_HISTORY", default_value = "true", value_parser = clap::builder::BoolishValueParser::new(), action = clap::ArgAction::Set)]
+    pub keep_history: bool,
     /// SSH file transfer listen address; access is enabled separately in Control panel
     #[arg(long, env = "THIRTYFILE_SFTP_ADDR", default_value = "0.0.0.0:2022")]
     pub sftp_addr: String,
@@ -96,6 +101,14 @@ pub struct Settings {
 }
 
 impl Settings {
+    /// Keeping no trash and no versions is for single-user mode only: a server for several people keeps them
+    pub fn check_history(&self) -> Result<(), String> {
+        if self.keep_history || self.single_user {
+            return Ok(());
+        }
+        Err("THIRTYFILE_KEEP_HISTORY=false is for single-user mode (THIRTYFILE_SINGLE_USER): a server for several people keeps its trash and versions".into())
+    }
+
     /// Where the server listens: the loopback address only in single-user mode, unless the address is set
     pub fn listen_addr(&self) -> String {
         listen_addr(self.addr.as_deref(), self.single_user)
@@ -205,7 +218,9 @@ pub async fn start(cfg: Settings, storage: PathBuf, db: sqlx::SqlitePool) -> Res
     crate::storage::prepare_builtin(&storage, recorded)?;
     // New spaces of the built-in location get their folders in the storage folder
     let space_folders = std::path::absolute(&storage)?;
+    cfg.check_history()?;
     crate::folders::state::configure(cfg.folder_state.as_deref())?;
+    crate::folders::state::configure_history(cfg.keep_history);
     let single_user = accounts(&cfg, &db, &storage, &space_folders, &addr).await?;
     crate::folders::state::attach_all(&db).await?;
     let secret = crate::settings::load_secret(&db).await?;
@@ -256,7 +271,7 @@ pub async fn start(cfg: Settings, storage: PathBuf, db: sqlx::SqlitePool) -> Res
             branding,
             sso: sso_settings,
             metrics: metrics_settings,
-            single_user: single_user.map(|local| crate::single_user::Memory::new(local, &cfg.allowed_hosts)),
+            single_user: single_user.map(|local| crate::single_user::Memory::new(local, &cfg.allowed_hosts, cfg.keep_history)),
         }),
     });
 

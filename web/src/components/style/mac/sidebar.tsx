@@ -133,7 +133,7 @@ export function MacSidebar({ activeFolder }: { activeFolder?: string }) {
         </Group>
         <ul className="mt-3 grid gap-px">
           <PageItem to="/recent" icon={sym.recent} label={t("Recent")} />
-          <PageItem to="/trash" icon={sym.trash} label={t("Trash")} />
+          {me.keeps_history !== false && <PageItem to="/trash" icon={sym.trash} label={t("Trash")} />}
         </ul>
         <Group id="tags" title={t("Tags")} action={<NewTagButton />}>
           {tags.map((tag) => (

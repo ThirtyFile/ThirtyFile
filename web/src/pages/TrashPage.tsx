@@ -169,7 +169,7 @@ export function TrashPage() {
                 <div className="flex min-h-52 flex-col items-center justify-center gap-2 py-10 text-muted-foreground">
                   <Trash2Icon className="size-9 stroke-[1.4]" />
                   <p>{mine ? t("You haven't deleted anything that's in the trash") : t("Trash is empty")}</p>
-                  <p className="text-xs">{trashHint(me.trash_days)}</p>
+                  <p className="text-xs">{me.keeps_history === false ? t("Nothing is kept here: deleting is permanent on this server.") : trashHint(me.trash_days)}</p>
                 </div>
               }
             />

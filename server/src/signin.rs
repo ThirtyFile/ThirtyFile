@@ -44,6 +44,9 @@ pub struct Me {
     pub share_policy: crate::shares::SharePolicy,
     /// Earlier versions kept per file (0 = replacing a file's content keeps no version)
     pub version_keep: i64,
+    /// Whether deleted items go to a trash and earlier versions are kept; false in single-user mode set not to
+    /// (`THIRTYFILE_KEEP_HISTORY`), where deleting is permanent
+    pub keeps_history: bool,
     /// Largest file that can be edited and saved online (bytes)
     pub max_edit_bytes: usize,
     /// The release this server runs (`dev` for a local build). Only people who are signed in get it.
@@ -89,7 +92,8 @@ async fn me_of(st: &AppState, user: User, headers: &HeaderMap) -> AppResult<Me> 
         trash_days: st.trash_days,
         min_password_length,
         share_policy,
-        version_keep,
+        version_keep: if crate::single_user::keeps_history(st) { version_keep } else { 0 },
+        keeps_history: crate::single_user::keeps_history(st),
         max_edit_bytes: crate::files::MAX_EDIT_BYTES,
         version: crate::VERSION,
         lang,

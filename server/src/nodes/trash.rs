@@ -329,6 +329,7 @@ fn merge<'a>(
                     && m.replace
                 {
                     replace_existing(conn, user, locks, there, item).await?;
+                    super::organize::delete_without_trash(conn, locks, &there.id).await?;
                 }
                 let name = if into.in_folder_space() {
                     // Also when the index has no item of that name: the disk may have one (that scans skip, or in other
@@ -476,7 +477,10 @@ pub async fn restore_items(st: &AppState, user: &User, req: &BatchReq) -> AppRes
             }
             match req.resolution(&node.id) {
                 Some(Resolution::Skip) => continue,
-                Some(Resolution::Replace) => replace_existing(&mut tx, user, &locks, &existing, &node).await?,
+                Some(Resolution::Replace) => {
+                    replace_existing(&mut tx, user, &locks, &existing, &node).await?;
+                    super::organize::delete_without_trash(&mut tx, &locks, &existing.id).await?;
+                }
                 Some(Resolution::Keep) | None => {}
             }
         }
