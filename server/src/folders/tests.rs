@@ -450,3 +450,38 @@ fn temporary_files_are_ignored() {
         assert!(!ignored(name), "{name}");
     }
 }
+
+#[test]
+fn only_another_device_on_another_mount_is_mounted_inside() {
+    let asked = std::cell::Cell::new(false);
+    let ask = |mounts: Option<(u64, u64)>| {
+        let asked = &asked;
+        move || {
+            asked.set(true);
+            mounts
+        }
+    };
+    // The same device: the same file system, a bind mount of it too, whatever the mounts are
+    assert!(!mounted_inside(7, 7, ask(Some((1, 2)))));
+    assert!(!asked.get(), "the mounts are only asked for when the devices differ");
+    // Another device: another file system, unless both are on the same mount (OverlayFS)
+    assert!(mounted_inside(8, 7, ask(Some((1, 2)))));
+    assert!(!mounted_inside(8, 7, ask(Some((1, 1)))));
+    // Mounts unknown (another system, an older kernel): the device decides
+    assert!(mounted_inside(8, 7, ask(None)));
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_folder_and_its_items_are_on_one_mount() {
+    let dir = std::env::temp_dir().join(format!("thirtyfile-mounts-{}", crate::util::new_id()));
+    std::fs::create_dir_all(dir.join("inner")).unwrap();
+    std::fs::write(dir.join("inner/file.txt"), "text").unwrap();
+    let root = mount_id(&dir, 0);
+    // Kernels before 5.8 don't give mount IDs; the device numbers decide there
+    if root.is_some() {
+        assert_eq!(mount_id(&dir.join("inner"), libc::AT_SYMLINK_NOFOLLOW), root);
+        assert_eq!(mount_id(&dir.join("inner/file.txt"), libc::AT_SYMLINK_NOFOLLOW), root);
+    }
+    std::fs::remove_dir_all(&dir).unwrap();
+}
