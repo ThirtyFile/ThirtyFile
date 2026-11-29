@@ -327,7 +327,6 @@ export function Explorer(p: ExplorerProps) {
         ref={dirInput}
         type="file"
         hidden
-        // @ts-expect-error webkitdirectory isn't in the standard types
         webkitdirectory=""
         onChange={(e) => {
           if (e.target.files?.length) void uploadFiles(filesFromInput(e.target.files), p.folderId!);

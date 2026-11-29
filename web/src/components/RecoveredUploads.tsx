@@ -126,14 +126,7 @@ function RecoveredRow({ endpoint, batch }: { endpoint: string; batch: RecoveredB
         </>
       )}
       <input ref={files} type="file" multiple hidden onChange={(e) => void picked(e.target.files)} />
-      <input
-        ref={folder}
-        type="file"
-        hidden
-        // @ts-expect-error webkitdirectory isn't in the standard types
-        webkitdirectory=""
-        onChange={(e) => void picked(e.target.files)}
-      />
+      <input ref={folder} type="file" hidden webkitdirectory="" onChange={(e) => void picked(e.target.files)} />
     </div>
   );
 }
