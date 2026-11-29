@@ -8,7 +8,7 @@
 //! - a file counts as changed when its size or modification time changed; contents are never read while scanning;
 //! - files changed within the last few seconds are left for the next scan (they may still be being written);
 //! - temporary files of office programs and operating systems are ignored; names that aren't valid text, symbolic
-//!   links and other file systems mounted inside are skipped and listed in the scan report.
+//!   links and separate mounts inside are skipped and listed in the scan report.
 
 use std::{
     collections::{HashMap, HashSet},
@@ -376,6 +376,24 @@ fn walk(root: &Path, only: Option<&str>, report: &mut ScanReport, found: Option<
     Ok(Walked { marker, entries })
 }
 
+/// The Linux mount holding a path. On older kernels the requested mount ID may be unavailable.
+#[cfg(target_os = "linux")]
+fn mount_id(path: &Path, flags: libc::c_int) -> Option<u64> {
+    use std::os::unix::ffi::OsStrExt;
+
+    let path = std::ffi::CString::new(path.as_os_str().as_bytes()).ok()?;
+    let mut stat = std::mem::MaybeUninit::<libc::statx>::zeroed();
+    let flags = flags | libc::AT_NO_AUTOMOUNT | libc::AT_STATX_DONT_SYNC;
+    // SAFETY: path is a NUL-terminated string and stat points to writable storage for the result.
+    let result = unsafe { libc::syscall(libc::SYS_statx, libc::AT_FDCWD, path.as_ptr(), flags, libc::STATX_MNT_ID, stat.as_mut_ptr()) };
+    if result != 0 {
+        return None;
+    }
+    // SAFETY: statx succeeded and wrote the result.
+    let stat = unsafe { stat.assume_init() };
+    (stat.stx_mask & libc::STATX_MNT_ID != 0).then_some(stat.stx_mnt_id)
+}
+
 /// `walk`, handing the items of each folder read to `visit` (the folder's path, its items) instead of keeping them
 /// all; `visit` returns false to stop. Returns the folder opened and its marker.
 fn walk_each(
@@ -391,6 +409,9 @@ fn walk_each(
         return Err(std::io::Error::new(std::io::ErrorKind::NotFound, "The folder doesn't exist"));
     }
     let (root_dev, _) = identity(&root_meta);
+    // The opened root is reached through /proc/self/fd on Linux, so follow that link.
+    #[cfg(target_os = "linux")]
+    let root_mount = mount_id(pinned.as_path(), 0);
     let marker = space_marker(&pinned)?;
     let settle_after = (now() - SETTLE_SECONDS) as i128 * 1_000_000_000;
     let mut queue = std::collections::VecDeque::from([only.unwrap_or("").to_string()]);
@@ -426,7 +447,8 @@ fn walk_each(
                 report.skip(format!("{rel}: the name contains control characters"));
                 continue;
             }
-            let Ok(meta) = std::fs::symlink_metadata(item.path()) else { continue };
+            let path = item.path();
+            let Ok(meta) = std::fs::symlink_metadata(&path) else { continue };
             if meta.file_type().is_symlink() {
                 report.skip(format!("{rel}: a symbolic link"));
                 continue;
@@ -435,7 +457,17 @@ fn walk_each(
                 continue;
             }
             let (dev, ino) = identity(&meta);
-            if cfg!(unix) && dev != root_dev {
+            let other_mount = dev != root_dev;
+            // OverlayFS can give files different device numbers on the same mount.
+            #[cfg(target_os = "linux")]
+            let other_mount = if let Some(root_mount) = root_mount
+                && let Some(item_mount) = mount_id(&path, libc::AT_SYMLINK_NOFOLLOW)
+            {
+                item_mount != root_mount
+            } else {
+                other_mount
+            };
+            if other_mount {
                 report.skip(format!("{rel}: another file system mounted inside"));
                 continue;
             }
