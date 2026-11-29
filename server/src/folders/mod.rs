@@ -8,7 +8,7 @@
 //! - a file counts as changed when its size or modification time changed; contents are never read while scanning;
 //! - files changed within the last few seconds are left for the next scan (they may still be being written);
 //! - temporary files of office programs and operating systems are ignored; names that aren't valid text, symbolic
-//!   links and separate mounts inside are skipped and listed in the scan report.
+//!   links and other file systems mounted inside are skipped and listed in the scan report.
 
 use std::{
     collections::{HashMap, HashSet},
@@ -394,6 +394,14 @@ fn mount_id(path: &Path, flags: libc::c_int) -> Option<u64> {
     (stat.stx_mask & libc::STATX_MNT_ID != 0).then_some(stat.stx_mnt_id)
 }
 
+/// Whether an item on device `dev` is on another file system mounted inside the space, whose root is on `root_dev`.
+/// The same device is the same file system, a bind mount of it included. A different device usually means another
+/// file system, but OverlayFS can give files on its own mount different device numbers: when the mounts of the root
+/// and of the item are known (`mounts`, asked only then), the same mount keeps the item.
+fn mounted_inside(dev: i64, root_dev: i64, mounts: impl FnOnce() -> Option<(u64, u64)>) -> bool {
+    dev != root_dev && mounts().is_none_or(|(root, item)| root != item)
+}
+
 /// `walk`, handing the items of each folder read to `visit` (the folder's path, its items) instead of keeping them
 /// all; `visit` returns false to stop. Returns the folder opened and its marker.
 fn walk_each(
@@ -457,17 +465,11 @@ fn walk_each(
                 continue;
             }
             let (dev, ino) = identity(&meta);
-            let other_mount = dev != root_dev;
-            // OverlayFS can give files different device numbers on the same mount.
             #[cfg(target_os = "linux")]
-            let other_mount = if let Some(root_mount) = root_mount
-                && let Some(item_mount) = mount_id(&path, libc::AT_SYMLINK_NOFOLLOW)
-            {
-                item_mount != root_mount
-            } else {
-                other_mount
-            };
-            if other_mount {
+            let mounts = || Some((root_mount?, mount_id(&path, libc::AT_SYMLINK_NOFOLLOW)?));
+            #[cfg(not(target_os = "linux"))]
+            let mounts = || None;
+            if mounted_inside(dev, root_dev, mounts) {
                 report.skip(format!("{rel}: another file system mounted inside"));
                 continue;
             }
