@@ -77,7 +77,7 @@ pub async fn env() -> TestEnv {
     make_env(false, None).await
 }
 
-/// A server in single-user mode showing the folder `files` (single_user.rs)
+/// A server in single-user mode showing the folder `files` (single_user/)
 pub async fn single_user_env(files: &std::path::Path) -> TestEnv {
     make_env(true, Some(files)).await
 }
@@ -131,7 +131,7 @@ async fn make_env(space_folders: bool, single_user: Option<&std::path::Path>) ->
             branding: Default::default(),
             sso: Default::default(),
             metrics: Default::default(),
-            single_user: single_user.map(|id| crate::single_user::Memory::new(id, "")),
+            single_user: single_user.map(|local| crate::single_user::Memory::new(local, "")),
         }),
     });
     let _writer = crate::logs::spawn_writer(st.clone(), log_rx);

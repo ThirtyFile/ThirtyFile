@@ -363,7 +363,7 @@ export function FileList(p: FileListProps) {
       const index = indexOf.get(item.id);
       if (byKey && index !== undefined) focusItem(index);
     },
-    expand: (item, open) => p.tree?.toggle(item.id, open),
+    expand: (item, open) => !item.shortcut && p.tree?.toggle(item.id, open),
   };
 
   // Marquee selection finds the boxed items from the row geometry: most rows aren't in the DOM
@@ -455,8 +455,9 @@ export function FileList(p: FileListProps) {
       dropping: dropTarget === item.id,
       renaming: item.id === p.renamingId && !!p.onRename,
       // Not on touch screens: holding a finger on an item selects it rather than picking it up
-      movable: !coarse && !!p.onDropInto && item.id !== p.renamingId,
-      dropTarget: !!(p.onDropInto || p.onUploadInto) && item.kind === "folder",
+      // A shortcut is never picked up, nor dropped on: only opened (explorer/types)
+      movable: !coarse && !!p.onDropInto && item.id !== p.renamingId && !item.shortcut,
+      dropTarget: !!(p.onDropInto || p.onUploadInto) && item.kind === "folder" && !item.shortcut,
     };
   };
 
@@ -644,7 +645,7 @@ export function FileList(p: FileListProps) {
                     filler={filler}
                     ariaRow={r + 2}
                     level={p.tree?.depth(at.start)}
-                    expanded={p.tree && item.kind === "folder" ? p.tree.isOpen(item.id) : undefined}
+                    expanded={p.tree && item.kind === "folder" && !item.shortcut ? p.tree.isOpen(item.id) : undefined}
                   />
                 ) : (
                   <PlaceholderRow cells={cellCount} ariaRow={r + 2} />

@@ -149,14 +149,14 @@ pub async fn open(cfg: &Settings) -> Result<(sqlx::SqlitePool, secrets::KeySourc
 }
 
 /// The accounts a server starts with: the administrator (first start), or in single-user mode its one local user
-/// (single_user.rs); and the shared space, which single-user mode switches off. Returns the local user's id.
+/// (single_user/); and the shared space, which single-user mode switches off. Returns the local user and folders.
 async fn accounts(
     cfg: &Settings,
     db: &sqlx::SqlitePool,
     storage: &std::path::Path,
     space_folders: &std::path::Path,
     addr: &str,
-) -> Result<Option<i64>, Box<dyn std::error::Error>> {
+) -> Result<Option<crate::single_user::Local>, Box<dyn std::error::Error>> {
     let single_user = if cfg.single_user {
         let Some(files) = cfg.files.as_deref().map(str::trim).filter(|f| !f.is_empty()) else {
             return Err(
@@ -256,7 +256,7 @@ pub async fn start(cfg: Settings, storage: PathBuf, db: sqlx::SqlitePool) -> Res
             branding,
             sso: sso_settings,
             metrics: metrics_settings,
-            single_user: single_user.map(|id| crate::single_user::Memory::new(id, &cfg.allowed_hosts)),
+            single_user: single_user.map(|local| crate::single_user::Memory::new(local, &cfg.allowed_hosts)),
         }),
     });
 
@@ -288,6 +288,8 @@ pub async fn start(cfg: Settings, storage: PathBuf, db: sqlx::SqlitePool) -> Res
     replicas::spawn_runner(state.clone());
     personal::spawn_retry(state.clone());
     folders::spawn_scanner(state.clone());
+    // Single-user mode: what is mounted inside its folders is shown too
+    crate::single_user::mounts::spawn(state.clone());
     // Folder spaces on local disks report changes as they happen
     #[cfg(target_os = "linux")]
     watch::spawn_watchers(state.clone());

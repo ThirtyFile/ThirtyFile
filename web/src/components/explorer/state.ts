@@ -15,7 +15,7 @@ import { usePersisted, useMe } from "@/lib/session";
 import { useUndoLabel } from "@/lib/undo";
 import { useStyleKit, useView } from "@/components/style";
 import { useTabActions } from "@/tabs";
-import type { DialogState } from "./types";
+import { shortcutItem, type DialogState, type Item } from "./types";
 import { arrange, notLoaded, useNewItems } from "./newItems";
 import { useListTree } from "@/components/fileList/listTree";
 import type { ExplorerProps } from "../Explorer";
@@ -77,14 +77,28 @@ export function useExplorerState(p: ExplorerProps) {
   const { see } = newItems;
   useEffect(() => see(loadedById), [see, loadedById]);
   /** The list's own items, by position */
-  const own = useMemo(() => (kit.newAtEnd ? arrange(p.list?.at ?? p.items, added, loadedById) : (p.list?.at ?? p.items)), [kit.newAtEnd, p.list, p.items, added, loadedById]);
+  const listed = useMemo(() => (kit.newAtEnd ? arrange(p.list?.at ?? p.items, added, loadedById) : (p.list?.at ?? p.items)), [kit.newAtEnd, p.list, p.items, added, loadedById]);
+  /** The folder's shortcuts (single-user mode: mounts and links), rows that only open what they lead to (types.ts) */
+  const shortcuts = useMemo(
+    () => (p.shortcuts ?? []).filter((sc) => !(p.hideHidden && sc.name.startsWith("."))).map((sc) => shortcutItem(sc, p.folderId)),
+    [p.shortcuts, p.hideHidden, p.folderId],
+  );
+  /**
+   * They are rows at the top of a list that is all there and not grouped. In a large folder (loaded a part at a time,
+   * whose positions are the server's) or in groups, they are a bar above the list instead (`shortcutBar`)
+   */
+  const inlineShortcuts = shortcuts.length > 0 && (!list || list.complete) && groupBy === "none";
+  const own = useMemo<readonly (Item | undefined)[]>(() => (inlineShortcuts ? [...shortcuts, ...listed] : listed), [inlineShortcuts, shortcuts, listed]);
+  const listShow = p.list?.show;
+  const lead = inlineShortcuts ? shortcuts.length : 0;
+  const ownShow = useMemo(() => (listShow && lead ? (first: number, last: number) => listShow(Math.max(0, first - lead), Math.max(0, last - lead)) : listShow), [listShow, lead]);
   // Folders that expand in place (the style's List view of a folder, not grouped): their items show under them
   // (components/fileList/listTree). Not in lists of several places (search results…), which may hold them already
   const tree = useListTree({
     enabled: kit.disclosure && view === "list" && groupBy === "none" && !!p.folderId,
     place: `${p.folderId}|${p.sort?.key}|${p.sort?.order}`,
     base: own,
-    show: p.list?.show,
+    show: ownShow,
     sort: p.sort,
     hideHidden: p.hideHidden,
   });
@@ -140,6 +154,8 @@ export function useExplorerState(p: ExplorerProps) {
   /** What the commands work on */
   const picked: Picked = { ids: selectedIds, span, count };
   const single = !span && selectedNodes.length === 1 ? selectedNodes[0] : null;
+  /** A shortcut selected alone (its menu only opens it) */
+  const shortcut = !span && selected.size === 1 ? (shortcuts.find((sc) => selected.has(sc.id)) ?? null) : null;
   // What can be done with the selection: a contributor's own items only (all of them loaded, so not a span)
   const caps = capsFor(folderCaps, span ? [] : selectedNodes, me);
   const allFavorite = selectedNodes.length > 0 && selectedNodes.every((n) => n.is_favorite);
@@ -298,6 +314,9 @@ export function useExplorerState(p: ExplorerProps) {
     canInvert,
     whole,
     single,
+    shortcut,
+    /** Shortcuts shown above the list rather than in it (see `inlineShortcuts`) */
+    shortcutBar: inlineShortcuts ? [] : shortcuts,
     allFavorite,
     view,
     setView,

@@ -40,6 +40,7 @@ import { PublishBucketMenu } from "@/components/S3Buckets";
 import { FtpFolderMenu } from "@/components/FtpFolders";
 import { t } from "@/lib/i18n";
 import { isPdf, isZip } from "@/components/FileIcon";
+import { shortcutLink } from "./types";
 
 /** The parts of a menu that have something in them, with a line between each */
 export function sections(...parts: ReactNode[][]) {
@@ -267,32 +268,46 @@ export function explorerMenus(p: ExplorerProps, s: ExplorerState, a: ExplorerAct
     </DropdownMenuItem>
   );
 
-  const menuItems = s.kit.menu({
-    p,
-    s,
-    a,
-    newItems,
-    offlineNote,
-    openItem,
-    openInNewTab,
-    openLocation,
-    downloadItem,
-    compressItem,
-    extractItem,
-    pdfItems: pdfItems || combineItem,
-    shareWith,
-    shareLink,
-    publishBucket,
-    favorite,
-    tags,
-    moveTo,
-    copyTo,
-    itemProperties,
-    rename,
-    remove,
-    pasteItem,
-    refreshItem,
-    properties,
-  });
+  // A shortcut only opens what it leads to (explorer/types)
+  const sc = s.shortcut;
+  const shortcutMenu = sc && (
+    <>
+      <DropdownMenuItem key="open" onClick={() => open(sc)}>
+        {sc.kind === "folder" ? <FolderOpenIcon /> : <EyeIcon />} {t("Open")}
+      </DropdownMenuItem>
+      <DropdownMenuItem key="tab" onClick={() => sc.shortcut && tabs.open(shortcutLink(sc.shortcut), { reuse: sc.kind === "file" })}>
+        <PanelTopIcon /> {t("Open in new tab")}
+      </DropdownMenuItem>
+    </>
+  );
+  const menuItems =
+    shortcutMenu ||
+    s.kit.menu({
+      p,
+      s,
+      a,
+      newItems,
+      offlineNote,
+      openItem,
+      openInNewTab,
+      openLocation,
+      downloadItem,
+      compressItem,
+      extractItem,
+      pdfItems: pdfItems || combineItem,
+      shareWith,
+      shareLink,
+      publishBucket,
+      favorite,
+      tags,
+      moveTo,
+      copyTo,
+      itemProperties,
+      rename,
+      remove,
+      pasteItem,
+      refreshItem,
+      properties,
+    });
   return { newItems, menuItems };
 }

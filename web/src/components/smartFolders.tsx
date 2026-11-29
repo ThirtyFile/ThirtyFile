@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { confirm } from "@/lib/confirm";
-import { useDrives } from "@/lib/drives";
+import { useDrives, useSpaces } from "@/lib/drives";
 import { t } from "@/lib/i18n";
 import { SEARCH_DATES, SEARCH_SIZES, SEARCH_TYPES } from "@/lib/searchFilters";
 import { MAX_SMART_NAME, createSmartFolder, deleteSmartFolder, formOf, queryOf, scopeValue, smartDialog, updateSmartFolder, type SmartForm } from "@/lib/smartFolders";
@@ -133,7 +133,7 @@ function SmartFolderDialog({ folder, draft, onDone }: { folder?: SmartFolder; dr
   const me = useMe();
   const set = <K extends keyof SmartForm>(key: K, value: SmartForm[K]) => setForm((f) => ({ ...f, [key]: value }));
   const { tags } = useTags();
-  const drives = useDrives();
+  const drives = useSpaces();
   const initialScope = folder?.query.scope ?? draft?.query.scope ?? { kind: "all" };
   const lookedIn = useFolderName(initialScope.kind === "folder" ? initialScope.id : undefined);
   const ref = useRef<HTMLInputElement>(null);

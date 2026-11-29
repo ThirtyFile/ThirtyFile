@@ -1,6 +1,6 @@
 //! How the file list is laid out: its views, their rows, and where each row is
 
-import type { Node } from "@/api";
+import type { Node, Shortcut } from "@/api";
 import type { Group } from "@/lib/listView";
 
 /**
@@ -10,7 +10,8 @@ import type { Group } from "@/lib/listView";
  */
 export type ViewMode = "list" | "grid" | "medium" | "compact" | "tiles" | "columns" | "gallery";
 /** An item of the list: a file or folder, with where it is in lists of several places */
-export type Item = Node & { location?: string };
+/** A row of a list; `shortcut`: a shortcut in the folder, which only opens (explorer/types) */
+export type Item = Node & { location?: string; shortcut?: Shortcut };
 
 /** Details view: height of a row (its cells are h-7), of the column headers and of a group's heading */
 export const ROW = 28;

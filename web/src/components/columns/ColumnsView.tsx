@@ -7,9 +7,12 @@
  * one of them (a click, the keys) opens its folder, with what was used selected there (lib/columns `arriveAt`). Each
  * column is a listbox named after its folder, and moving to another column is announced.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api, privateSource, type Crumb, type Node, type PositionedPage } from "@/api";
+import type { Item } from "@/components/fileList/layout";
+import { shortcutItem } from "@/components/explorer/types";
+import { useShortcuts } from "@/lib/shortcuts";
 import { keys } from "@/api/queryKeys";
 import type { ExplorerProps } from "@/components/Explorer";
 import type { ExplorerActions } from "@/components/explorer/actions";
@@ -90,12 +93,14 @@ export function ColumnsView({ p, s, a, list }: { p: ExplorerProps; s: ExplorerSt
    * The keys for the column before (-1) and the next one (1), on `item` in the column at `depth` of `shown` (in a list
    * that isn't a folder's: -1 for the list, its folder columns as if they started after it)
    */
-  const column = (depth: number, dir: -1 | 1, item: Node) => {
+  const column = (depth: number, dir: -1 | 1, item: Item) => {
     if (dir < 0) {
       if (depth > 0) go(shown[depth - 1].id, { select: shown[depth].id, focus: true });
       return;
     }
     if (item.kind !== "folder") return;
+    // A shortcut opens what it leads to, as in the other views
+    if (item.shortcut) return a.open(item);
     // An empty folder has nothing to go to (as far as its column has loaded it)
     const sort = p.sort ?? { key: "name", order: "asc" };
     const first = qc.getQueryData<PositionedPage<Node>>([...windowsKey(item.id, sort.key, sort.order, p.hideHidden), 0]);
@@ -269,6 +274,15 @@ function Column({
   // The open folder's items are the explorer's; another folder's are loaded here, the same way
   const windows = useFolderWindows(folder?.id, sort.key, sort.order, enabled && !open && !!folder, p.hideHidden);
   const items = windows.list;
+  // Its shortcuts (single-user mode) at the top, as in the open folder's column (explorer/state): once it is all there
+  const shortcuts = useShortcuts(folder?.id, enabled && !open);
+  const lead = useMemo(
+    () => (items.complete ? (shortcuts ?? []).filter((sc) => !(p.hideHidden && sc.name.startsWith("."))).map((sc) => shortcutItem(sc, folder?.id)) : []),
+    [items.complete, shortcuts, p.hideHidden, folder?.id],
+  );
+  const rows = useMemo(() => (lead.length ? [...lead, ...items.at] : items.at), [lead, items.at]);
+  const itemsShow = items.show;
+  const showRows = useCallback((first: number, last: number) => itemsShow(Math.max(0, first - lead.length), Math.max(0, last - lead.length)), [itemsShow, lead.length]);
   const nav = useRef<ListNav | null>(null);
   const marked = useMemo(() => new Set(next ? [next] : []), [next]);
   // Items and files dropped on the empty space of another folder's column go into that folder
@@ -338,8 +352,8 @@ function Column({
     else
       body = (
         <FileList
-          items={items.at}
-          onShow={items.show}
+          items={rows}
+          onShow={showRows}
           view="columns"
           source={privateSource}
           selected={marked}
@@ -353,7 +367,7 @@ function Column({
             const id = at ?? [...chosen][0];
             onGo(id ? { select: id, focus: true } : {});
           }}
-          onOpen={(n, byKey) => (n.kind === "folder" ? onOpenFolder(n) : a.open(n, byKey))}
+          onOpen={(n, byKey) => (n.kind === "folder" && !n.shortcut ? onOpenFolder(n) : a.open(n, byKey))}
           onOpenInNewTab={list.onOpenInNewTab}
           onColumn={onColumn}
           dimmed={list.dimmed}

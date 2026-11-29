@@ -32,7 +32,7 @@ import { MarqueeBox, useMarquee } from "@/components/useMarquee";
 import { FileIcon } from "@/components/FileIcon";
 import { Frame, ToolButton, ToolSeparator } from "@/components/Frame";
 import { CreateDriveDialog, DrivePropsDialog } from "@/components/DriveDialogs";
-import { DRIVE_ICON, DRIVE_KIND_LABEL, ROLE_LABEL, atLeast, useDrives } from "@/lib/drives";
+import { DRIVE_ICON, DRIVE_KIND_LABEL, ROLE_LABEL, atLeast, useSpaces } from "@/lib/drives";
 import { useSelectableList } from "@/lib/listSelection";
 import { usePersisted, useMe } from "@/lib/session";
 import { cn, formatBytes } from "@/lib/utils";
@@ -123,7 +123,7 @@ export function ThisPcPage() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const tabs = useTabActions();
-  const drives = useDrives();
+  const drives = useSpaces();
   const shared = useQuery({ ...queries.sharedWithMe, enabled: !me.single_user });
   const [view, setView] = usePersisted<"tiles" | "list">("tf-drives-view", "tiles");
   const [selected, setSelected] = useState<Set<string>>(new Set());

@@ -230,6 +230,27 @@ export interface NodeInfo {
   read_only: boolean;
   /** The space is being moved to another storage location, and is read-only until the move finishes */
   moving: boolean;
+  /** Single-user mode: the space is a file system mounted in another space's folder, and shown there */
+  mounted_in?: MountedIn;
+}
+
+/** Where a space mounted in another space's folder is shown (single-user mode) */
+export interface MountedIn {
+  drive_id: string;
+  root_id: string;
+  name: string;
+  kind: DriveKind;
+  /** The folders from below that space's root down to the one holding the mount point */
+  path: Crumb[];
+}
+
+/** Something in a folder that opens elsewhere (single-user mode): a file system mounted there, or a link */
+export interface Shortcut {
+  name: string;
+  /** What it opens */
+  kind: "folder" | "file";
+  target_id: string;
+  via: "mount" | "link";
 }
 
 /** What a path typed into the address bar names (`api.findPath`) */
@@ -285,6 +306,8 @@ export interface Drive {
   folder_changes?: { watching: boolean; scan_minutes: number };
   /** A scan running now */
   scanning?: { phase: "reading" | "indexing"; found: number; done: number; total: number; started_at: number };
+  /** Single-user mode: a file system mounted in another space's folder, shown there rather than in lists of spaces */
+  mounted_in?: MountedIn;
 }
 
 export type StorageKind = "local" | "s3" | "sftp" | "ftp";

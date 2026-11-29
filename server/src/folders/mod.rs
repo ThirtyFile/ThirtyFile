@@ -404,6 +404,17 @@ fn mounted_inside(dev: i64, root_dev: i64, mounts: impl FnOnce() -> Option<(u64,
     dev != root_dev && mounts().is_none_or(|(root, item)| root != item)
 }
 
+/// Whether the folder or file at `item` (not followed if it is a link) is on another file system mounted inside the
+/// space whose opened folder is `root` (`mounted_inside`); what can't be looked at isn't
+pub(crate) fn another_file_system(root: &Path, item: &Path) -> bool {
+    let (Ok(root_meta), Ok(item_meta)) = (std::fs::metadata(root), std::fs::symlink_metadata(item)) else { return false };
+    #[cfg(target_os = "linux")]
+    let mounts = || Some((mount_id(root, 0)?, mount_id(item, libc::AT_SYMLINK_NOFOLLOW)?));
+    #[cfg(not(target_os = "linux"))]
+    let mounts = || None;
+    mounted_inside(identity(&item_meta).0, identity(&root_meta).0, mounts)
+}
+
 /// `walk`, handing the items of each folder read to `visit` (the folder's path, its items) instead of keeping them
 /// all; `visit` returns false to stop. Returns the folder opened and its marker.
 fn walk_each(
@@ -1011,7 +1022,8 @@ async fn moved_here(st: &AppState, drive: &Drive, new: &[&Entry], present: &Hash
 }
 
 /// Removes what was gone from its folder and wasn't found elsewhere by then: still at its old path in the index, and
-/// not on the disk there. Only the topmost of them: what is in them goes with them.
+/// not on the disk there (or another file system mounted there). Only the topmost of them: what is in them goes with
+/// them.
 async fn remove_gone(st: &AppState, drive: &Drive, root: &Path, mut gone: Vec<(String, String)>, report: &mut ScanReport) -> AppResult<()> {
     gone.sort_by(|a, b| a.1.cmp(&b.1));
     let mut ops = Vec::new();
@@ -1030,8 +1042,10 @@ async fn remove_gone(st: &AppState, drive: &Drive, root: &Path, mut gone: Vec<(S
             continue;
         }
         let (root, rel) = (root.to_path_buf(), path.clone());
+        // (a folder another file system is mounted on now isn't the space's any more: it goes from the index)
         let there = tokio::task::spawn_blocking(move || {
-            crate::beneath::Pinned::root(&root).and_then(|t| t.join(&rel)).is_ok_and(|p| std::fs::symlink_metadata(p.as_path()).is_ok())
+            crate::beneath::Pinned::root(&root)
+                .is_ok_and(|top| top.join(&rel).is_ok_and(|p| std::fs::symlink_metadata(p.as_path()).is_ok() && !another_file_system(top.as_path(), p.as_path())))
         })
         .await
         .map_err(AppError::internal)?;
@@ -1272,7 +1286,23 @@ fn scan_due(st: &AppState, drive_id: &str, last: i64, at: i64) -> bool {
 
 /// Scans every folder space whose last scan is older than the interval set in the Control panel (0 = never)
 pub fn spawn_scanner(st: AppState) {
+    let first = st.clone();
+    tokio::spawn(async move { scan_never_scanned(&first).await });
     crate::util::supervise("scanner", move |_| scan_due_spaces(st.clone()));
+}
+
+/// Folder spaces never scanned (shown by single-user mode before the server started, or made just before it stopped)
+/// are read now rather than at the first regular scan: once a space is watched, opening its folders doesn't read them
+/// (`sync_opened`), so it would look empty until then
+async fn scan_never_scanned(st: &AppState) {
+    match sqlx::query_as::<_, (String,)>("SELECT id FROM drives WHERE mode = 'folder' AND disabled = 0 AND last_scan_at IS NULL").fetch_all(&st.db).await {
+        Ok(spaces) => {
+            for (id,) in spaces {
+                scan_later(st, &id);
+            }
+        }
+        Err(e) => tracing::warn!("Couldn't list the folder spaces never scanned: {e}"),
+    }
 }
 
 async fn scan_due_spaces(st: AppState) {

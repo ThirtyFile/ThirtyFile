@@ -5,18 +5,20 @@ import { FolderIcon, Loader2Icon } from "lucide-react";
 import { MovingBanner, OfflineBanner, ReadOnlyBanner } from "@/components/OfflineNotice";
 import { api } from "@/api";
 import { keys } from "@/api/queryKeys";
+import { driveName } from "@/api/names";
 import { Explorer } from "@/components/Explorer";
 import { Frame, crumbPath } from "@/components/Frame";
 import { EmptyState } from "@/components/DataTable";
 import { ErrorState } from "@/components/ErrorState";
 import { expandPath, treePathOf } from "@/components/FolderTree";
-import { useDrives } from "@/lib/drives";
+import { useDrives, useSpaces } from "@/lib/drives";
 import { hasPersonal, homeFolder } from "@/lib/home";
 import type { GroupBy } from "@/lib/listView";
 import { useAllPages } from "@/lib/pages";
 import { pathOf } from "@/lib/paths";
 import { useMe, usePersisted, useShowHiddenFiles } from "@/lib/session";
 import { useFolderWindows } from "@/lib/windows";
+import { useShortcuts } from "@/lib/shortcuts";
 import { t } from "@/lib/i18n";
 import { locationOf } from "@/components/frame/location";
 import { useSort } from "@/lib/sort";
@@ -35,7 +37,7 @@ export function FilesPage() {
 /** Opens the first space of someone who has no "My files", or says that they have no space yet */
 function HomeWithoutPersonal() {
   const me = useMe();
-  const drives = useDrives();
+  const drives = useSpaces();
   const home = homeFolder(me, drives.data);
   if (home) return <Navigate to={`/files/${home}`} replace />;
   return (
@@ -119,9 +121,14 @@ function FolderPage({ id }: { id: string }) {
 
   // The Columns view's columns: from the top of the space (or the folder shared with this person) down to this folder
   const data = info.data;
-  const trail = useMemo(() => (data ? (data.via_share ? data.path : [{ id: data.drive.root_id, name: loc.rootLabel }, ...data.path]) : null), [data, loc.rootLabel]);
+  // (a file system mounted in another space's folder: from the top of that space)
+  const mount = data && !data.via_share ? data.mounted_in : undefined;
+  const above = useMemo(() => (mount ? [{ id: mount.root_id, name: driveName(mount) }, ...mount.path] : []), [mount]);
+  const trail = useMemo(() => (data ? (data.via_share ? data.path : [...above, { id: data.drive.root_id, name: loc.rootLabel }, ...data.path]) : null), [data, above, loc.rootLabel]);
 
-  const parent = path.length >= 2 ? `/files/${path[path.length - 2].id}` : path.length === 1 ? loc.rootUrl : "/drives";
+  const parent = path.length >= 2 ? `/files/${path[path.length - 2].id}` : path.length === 1 ? loc.rootUrl : above.length ? `/files/${above[above.length - 1].id}` : "/drives";
+  // What the folder holds that opens elsewhere (single-user mode)
+  const shortcuts = useShortcuts(folderId);
 
   return (
     <Explorer
@@ -139,6 +146,7 @@ function FolderPage({ id }: { id: string }) {
       folderId={folderId}
       hideHidden={!showHidden}
       onShowHiddenChange={setShowHidden}
+      shortcuts={shortcuts}
       spaceId={info.data && !info.data.via_share ? info.data.drive.id : undefined}
       role={info.data?.role}
       sort={sort}

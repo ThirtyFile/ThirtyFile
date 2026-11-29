@@ -60,7 +60,7 @@ pub struct Me {
     pub sftp_keys: bool,
     /// Searches can look inside files
     pub content_search: bool,
-    /// Single-user mode: nobody signs in, and accounts, permissions and sharing don't exist (single_user.rs)
+    /// Single-user mode: nobody signs in, and accounts, permissions and sharing don't exist (single_user/)
     pub single_user: bool,
 }
 

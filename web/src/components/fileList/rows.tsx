@@ -196,25 +196,25 @@ export function Cell({ id, item, h, longDates }: { id: ColumnId; item: Item; h: 
     case "date":
       return (
         <td role="gridcell" className={muted}>
-          {formatDateTime(h.current.dateOf(item), undefined, longDates ? "long" : "short")}
+          {item.shortcut ? "" : formatDateTime(h.current.dateOf(item), undefined, longDates ? "long" : "short")}
         </td>
       );
     case "created":
       return (
         <td role="gridcell" className={muted}>
-          {formatDateTime(item.created_at, undefined, longDates ? "long" : "short")}
+          {item.shortcut ? "" : formatDateTime(item.created_at, undefined, longDates ? "long" : "short")}
         </td>
       );
     case "type":
       return (
         <td role="gridcell" className={muted} title={typeTitle(item)}>
-          {typeLabel(item)}
+          {item.shortcut ? t("Shortcut") : typeLabel(item)}
         </td>
       );
     case "size":
       return (
         <td role="gridcell" className={cn(muted, "pr-3 text-right tabular-nums")}>
-          {item.kind === "folder" ? "" : formatWinSize(item.size)}
+          {item.kind === "folder" || item.shortcut ? "" : formatWinSize(item.size)}
         </td>
       );
     case "owner":
@@ -392,8 +392,8 @@ export const Tile = memo(function Tile(r: RowProps & { view: Exclude<ViewMode, "
               {item.name}
             </span>
           )}
-          <span className="truncate text-xs text-muted-foreground">{typeLabel(item)}</span>
-          {item.kind === "file" && <span className="truncate text-xs text-muted-foreground tabular-nums">{formatWinSize(item.size)}</span>}
+          <span className="truncate text-xs text-muted-foreground">{item.shortcut ? t("Shortcut") : typeLabel(item)}</span>
+          {item.kind === "file" && !item.shortcut && <span className="truncate text-xs text-muted-foreground tabular-nums">{formatWinSize(item.size)}</span>}
         </div>
         {marks && <span className="absolute top-1.5 right-1.5 flex">{marks}</span>}
         {checkbox}

@@ -1,6 +1,6 @@
 import { useMemo, useRef, type ReactNode } from "react";
 import { FolderOpenIcon, UploadCloudIcon, type LucideIcon } from "lucide-react";
-import { privateSource, type LinkMakers, type Node, type Role, type SortKey, type SortOrder } from "@/api";
+import { privateSource, type LinkMakers, type Node, type Role, type Shortcut, type SortKey, type SortOrder } from "@/api";
 import { Button } from "@/components/ui/button";
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -22,7 +22,8 @@ import { explorerMenus } from "./explorer/menus";
 import { ExplorerDialogs } from "./explorer/dialogs";
 import { SelectionBar } from "./explorer/selectionBar";
 import { useMediaQuery } from "@/lib/focus";
-import type { Item } from "./explorer/types";
+import { shortcutLink, type Item } from "./explorer/types";
+import { ShortcutBar } from "./explorer/ShortcutBar";
 
 export interface ExplorerProps {
   /** Notice shown above the file list (e.g. storage service offline) */
@@ -47,6 +48,8 @@ export interface ExplorerProps {
   /** Current folder; when set, uploading and creating are possible */
   folderId?: string;
   hideHidden?: boolean;
+  /** Single-user mode: what the folder holds that opens elsewhere (mounts and links), shown as shortcuts */
+  shortcuts?: Shortcut[];
   onShowHiddenChange?(show: boolean): void;
   /** A smart folder shown (a saved search): a large one is selected in as a folder is, and nothing is made in it */
   smartFolder?: number;
@@ -137,7 +140,7 @@ export function Explorer(p: ExplorerProps) {
     },
     onSelectAll: s.selectAll,
     onOpen: open,
-    onOpenInNewTab: (n) => tabs.open(n.kind === "folder" ? `/files/${n.id}` : (p.fileLink?.(n) ?? `/view/${n.id}`), { reuse: n.kind === "file" }),
+    onOpenInNewTab: (n) => tabs.open(n.shortcut ? shortcutLink(n.shortcut) : n.kind === "folder" ? `/files/${n.id}` : (p.fileLink?.(n) ?? `/view/${n.id}`), { reuse: n.kind === "file" }),
     sort: p.sort,
     onSort: p.onSort,
     groupBy: s.groupBy,
@@ -155,7 +158,7 @@ export function Explorer(p: ExplorerProps) {
     renamingId: dialog?.t === "rename" ? dialog.node.id : null,
     onRename: a.renameItem,
     onRenameDone: a.renameDone,
-    onClickRename: s.kit.clickToRename && caps.write ? (n) => setDialog({ t: "rename", node: n }) : undefined,
+    onClickRename: s.kit.clickToRename && caps.write ? (n) => !n.shortcut && setDialog({ t: "rename", node: n }) : undefined,
   };
   const footer = (
     <>
@@ -232,6 +235,7 @@ export function Explorer(p: ExplorerProps) {
       keys
     >
       {p.notice}
+      {s.shortcutBar.length > 0 && !p.loading && <ShortcutBar items={s.shortcutBar} onOpen={open} onOpenInNewTab={(n) => listProps.onOpenInNewTab?.(n)} />}
       <div className="relative flex min-h-0 flex-1">
         <ContextMenu
           onOpenChange={(open) => {

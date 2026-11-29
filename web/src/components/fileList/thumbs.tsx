@@ -8,6 +8,8 @@ import { cn } from "@/lib/utils";
 
 export function Thumb({ node, source, className, iconClass }: { node: Node; source: FileSource; className?: string; iconClass?: string }) {
   const [failed, setFailed] = useState(false);
+  // A shortcut's row (explorer/types) isn't an item the server has a thumbnail of
+  if ((node as { shortcut?: unknown }).shortcut) return <FileIcon node={node} className={iconClass} />;
   if (canBrowserThumbnail(node)) return <BrowserThumb node={node} source={source} className={className} iconClass={iconClass} />;
   if (canThumbnail(node) && !failed) {
     return <img src={source.thumbUrl(node)} loading="lazy" draggable={false} onError={() => setFailed(true)} className={cn("object-contain", className)} alt="" />;

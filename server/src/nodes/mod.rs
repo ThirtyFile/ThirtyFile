@@ -4,12 +4,14 @@
 mod find;
 mod list;
 mod organize;
+mod shortcuts;
 mod smart;
 mod trash;
 
 pub use find::*;
 pub use list::*;
 pub use organize::*;
+pub use shortcuts::*;
 pub use smart::*;
 pub use trash::*;
 
@@ -72,6 +74,9 @@ pub struct NodeInfo {
     read_only: bool,
     /// The space is being moved to another storage location, and is read-only until the move finishes
     moving: bool,
+    /// Single-user mode: the space is a file system mounted in another space's folder, shown there
+    #[serde(skip_serializing_if = "Option::is_none")]
+    mounted_in: Option<crate::single_user::mounts::MountedIn>,
 }
 
 /// The path visible to the user: space members see the full path; people with shared access only see from the shared folder down
@@ -124,7 +129,8 @@ pub async fn get(State(st): State<AppState>, user: User, Path(id): Path<String>)
     if via_share && path.first().is_some_and(|crumb| crumb.id == node.id) {
         node.parent_id = None;
     }
-    Ok(Json(NodeInfo { node, path, is_root, drive: drive.into(), role, via_share, location, offline, read_only, moving }))
+    let mounted_in = crate::single_user::mounts::mounted_in(&st, &mut c, &drive).await?;
+    Ok(Json(NodeInfo { node, path, is_root, drive: drive.into(), role, via_share, location, offline, read_only, moving, mounted_in }))
 }
 
 #[derive(Deserialize)]
