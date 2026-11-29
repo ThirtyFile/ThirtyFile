@@ -58,6 +58,8 @@
           <a href="account.html">你的账号</a>
           <a href="webdav.html">映射为网络驱动器</a>
           <a href="protocols.html">SFTP、S3 和 FTP</a>
+          <a href="cli.html">命令行工具</a>
+          <a href="agents.html">AI Agent</a>
           <p>管理</p>
           <a href="users.html">用户与空间</a>
           <a href="sign-in.html">单点登录</a>
@@ -112,7 +114,7 @@ docker run -d --name thirtyfile --restart unless-stopped …   # the same option
             <tr><td><code>1.2.3-rc.1</code></td><td>预发布，用于试用即将发布的内容。仅使用自身版本号标签，其他标签不会指向预发布</td></tr>
           </tbody>
         </table></div>
-        <p>1.0.0 之前没有主版本标签；最接近的是 <code>0.4</code>，因为任何 0.x 版本都可能改变行为。每个版本的更改列在<a href="https://github.com/ThirtyFile/ThirtyFile/releases">版本页面</a>，还提供 <code>compose.yaml</code>、Linux amd64 与 arm64 的独立服务器程序，以及 <code>SHA256SUMS</code> 中的 SHA-256 校验码。</p>
+        <p>1.0.0 之前没有主版本标签；最接近的是 <code>0.4</code>，因为任何 0.x 版本都可能改变行为。每个版本的更改列在<a href="https://github.com/ThirtyFile/ThirtyFile/releases">版本页面</a>，还提供 <code>compose.yaml</code>、Linux amd64 与 arm64 的独立服务器程序，以及 <code>SHA256SUMS</code> 中的 SHA-256 校验码。另外附有 Linux、macOS 和 Windows 版的<a href="cli.html">命令行工具</a> <code>tfile</code>。</p>
         <p>每个发布镜像附有内容清单（SBOM）和已签名的构建记录。要验证镜像或程序确实由 ThirtyFile 官方发布流程构建，使用 <a href="https://cli.github.com/">GitHub CLI</a>：</p>
         <pre><code>gh attestation verify oci://ghcr.io/thirtyfile/thirtyfile:1.2.3 --repo ThirtyFile/ThirtyFile
 gh attestation verify thirtyfile-1.2.3-linux-amd64 --repo ThirtyFile/ThirtyFile</code></pre>

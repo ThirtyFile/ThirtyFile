@@ -58,6 +58,8 @@
           <a href="account.html" aria-current="page">Your account</a>
           <a href="webdav.html">Mapping it as a drive</a>
           <a href="protocols.html">SFTP, S3 and FTP</a>
+          <a href="cli.html">Command line</a>
+          <a href="agents.html">AI agents</a>
           <p>Administration</p>
           <a href="users.html">Users and spaces</a>
           <a href="sign-in.html">Single sign-on</a>
@@ -157,7 +159,7 @@ curl -u "amy:tfa_…" -o report.pdf "https://drive.example.com/api/files/&lt;fil
         <div class="note">Changing your password removes all your app passwords and API tokens, as does an administrator resetting your password or your two-factor sign-in: create new ones afterwards. Signing out devices doesn't affect them; remove the ones you no longer trust. An app password stops working when its account is disabled or deleted. Wrong app passwords count towards the same limit as wrong passwords: after 30 from one address, that address has to wait 15 minutes.</div>
 
         <h2 id="api-tokens">API tokens</h2>
-        <p>Programs and AI agents that call the API can have an <strong>API token</strong> instead of an app password. It can do less, and it always ends. Create one under <strong>API tokens</strong> in the account menu.</p>
+        <p>Programs and AI agents that call the API can have an <strong>API token</strong> instead of an app password. It can do less, and it always ends. Create one under <strong>API tokens</strong> in the account menu. The <a href="cli.html">command line</a> signs in with one.</p>
         <ul>
           <li>Give it a <strong>name</strong>, choose its <strong>access</strong> and when it <strong>expires</strong>: after 7, 30, 90 or 365 days. Making one asks for your password again, as an app password does, and you get a notification.</li>
           <li><strong>Read files only</strong>: browse, search and download.</li>

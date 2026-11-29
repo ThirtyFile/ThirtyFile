@@ -58,6 +58,8 @@
           <a href="account.html">アカウント</a>
           <a href="webdav.html">ネットワークドライブとして割り当て</a>
           <a href="protocols.html">SFTP、S3、FTP</a>
+          <a href="cli.html">コマンドライン</a>
+          <a href="agents.html">AI エージェント</a>
           <p>管理</p>
           <a href="users.html">ユーザーとスペース</a>
           <a href="sign-in.html">シングルサインオン</a>
@@ -108,7 +110,7 @@ docker run -d --name thirtyfile --restart unless-stopped …   # the same option
           <tr><td><code>1.2</code>、<code>1.2.3</code></td><td>リリース系列、または正確な版。次へ進む時期を自分で決める場合</td></tr>
           <tr><td><code>1.2.3-rc.1</code></td><td>今後の変更を試すプレリリース。独自の番号のみで提供し、ほかのタグはプレリリースを指しません</td></tr>
         </tbody></table></div>
-        <p>1.0.0 より前にメジャー版のタグはありません。0.x はどのリリースでも動作が変わり得るため、<code>0.4</code> のような系列が最も近いものです。<a href="https://github.com/ThirtyFile/ThirtyFile/releases">リリースページ</a> に変更一覧、<code>compose.yaml</code>、Linux amd64、arm64 向けの単体サーバーと <code>SHA256SUMS</code> の SHA-256 チェックサムがあります。</p>
+        <p>1.0.0 より前にメジャー版のタグはありません。0.x はどのリリースでも動作が変わり得るため、<code>0.4</code> のような系列が最も近いものです。<a href="https://github.com/ThirtyFile/ThirtyFile/releases">リリースページ</a> に変更一覧、<code>compose.yaml</code>、Linux amd64、arm64 向けの単体サーバーと <code>SHA256SUMS</code> の SHA-256 チェックサムがあります。Linux、macOS、Windows 向けの<a href="cli.html">コマンドライン</a> <code>tfile</code> もあります。</p>
         <p>各イメージに内容一覧（SBOM）とビルド方法の署名付き記録があります。ThirtyFile の正式ワークフローで作ったかは <a href="https://cli.github.com/">GitHub CLI</a> で検証できます。</p>
         <pre><code>gh attestation verify oci://ghcr.io/thirtyfile/thirtyfile:1.2.3 --repo ThirtyFile/ThirtyFile
 gh attestation verify thirtyfile-1.2.3-linux-amd64 --repo ThirtyFile/ThirtyFile</code></pre>
