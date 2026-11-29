@@ -4,6 +4,7 @@ export default {
   "View options": "表示オプション",
   "Show path bar": "パスバーを表示",
   "Show status bar": "ステータスバーを表示",
+  "Show hidden files": "隠しファイルを表示",
 
   // components/Frame.tsx
   "Collapse": "折りたたむ",
@@ -195,6 +196,7 @@ export default {
   "Clipboard: {n} item copied|Clipboard: {n} items copied": "クリップボード：{n} 個の項目をコピー",
   "Clear": "クリア",
   "No files here yet": "ファイルはまだありません",
+  "No items to display.": "表示する項目がありません。",
   "This folder is empty.": "このフォルダーは空です。",
   "Column {n}: {name}": "{n} 番目のカラム：{name}",
   "Drag files or folders here to upload them.": "ファイルやフォルダーをここにドラッグするとアップロードできます。",

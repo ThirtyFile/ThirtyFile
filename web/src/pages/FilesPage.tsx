@@ -15,7 +15,7 @@ import { hasPersonal, homeFolder } from "@/lib/home";
 import type { GroupBy } from "@/lib/listView";
 import { useAllPages } from "@/lib/pages";
 import { pathOf } from "@/lib/paths";
-import { useMe, usePersisted } from "@/lib/session";
+import { useMe, usePersisted, useShowHiddenFiles } from "@/lib/session";
 import { useFolderWindows } from "@/lib/windows";
 import { t } from "@/lib/i18n";
 import { locationOf } from "@/components/frame/location";
@@ -87,11 +87,12 @@ function FolderPage({ id }: { id: string }) {
   // whole folder loads, a page after another. The Columns and Gallery views don't group: they load the parts in view too
   const [groupBy] = usePersisted<GroupBy>("tf-group", "none");
   const [view] = useView();
+  const [showHidden, setShowHidden] = useShowHiddenFiles();
   const grouped = groupBy !== "none" && groupable(view);
-  const windows = useFolderWindows(folderId, sort.key, sort.order, !!folderId && !grouped);
+  const windows = useFolderWindows(folderId, sort.key, sort.order, !!folderId && !grouped, !showHidden);
   const pages = useAllPages(
-    keys.childrenPages(folderId, sort.key, sort.order),
-    (limit, after, signal) => api.childrenPage(folderId!, sort.key, sort.order, limit, after, signal),
+    keys.childrenPages(folderId, sort.key, sort.order, !showHidden),
+    (limit, after, signal) => api.childrenPage(folderId!, sort.key, sort.order, limit, after, signal, !showHidden),
     !!folderId && grouped,
   );
   const children = grouped
@@ -136,6 +137,8 @@ function FolderPage({ id }: { id: string }) {
       partError={children.partError}
       onRetryPart={children.retry}
       folderId={folderId}
+      hideHidden={!showHidden}
+      onShowHiddenChange={setShowHidden}
       spaceId={info.data && !info.data.via_share ? info.data.drive.id : undefined}
       role={info.data?.role}
       sort={sort}

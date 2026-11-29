@@ -4,6 +4,7 @@ export default {
   "View options": "视图选项",
   "Show path bar": "显示路径栏",
   "Show status bar": "显示状态栏",
+  "Show hidden files": "显示隐藏文件",
 
   // components/Frame.tsx
   "Collapse": "折叠",
@@ -195,6 +196,7 @@ export default {
   "Clipboard: {n} item copied|Clipboard: {n} items copied": "剪贴板：已复制 {n} 个项目",
   "Clear": "清除",
   "No files here yet": "这里还没有文件",
+  "No items to display.": "没有可显示的项目。",
   "This folder is empty.": "此文件夹为空。",
   "Column {n}: {name}": "第 {n} 栏：{name}",
   "Drag files or folders here to upload them.": "把文件或文件夹拖到这里即可上传。",

@@ -22,6 +22,8 @@ pub struct ListQuery {
     pub(super) sort: Option<String>,
     pub(super) order: Option<String>,
     pub(super) folders_only: Option<bool>,
+    #[serde(default)]
+    pub(super) hide_hidden: bool,
     /// Items per page (at most MAX_PAGE); without it, the whole list comes at once
     pub(super) limit: Option<i64>,
     /// The `next` of the previous page
@@ -213,6 +215,11 @@ pub fn order_clause(sort: Option<&str>, order: Option<&str>) -> String {
     format!("ORDER BY (n.kind = 'folder') DESC, {col} {dir}, {by_name}n.id")
 }
 
+/// The browser's view preference, applied before counting and paging the list.
+fn name_filter(hide_hidden: bool, column: &str) -> String {
+    if hide_hidden { format!(" AND {column} NOT GLOB '.*'") } else { String::new() }
+}
+
 /// The children of a folder (not in the trash) in the order of `order_clause`; with a limit, one page of them.
 /// SQLite runs NODE_COLS' subqueries after sorting, only for the rows it returns: measured on a folder of 50,000
 /// items, that is faster than joining the same tables for every row, with or without a limit.
@@ -224,6 +231,7 @@ pub async fn list_children(conn: &mut SqliteConnection, parent_id: &str, q: &Lis
     let publication = if q.publication { "AND NOT n.restricted" } else { "" };
     let folders_only = q.folders_only == Some(true);
     let kind_filter = if folders_only { "AND n.kind = 'folder'" } else { "" };
+    let names = name_filter(q.hide_hidden, "n.name");
     let tag_filter = match (q.tag, q.tagged_by) {
         (Some(tag), Some(owner)) => format!("AND n.id IN (SELECT node_id FROM tagged WHERE tag_id = {tag} AND owner_id = {owner})"),
         (Some(_), None) => "AND 0".to_string(),
@@ -232,12 +240,17 @@ pub async fn list_children(conn: &mut SqliteConnection, parent_id: &str, q: &Lis
     // The navigation pane shows an arrow only on folders with folders in them (the index nodes_subfolders answers it)
     let child_visible = q.actor.as_ref().map(|user| format!("AND {}", tree::visible_sql(user, "c.id"))).unwrap_or_default();
     let has_folders = if folders_only {
-        format!(", EXISTS (SELECT 1 FROM nodes c WHERE c.parent_id = n.id AND c.kind = 'folder' AND c.trashed_at IS NULL {child_visible}) AS has_folders")
+        let child_names = name_filter(q.hide_hidden, "c.name");
+        format!(
+            ", EXISTS (SELECT 1 FROM nodes c WHERE c.parent_id = n.id AND c.kind = 'folder' AND c.trashed_at IS NULL {child_visible}{child_names}) AS has_folders"
+        )
     } else {
         String::new()
     };
-    let held =
-        Held::new(format!("n.parent_id = ?1 AND n.trashed_at IS NULL {kind_filter} {tag_filter} {visible} {publication}"), vec![Arg::Text(parent_id.to_string())]);
+    let held = Held::new(
+        format!("n.parent_id = ?1 AND n.trashed_at IS NULL {kind_filter} {tag_filter} {visible} {publication}{names}"),
+        vec![Arg::Text(parent_id.to_string())],
+    );
     list_held(conn, &held, &has_folders, q).await
 }
 
@@ -276,9 +289,10 @@ impl Held {
         Held::new("n.parent_id = ?1 AND n.trashed_at IS NULL".into(), vec![Arg::Text(folder.to_string())])
     }
 
-    fn visible_children(folder: &str, user: &User) -> Self {
+    fn visible_children(folder: &str, user: &User, hide_hidden: bool) -> Self {
         let mut held = Self::children_of(folder);
         held.condition += &format!(" AND {}", tree::visible_sql(user, "n.id"));
+        held.condition += &name_filter(hide_hidden, "n.name");
         held
     }
 }
@@ -445,6 +459,8 @@ pub struct PositionQuery {
     pub(super) item: String,
     pub(super) sort: Option<String>,
     pub(super) order: Option<String>,
+    #[serde(default)]
+    pub(super) hide_hidden: bool,
 }
 
 #[derive(Serialize, Debug)]
@@ -460,7 +476,7 @@ pub struct Position {
 pub async fn position(State(st): State<AppState>, user: User, Path(id): Path<String>, Query(q): Query<PositionQuery>) -> AppResult<Json<Position>> {
     let mut c = st.db.acquire().await?;
     let folder = tree::folder_for(&mut c, &user, &id, Need::Read).await?;
-    Ok(Json(position_in(&mut c, &Held::visible_children(&folder.id, &user), &q).await?))
+    Ok(Json(position_in(&mut c, &Held::visible_children(&folder.id, &user, q.hide_hidden), &q).await?))
 }
 
 /// Where an item is in the listing of what `held` holds (a listing no index narrows down goes through `run_held`)
@@ -488,6 +504,8 @@ pub(super) async fn position_in(conn: &mut SqliteConnection, held: &Held, q: &Po
 pub struct SelectReq {
     pub(super) sort: Option<String>,
     pub(super) order: Option<String>,
+    #[serde(default)]
+    pub(super) hide_hidden: bool,
     /// The first and last selected item in that order; without them, from the first item or up to the last
     pub(super) from: Option<String>,
     pub(super) to: Option<String>,
@@ -514,7 +532,7 @@ pub struct Selected {
 pub async fn select(State(st): State<AppState>, user: User, Path(id): Path<String>, Json(req): Json<SelectReq>) -> AppResult<Json<Selected>> {
     let mut c = st.db.acquire().await?;
     let folder = tree::folder_for(&mut c, &user, &id, Need::Read).await?;
-    Ok(Json(select_in(&mut c, &Held::visible_children(&folder.id, &user), &req).await?))
+    Ok(Json(select_in(&mut c, &Held::visible_children(&folder.id, &user, req.hide_hidden), &req).await?))
 }
 
 /// The ids of the items selected of those `held` holds, a batch at a time (see `select`; a listing no index narrows
