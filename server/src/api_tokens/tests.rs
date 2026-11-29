@@ -197,7 +197,7 @@ async fn wrong_expired_removed_and_disabled_tokens_are_refused() {
     // A password change or reset removes them, as it does app passwords
     sqlx::query("UPDATE users SET disabled = 0 WHERE id = ?").bind(amy.id).execute(&env.st.db).await.unwrap();
     let (before, _) = token(&env, &amy, READ).await;
-    auth::sign_out_everywhere(&mut *env.st.db.acquire().await.unwrap(), amy.id, None).await.unwrap();
+    auth::sign_out_everywhere(&mut env.st.db.acquire().await.unwrap(), amy.id, None).await.unwrap();
     assert_eq!(me(before).await, StatusCode::UNAUTHORIZED);
 }
 
