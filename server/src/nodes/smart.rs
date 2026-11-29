@@ -46,6 +46,7 @@ const MAX_DAYS: i64 = 36_500;
 
 /// Where a smart folder looks
 #[derive(Serialize, Deserialize, Default, Clone, Debug, PartialEq)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(tag = "kind", rename_all = "lowercase")]
 pub enum Scope {
     /// Every space and shared folder the person can open
@@ -59,6 +60,7 @@ pub enum Scope {
 
 /// What a smart folder looks for: the parts left out don't narrow it down, and an item matches all the others
 #[derive(Serialize, Deserialize, Default, Clone, Debug, PartialEq)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct SmartQuery {
     /// In the name
     #[serde(default, skip_serializing_if = "String::is_empty")]
@@ -197,6 +199,7 @@ impl SmartQuery {
 }
 
 #[derive(Serialize, Debug)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct SmartFolder {
     id: i64,
     name: String,
@@ -251,6 +254,7 @@ pub async fn smart_folder(State(st): State<AppState>, user: User, Path(id): Path
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct SmartReq {
     name: Option<String>,
     query: Option<SmartQuery>,

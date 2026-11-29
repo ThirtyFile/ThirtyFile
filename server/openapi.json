@@ -1,0 +1,4623 @@
+{
+  "components": {
+    "responses": {
+      "Error": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "description": "It failed"
+      }
+    },
+    "schemas": {
+      "ApplyReq": {
+        "properties": {
+          "add": {
+            "default": [],
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "remove": {
+            "default": [],
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "type": "object"
+      },
+      "ArchiveListing": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/Listed"
+            },
+            "type": "array"
+          },
+          "hidden": {
+            "description": "Entries left out, whose paths point outside the folder they would be extracted to (or go too deep)",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "version": {
+            "description": "The content listed: downloading and extracting entries name it",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "entries",
+          "hidden"
+        ],
+        "type": "object"
+      },
+      "BatchReq": {
+        "properties": {
+          "dest_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "name": {
+            "default": null,
+            "description": "Copying one item: the name the copy gets (WebDAV COPY names it), with a number when that is taken",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "resolutions": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Resolution"
+            },
+            "default": {},
+            "description": "What to do with each item (by id) whose name the destination already has; the browser asks first (`conflicts`)",
+            "type": "object"
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "type": "object"
+      },
+      "CombineReq": {
+        "properties": {
+          "ids": {
+            "description": "The files, in the order of their pages in the result",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "type": "object"
+      },
+      "CompressReq": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "parent_id": {
+            "description": "The folder the ZIP file goes into (the one the items are shown in)",
+            "type": "string"
+          },
+          "tz": {
+            "description": "The browser's time zone (JavaScript's getTimezoneOffset), for the times inside the ZIP",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "ids",
+          "parent_id"
+        ],
+        "type": "object"
+      },
+      "Conflict": {
+        "properties": {
+          "existing": {
+            "$ref": "#/components/schemas/Node",
+            "description": "The item with the same name already there"
+          },
+          "id": {
+            "description": "The item being moved, copied or restored (none for uploads)",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "description": "Its name (for uploads, the name asked about)",
+            "type": "string"
+          },
+          "size": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "updated_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "size",
+          "updated_at",
+          "existing"
+        ],
+        "type": "object"
+      },
+      "ConflictsReq": {
+        "properties": {
+          "dest_id": {
+            "description": "The destination folder; without it, the items are in the trash and go back where they came from",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ids": {
+            "default": [],
+            "description": "Items about to be moved, copied (with a destination) or restored (without one)",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "names": {
+            "default": [],
+            "description": "Names of items about to be uploaded",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "Contents": {
+        "description": "What a set of folders holds, like Size and Contains in the Windows properties: everything inside them, at any depth",
+        "properties": {
+          "files": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "folders": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "size": {
+            "description": "Bytes of the files inside",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "size",
+          "files",
+          "folders"
+        ],
+        "type": "object"
+      },
+      "ContentsReq": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "type": "object"
+      },
+      "CreateFolderReq": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "parent_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "parent_id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "Crumb": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "DownloadReq": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "tz": {
+            "description": "The browser's time zone (JavaScript's getTimezoneOffset), for the times inside a ZIP",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "type": "object"
+      },
+      "DriveBrief": {
+        "description": "What people who can open a space are told about it",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SpaceKind"
+          },
+          "link_makers": {
+            "$ref": "#/components/schemas/LinkMakers",
+            "description": "Who may make share links of its items"
+          },
+          "name": {
+            "type": "string"
+          },
+          "root_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "root_id",
+          "link_makers"
+        ],
+        "type": "object"
+      },
+      "DriveInfo": {
+        "properties": {
+          "disabled": {
+            "type": "boolean"
+          },
+          "folder_changes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FolderChanges"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Folder spaces, for administrators: whether external changes use watching or refresh-on-open, and the actual\nscheduled scan interval (zero means no scheduled scans)."
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SpaceKind"
+          },
+          "last_scan_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "link_makers": {
+            "$ref": "#/components/schemas/LinkMakers",
+            "description": "Who may make share links of its items"
+          },
+          "location_id": {
+            "description": "The storage location the space is on: where its files go (content store), or whose folder holds its folder\n(folder spaces). None for a folder space showing a folder an administrator chose.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "location_name": {
+            "type": "string"
+          },
+          "member_count": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/SpaceMode",
+            "description": "In the content store, or a folder on the server"
+          },
+          "name": {
+            "type": "string"
+          },
+          "offline": {
+            "description": "Reason the storage location is offline (e.g. S3 disconnected); browsing works, but opening, downloading and uploading don't",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "owner_name": {
+            "type": "string"
+          },
+          "partial_usage": {
+            "description": "Hidden folders are omitted from this person's usage total.",
+            "type": "boolean"
+          },
+          "quota_bytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "read_only": {
+            "description": "Browse, download and share only",
+            "type": "boolean"
+          },
+          "retention_days": {
+            "description": "Days after their last change before its files can be deleted for good (0 = no period)",
+            "format": "int64",
+            "type": "integer"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Role"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "root_id": {
+            "type": "string"
+          },
+          "scan_report": true,
+          "scanning": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScanProgress"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Folder spaces, for administrators: the scan running now"
+          },
+          "source_path": {
+            "description": "Folder spaces, for administrators: the folder, when it was last scanned, and what the scan found",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "used_bytes": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "root_id",
+          "role",
+          "used_bytes",
+          "partial_usage",
+          "quota_bytes",
+          "owner_name",
+          "member_count",
+          "disabled",
+          "location_id",
+          "location_name",
+          "offline",
+          "mode",
+          "read_only",
+          "link_makers",
+          "retention_days"
+        ],
+        "type": "object"
+      },
+      "EmptyTrashSpace": {
+        "properties": {
+          "items": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "name",
+          "items"
+        ],
+        "type": "object"
+      },
+      "Error": {
+        "properties": {
+          "code": {
+            "description": "A name for programs, on some errors",
+            "type": "string"
+          },
+          "error": {
+            "description": "What went wrong, in English",
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "type": "object"
+      },
+      "ExtractReq": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "paths": {
+            "description": "Only these files and folders, by their paths in the list of the archive's entries; without them, everything",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "version": {
+            "description": "With `paths`: the `version` of that list",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "FavoriteReq": {
+        "properties": {
+          "favorite": {
+            "type": "boolean"
+          },
+          "ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "ids",
+          "favorite"
+        ],
+        "type": "object"
+      },
+      "FindReq": {
+        "properties": {
+          "aliases": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "description": "Names of the top level as the browser shows them in its language (e.g. \"我的檔案\") → the name used here\n(\"My files\"); used when the first segment isn't a name at the top level itself",
+            "type": "object"
+          },
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "type": "object"
+      },
+      "FindRes": {
+        "properties": {
+          "id": {
+            "description": "The folder or file",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "path": {
+            "description": "The path as it is named (letter case as stored, numbered names as shown)",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "place": {
+            "description": "`spaces` (all spaces), `shared` (Shared with me), `folder` or `file`",
+            "type": "string"
+          }
+        },
+        "required": [
+          "place",
+          "id",
+          "path"
+        ],
+        "type": "object"
+      },
+      "FolderChanges": {
+        "description": "The actual discovery policy, shared by the scanner and the administrator's space list. Zero disables scheduled\nscans, but refresh-on-open still works for spaces without reliable watching.",
+        "properties": {
+          "scan_minutes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "watching": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "watching",
+          "scan_minutes"
+        ],
+        "type": "object"
+      },
+      "Job": {
+        "properties": {
+          "done": {
+            "description": "Work done so far, of `total` (bytes for compressing and extracting, bytes and items for moving and copying,\nitems otherwise)",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "description": "\"compress\", \"extract\", \"pdf_pages\", \"pdf_split\", \"pdf_combine\", \"move\", \"copy\", \"delete\", \"restore\", \"empty_trash\", \"scan\", \"delete_user\",\n\"remove_personal\" or \"webdav\"",
+            "type": "string"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "node_id": {
+            "description": "The new item (ZIP file, folder), and its name",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "result": {
+            "description": "What a finished job reports besides (a check of a folder space: its report)"
+          },
+          "state": {
+            "description": "\"running\", \"done\" or \"failed\"",
+            "type": "string"
+          },
+          "total": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "state",
+          "done",
+          "total",
+          "error",
+          "node_id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "Kept": {
+        "description": "Why an item can't be deleted for good now",
+        "properties": {
+          "hold": {
+            "description": "The reason of a hold on it or on something it holds, when there is one",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "until": {
+            "description": "The retention period of its space runs until then (the latest, for a folder: of what is in it)",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "until",
+          "hold"
+        ],
+        "type": "object"
+      },
+      "LinkMakers": {
+        "description": "Who may make share links of a space's items (`drives.link_makers`), besides what their account allows",
+        "oneOf": [
+          {
+            "const": "editors",
+            "description": "Editors, managers and owners",
+            "type": "string"
+          },
+          {
+            "const": "managers",
+            "description": "Managers and owners",
+            "type": "string"
+          },
+          {
+            "const": "nobody",
+            "description": "Nobody: its items are shared with people only",
+            "type": "string"
+          }
+        ]
+      },
+      "Listed": {
+        "properties": {
+          "dir": {
+            "type": "boolean"
+          },
+          "index": {
+            "description": "The entry's number in the archive, to download it by",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "locked": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "modified": {
+            "description": "The time the archive gives it, which says no time zone: seconds since 1970 of that clock time",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "path": {
+            "description": "Its path inside the archive (\"/\" between folders)",
+            "type": "string"
+          },
+          "size": {
+            "description": "Size once extracted",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "index",
+          "path",
+          "dir",
+          "size",
+          "modified",
+          "locked"
+        ],
+        "type": "object"
+      },
+      "Located": {
+        "properties": {
+          "created_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "deleted_by": {
+            "description": "Trash: who moved the item there; None when unknown (deleted by a removed account)",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "drive_id": {
+            "description": "The space it belongs to",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "has_folders": {
+            "description": "In listings of folders only (the navigation pane): whether the folder has folders in it, so it shows an arrow\nto expand only then",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "is_favorite": {
+            "description": "Whether the current user has favorited it; filled in by mark_own",
+            "type": "boolean"
+          },
+          "kept": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Kept"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Trash: what keeps the item (and what is in it) from being deleted for good: a legal hold, or the retention period\nof its space until a date (tree/kept.rs)"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "location": {
+            "description": "Location, e.g. \"All files/Projects/2026\" (English; the browser builds its own text from the parts below)",
+            "type": "string"
+          },
+          "location_path": {
+            "description": "Folders from the space root (or the shared folder) down to the item's parent",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "location_space": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SpaceRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The space the item is in, or None when it is only reached through something shared with the user"
+          },
+          "mime": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "owner_name": {
+            "description": "Uploader / creator; empty for an item the check of a folder space found on its disk",
+            "type": "string"
+          },
+          "parent_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "restricted": {
+            "description": "Folder grants above this item do not apply to it or its contents.",
+            "type": "boolean"
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "tags": {
+            "description": "The current user's tags on it (their ids), never anyone else's; filled in by mark_own",
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "trashed_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "updated_at": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "parent_id",
+          "kind",
+          "name",
+          "size",
+          "mime",
+          "created_at",
+          "updated_at",
+          "trashed_at",
+          "drive_id",
+          "owner_name",
+          "restricted",
+          "is_favorite",
+          "location",
+          "location_space",
+          "location_path"
+        ],
+        "type": "object"
+      },
+      "LocatedListing": {
+        "anyOf": [
+          {
+            "items": {
+              "$ref": "#/components/schemas/Located"
+            },
+            "type": "array"
+          },
+          {
+            "properties": {
+              "items": {
+                "items": {
+                  "$ref": "#/components/schemas/Located"
+                },
+                "type": "array"
+              },
+              "next": {
+                "description": "`after` for the next page; None on the last page",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "total": {
+                "description": "How many items the whole list has (pages asked for by `offset`)",
+                "format": "int64",
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "items",
+              "next"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "A whole listing, or one page of it when the request gave a `limit`"
+      },
+      "Me": {
+        "description": "The signed-in account, and what the web interface needs to know about the site",
+        "properties": {
+          "can_create_drive": {
+            "description": "Can create team spaces",
+            "type": "boolean"
+          },
+          "can_delete": {
+            "type": "boolean"
+          },
+          "can_share": {
+            "type": "boolean"
+          },
+          "can_write": {
+            "type": "boolean"
+          },
+          "content_search": {
+            "description": "Searches can look inside files",
+            "type": "boolean"
+          },
+          "display_name": {
+            "description": "Shown next to the username; may be blank",
+            "type": "string"
+          },
+          "ftp_enabled": {
+            "type": "boolean"
+          },
+          "guest": {
+            "description": "Outside account: only explicitly shared access, without a personal space or sharing privileges.",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "lang": {
+            "description": "The language saved with the account; \"\" when none was chosen",
+            "type": "string"
+          },
+          "max_edit_bytes": {
+            "description": "Largest file that can be edited and saved online (bytes)",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "min_password_length": {
+            "description": "Shortest password allowed",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "must_change_password": {
+            "description": "An administrator chose the password (a new account, a reset): the person sets their own before anything else",
+            "type": "boolean"
+          },
+          "personal_pending": {
+            "description": "Their personal space is waiting for its storage location to be available (personal/)",
+            "type": "boolean"
+          },
+          "public_url": {
+            "description": "The site's public URL (for building share links); blank = use the browser's current URL",
+            "type": "string"
+          },
+          "quota_bytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "role": {
+            "$ref": "#/components/schemas/UserRole"
+          },
+          "root_id": {
+            "description": "Root folder of their personal space (\"My files\"); None when they have none (personal/)",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "s3_enabled": {
+            "description": "S3 buckets and FTP receive folders can be published now, and SSH keys sign in over SFTP: menus offer them only\nthen, without asking about each folder",
+            "type": "boolean"
+          },
+          "sftp_keys": {
+            "type": "boolean"
+          },
+          "share_policy": {
+            "$ref": "#/components/schemas/SharePolicy",
+            "description": "The rules for public share links, so the share dialog offers only what is allowed"
+          },
+          "shared_root": {
+            "description": "Root folder id of the shared space; None when the shared space is disabled",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "single_user": {
+            "description": "Single-user mode: nobody signs in, and accounts, permissions and sharing don't exist (single_user.rs)",
+            "type": "boolean"
+          },
+          "style": {
+            "description": "The interface style they chose: `auto`, `windows` or `mac` (style.rs)",
+            "type": "string"
+          },
+          "trash_days": {
+            "description": "Days before trashed items are deleted for good (0 = kept until the trash is emptied)",
+            "format": "int64",
+            "type": "integer"
+          },
+          "ui_lang": {
+            "description": "The language pages use for them in this browser when they or the system default picked it ([`picked`]); null\nwhen the browser's languages decide. The page switches to it after signing in",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "used_bytes": {
+            "description": "Used in their personal space (0 without one)",
+            "format": "int64",
+            "type": "integer"
+          },
+          "username": {
+            "type": "string"
+          },
+          "version": {
+            "description": "The release this server runs (`dev` for a local build). Only people who are signed in get it.",
+            "type": "string"
+          },
+          "version_keep": {
+            "description": "Earlier versions kept per file (0 = replacing a file's content keeps no version)",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "display_name",
+          "role",
+          "guest",
+          "can_write",
+          "can_delete",
+          "can_share",
+          "quota_bytes",
+          "root_id",
+          "must_change_password",
+          "shared_root",
+          "used_bytes",
+          "personal_pending",
+          "can_create_drive",
+          "public_url",
+          "trash_days",
+          "min_password_length",
+          "share_policy",
+          "version_keep",
+          "max_edit_bytes",
+          "version",
+          "lang",
+          "ui_lang",
+          "style",
+          "s3_enabled",
+          "ftp_enabled",
+          "sftp_keys",
+          "content_search",
+          "single_user"
+        ],
+        "type": "object"
+      },
+      "Node": {
+        "properties": {
+          "created_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "drive_id": {
+            "description": "The space it belongs to",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "has_folders": {
+            "description": "In listings of folders only (the navigation pane): whether the folder has folders in it, so it shows an arrow\nto expand only then",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "is_favorite": {
+            "description": "Whether the current user has favorited it; filled in by mark_own",
+            "type": "boolean"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "mime": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "owner_name": {
+            "description": "Uploader / creator; empty for an item the check of a folder space found on its disk",
+            "type": "string"
+          },
+          "parent_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "restricted": {
+            "description": "Folder grants above this item do not apply to it or its contents.",
+            "type": "boolean"
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "tags": {
+            "description": "The current user's tags on it (their ids), never anyone else's; filled in by mark_own",
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "trashed_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "updated_at": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "parent_id",
+          "kind",
+          "name",
+          "size",
+          "mime",
+          "created_at",
+          "updated_at",
+          "trashed_at",
+          "drive_id",
+          "owner_name",
+          "restricted",
+          "is_favorite"
+        ],
+        "type": "object"
+      },
+      "NodeInfo": {
+        "properties": {
+          "drive": {
+            "$ref": "#/components/schemas/DriveBrief"
+          },
+          "is_root": {
+            "type": "boolean"
+          },
+          "location": {
+            "description": "The path that names this item for the user, as typed into the address bar or used over WebDAV (see paths.rs):\n`[\"My files\", \"Reports\"]`; None when no path reaches it",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "moving": {
+            "description": "The space is being moved to another storage location, and is read-only until the move finishes",
+            "type": "boolean"
+          },
+          "node": {
+            "$ref": "#/components/schemas/Node"
+          },
+          "offline": {
+            "description": "Reason the storage location holding the content is offline (files: where the content is; folders: the space's location)",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "path": {
+            "description": "Path from the space root (exclusive) to this node; when accessed through a folder share, starts at the shared folder",
+            "items": {
+              "$ref": "#/components/schemas/Crumb"
+            },
+            "type": "array"
+          },
+          "read_only": {
+            "description": "A read-only space: browse, download and share only",
+            "type": "boolean"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "via_share": {
+            "description": "Accessed through a folder share (rather than as a space member)",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "node",
+          "path",
+          "is_root",
+          "drive",
+          "role",
+          "via_share",
+          "location",
+          "offline",
+          "read_only",
+          "moving"
+        ],
+        "type": "object"
+      },
+      "NodeListing": {
+        "anyOf": [
+          {
+            "items": {
+              "$ref": "#/components/schemas/Node"
+            },
+            "type": "array"
+          },
+          {
+            "properties": {
+              "items": {
+                "items": {
+                  "$ref": "#/components/schemas/Node"
+                },
+                "type": "array"
+              },
+              "next": {
+                "description": "`after` for the next page; None on the last page",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "total": {
+                "description": "How many items the whole list has (pages asked for by `offset`)",
+                "format": "int64",
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "items",
+              "next"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "A whole listing, or one page of it when the request gave a `limit`"
+      },
+      "PagePick": {
+        "description": "A page of the new file, as the page sends it: which page of the original (counting from 0) and how many degrees\nclockwise it is turned",
+        "properties": {
+          "page": {
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "rotate": {
+            "default": 0,
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "page"
+        ],
+        "type": "object"
+      },
+      "PagesReq": {
+        "properties": {
+          "base_version": {
+            "description": "The `updated_at` of the file when its pages were shown: a version isn't saved over someone else's newer save",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "description": "The new file's name (a new file only)",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pages": {
+            "description": "The pages of the new file, in order. Or `ranges`, written like \"1-3, 5\"",
+            "items": {
+              "$ref": "#/components/schemas/PagePick"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "ranges": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "save": {
+            "description": "\"new\": a new file next to the original. \"version\": the original gets this as a new version.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "save"
+        ],
+        "type": "object"
+      },
+      "RenameItem": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "RenameManyReq": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RenameItem"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "RenameReq": {
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "Resolution": {
+        "description": "The answer to \"the destination already has an item with this name\"",
+        "oneOf": [
+          {
+            "const": "replace",
+            "description": "The item already there goes to the trash, and this one takes its place",
+            "type": "string"
+          },
+          {
+            "const": "skip",
+            "description": "This item is left where it is",
+            "type": "string"
+          },
+          {
+            "const": "keep",
+            "description": "Both stay: this one gets a number (\"Report (1).docx\")",
+            "type": "string"
+          }
+        ]
+      },
+      "Role": {
+        "description": "Role on a space or folder, from lowest to highest (`grants.role`)",
+        "oneOf": [
+          {
+            "enum": [
+              "viewer",
+              "editor",
+              "manager",
+              "owner"
+            ],
+            "type": "string"
+          },
+          {
+            "const": "contributor",
+            "description": "Adds items, and changes, moves and deletes only those they added (`allows_on`)",
+            "type": "string"
+          }
+        ]
+      },
+      "ScanPhase": {
+        "description": "What a scan is doing",
+        "oneOf": [
+          {
+            "const": "reading",
+            "description": "Reading the folder",
+            "type": "string"
+          },
+          {
+            "const": "indexing",
+            "description": "Making the changes it found in the index",
+            "type": "string"
+          }
+        ]
+      },
+      "ScanProgress": {
+        "description": "A scan in progress, shown in the Control panel",
+        "properties": {
+          "done": {
+            "description": "Index changes made so far, and in all",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "found": {
+            "description": "Items read so far",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "phase": {
+            "$ref": "#/components/schemas/ScanPhase"
+          },
+          "started_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "total": {
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "phase",
+          "found",
+          "done",
+          "total",
+          "started_at"
+        ],
+        "type": "object"
+      },
+      "Scope": {
+        "description": "Where a smart folder looks",
+        "oneOf": [
+          {
+            "description": "Every space and shared folder the person can open",
+            "properties": {
+              "kind": {
+                "const": "all",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "One space",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "kind": {
+                "const": "space",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "id"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "A folder and its subfolders",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "kind": {
+                "const": "folder",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "id"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "SearchResult": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Located"
+            },
+            "type": "array"
+          },
+          "snippets": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "description": "For items found by what is inside them: the text around the match, as pieces (the odd ones are the match), by\nitem. Only for the items returned.",
+            "type": "object"
+          },
+          "truncated": {
+            "description": "More matches than returned",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "truncated",
+          "snippets"
+        ],
+        "type": "object"
+      },
+      "SharePolicy": {
+        "description": "The administrators' rules for public links (Control panel › General)",
+        "properties": {
+          "max_days": {
+            "description": "0 = links may be kept without an expiry",
+            "format": "int64",
+            "type": "integer"
+          },
+          "password_required": {
+            "type": "boolean"
+          },
+          "public_links": {
+            "description": "Off: no new links, and existing ones stop working",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "password_required",
+          "max_days",
+          "public_links"
+        ],
+        "type": "object"
+      },
+      "SharedItem": {
+        "properties": {
+          "created_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "deleted_by": {
+            "description": "Trash: who moved the item there; None when unknown (deleted by a removed account)",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "drive_id": {
+            "description": "The space it belongs to",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "has_folders": {
+            "description": "In listings of folders only (the navigation pane): whether the folder has folders in it, so it shows an arrow\nto expand only then",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "is_favorite": {
+            "description": "Whether the current user has favorited it; filled in by mark_own",
+            "type": "boolean"
+          },
+          "kept": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Kept"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Trash: what keeps the item (and what is in it) from being deleted for good: a legal hold, or the retention period\nof its space until a date (tree/kept.rs)"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "location": {
+            "description": "Location, e.g. \"All files/Projects/2026\" (English; the browser builds its own text from the parts below)",
+            "type": "string"
+          },
+          "location_path": {
+            "description": "Folders from the space root (or the shared folder) down to the item's parent",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "location_space": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SpaceRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The space the item is in, or None when it is only reached through something shared with the user"
+          },
+          "mime": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "owner_name": {
+            "description": "Uploader / creator; empty for an item the check of a folder space found on its disk",
+            "type": "string"
+          },
+          "parent_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "restricted": {
+            "description": "Folder grants above this item do not apply to it or its contents.",
+            "type": "boolean"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "sharer": {
+            "type": "string"
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "tags": {
+            "description": "The current user's tags on it (their ids), never anyone else's; filled in by mark_own",
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "trashed_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "updated_at": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "parent_id",
+          "kind",
+          "name",
+          "size",
+          "mime",
+          "created_at",
+          "updated_at",
+          "trashed_at",
+          "drive_id",
+          "owner_name",
+          "restricted",
+          "is_favorite",
+          "location",
+          "location_space",
+          "location_path",
+          "role",
+          "sharer"
+        ],
+        "type": "object"
+      },
+      "SmartFolder": {
+        "properties": {
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "query": {
+            "$ref": "#/components/schemas/SmartQuery"
+          },
+          "unreadable": {
+            "description": "What it looks for couldn't be read (a damaged row): it lists nothing, and can be given a new search, renamed\nor deleted, without hiding the person's other smart folders",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "query"
+        ],
+        "type": "object"
+      },
+      "SmartQuery": {
+        "description": "What a smart folder looks for: the parts left out don't narrow it down, and an item matches all the others",
+        "properties": {
+          "content": {
+            "description": "The name is looked for inside files too (when searching inside files is on)",
+            "type": "boolean"
+          },
+          "ext": {
+            "description": "Files with one of these extensions: comma separated, lowercase, without the dot",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "description": "\"file\" or \"folder\"",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "max_size": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "min_size": {
+            "description": "Files of this size in bytes",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "modified_days": {
+            "description": "Modified in the last this many days, counted from when it is listed (instead of dates)",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "modified_from": {
+            "description": "Modified at or after / before (Unix seconds)",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "modified_to": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "name": {
+            "description": "In the name",
+            "type": "string"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/Scope",
+            "default": {
+              "kind": "all"
+            }
+          },
+          "tags": {
+            "description": "With all of these tags of the owner's",
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "scope"
+        ],
+        "type": "object"
+      },
+      "SmartQueryInput": {
+        "description": "What a smart folder looks for: the parts left out don't narrow it down, and an item matches all the others",
+        "properties": {
+          "content": {
+            "description": "The name is looked for inside files too (when searching inside files is on)",
+            "type": "boolean"
+          },
+          "ext": {
+            "description": "Files with one of these extensions: comma separated, lowercase, without the dot",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "description": "\"file\" or \"folder\"",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "max_size": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "min_size": {
+            "description": "Files of this size in bytes",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "modified_days": {
+            "description": "Modified in the last this many days, counted from when it is listed (instead of dates)",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "modified_from": {
+            "description": "Modified at or after / before (Unix seconds)",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "modified_to": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "name": {
+            "description": "In the name",
+            "type": "string"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/Scope",
+            "default": {
+              "kind": "all"
+            }
+          },
+          "tags": {
+            "description": "With all of these tags of the owner's",
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "SmartReq": {
+        "properties": {
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "query": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SmartQueryInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "SpaceKind": {
+        "description": "What a space is (`drives.kind`), in the order spaces are listed",
+        "oneOf": [
+          {
+            "const": "personal",
+            "description": "Someone's \"My files\"",
+            "type": "string"
+          },
+          {
+            "const": "company",
+            "description": "\"All files\", which everyone may use",
+            "type": "string"
+          },
+          {
+            "const": "team",
+            "description": "A space for a team",
+            "type": "string"
+          }
+        ]
+      },
+      "SpaceMode": {
+        "description": "How a space keeps its files (`drives.mode`)",
+        "oneOf": [
+          {
+            "const": "store",
+            "description": "In the content store of its storage location, named by their SHA-256",
+            "type": "string"
+          },
+          {
+            "const": "folder",
+            "description": "As they are, in a folder on the server (a folder space)",
+            "type": "string"
+          }
+        ]
+      },
+      "SpaceRef": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/SpaceKind"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "name"
+        ],
+        "type": "object"
+      },
+      "SplitReq": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "ranges": {
+            "description": "One file per range (\"1-3, 4-6\"); without ranges, one file per page",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "Tag": {
+        "properties": {
+          "color": {
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "color"
+        ],
+        "type": "object"
+      },
+      "TagReq": {
+        "properties": {
+          "color": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "UserRole": {
+        "description": "What an account may do (`users.role`)",
+        "oneOf": [
+          {
+            "const": "admin",
+            "description": "An administrator",
+            "type": "string"
+          },
+          {
+            "const": "user",
+            "description": "A standard user",
+            "type": "string"
+          }
+        ]
+      },
+      "VersionInfo": {
+        "properties": {
+          "author_name": {
+            "type": "string"
+          },
+          "created_at": {
+            "description": "When it was replaced",
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "modified_at": {
+            "description": "When the file got this content",
+            "format": "int64",
+            "type": "integer"
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "size",
+          "author_name",
+          "modified_at",
+          "created_at"
+        ],
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "token": {
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "description": "The operations a token (an app password) may call. Everything marked beta may still change.",
+    "title": "ThirtyFile API",
+    "version": "0.0.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/archive/compress": {
+      "post": {
+        "operationId": "files.archive.create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompressReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Compress items into a ZIP file",
+        "x-thirtyfile-command": "files archive create",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.write",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/archive/extract": {
+      "post": {
+        "operationId": "files.archive.extract",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExtractReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Extract a ZIP file, or some of it",
+        "x-thirtyfile-command": "files archive extract",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.write",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/archive/{id}/entries": {
+      "get": {
+        "operationId": "files.archive.list",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArchiveListing"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "List what a ZIP file holds",
+        "x-thirtyfile-command": "files archive list",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/archive/{id}/entries/{index}": {
+      "get": {
+        "operationId": "files.archive.download",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "index",
+            "required": true,
+            "schema": {
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "v",
+            "required": true,
+            "schema": {
+              "description": "The `version` of the list the entry's number is from",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {}
+            },
+            "description": "The content of the file"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Download one file out of a ZIP file",
+        "x-thirtyfile-command": "files archive download",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/auth/me": {
+      "get": {
+        "operationId": "auth.me",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Get the account the request is signed in as",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "any",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/download": {
+      "get": {
+        "operationId": "files.downloads.get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "ids",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tz",
+            "required": false,
+            "schema": {
+              "description": "The browser's time zone (JavaScript's getTimezoneOffset), for the times inside a ZIP",
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {}
+            },
+            "description": "The content of the file"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Download several items as one ZIP file",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.read",
+        "x-thirtyfile-stability": "beta"
+      },
+      "post": {
+        "operationId": "files.downloads.create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DownloadReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Make an address that downloads several items",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/download/{link}": {
+      "get": {
+        "operationId": "files.downloads.follow",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "link",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {}
+            },
+            "description": "The content of the file"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Download from such an address",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/drives": {
+      "get": {
+        "operationId": "spaces.list",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DriveInfo"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "List the spaces the account can open",
+        "x-thirtyfile-command": "spaces list",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/favorites": {
+      "get": {
+        "operationId": "files.favorites.list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "description": "The `next` of the previous page",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "folders_only",
+            "required": false,
+            "schema": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "description": "Items per page (at most MAX_PAGE); without it, the whole list comes at once",
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "description": "Where the page starts, counted from the first item (instead of `after`), so a list can show any part of a large\nfolder without loading what comes before it. The page then says how many items there are (`total`).",
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "order",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "tag",
+            "required": false,
+            "schema": {
+              "description": "Folders: only the items with this tag of the person's own (`children` checks that it is theirs)",
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Located"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "List the favorites",
+        "x-thirtyfile-command": "files favorites list",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/files/{id}/content": {
+      "get": {
+        "operationId": "files.download",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "download",
+            "required": false,
+            "schema": {
+              "format": "uint8",
+              "maximum": 255,
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {}
+            },
+            "description": "The content of the file"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Download a file",
+        "x-thirtyfile-command": "files download",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.read",
+        "x-thirtyfile-stability": "beta"
+      },
+      "put": {
+        "operationId": "files.content.update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The file's updated_at the new content is based on: the save is refused when the file changed since",
+            "in": "header",
+            "name": "x-base-version",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {}
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Node"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Replace what a file holds",
+        "x-thirtyfile-command": "files content update",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.write",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/files/{id}/versions": {
+      "get": {
+        "operationId": "files.versions.list",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/VersionInfo"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "List the earlier versions of a file",
+        "x-thirtyfile-command": "files versions list",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/files/{id}/versions/{version}/content": {
+      "get": {
+        "operationId": "files.versions.download",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "download",
+            "required": false,
+            "schema": {
+              "format": "uint8",
+              "maximum": 255,
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {}
+            },
+            "description": "The content of the file"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Download an earlier version",
+        "x-thirtyfile-command": "files versions download",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/files/{id}/versions/{version}/restore": {
+      "post": {
+        "operationId": "files.versions.restore",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Node"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Make an earlier version the current one",
+        "x-thirtyfile-command": "files versions restore",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.write",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/folders": {
+      "post": {
+        "operationId": "files.folders.create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFolderReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Node"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Create a folder",
+        "x-thirtyfile-command": "files folders create",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.write",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/jobs/{id}": {
+      "get": {
+        "operationId": "jobs.get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Get the progress and result of a long task",
+        "x-thirtyfile-command": "jobs get",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "any",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/nodes/conflicts": {
+      "post": {
+        "operationId": "files.conflicts",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConflictsReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Conflict"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Find the names already taken in a folder",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/nodes/contents": {
+      "post": {
+        "operationId": "files.usage",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContentsReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Contents"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Count the files, folders and bytes below some items",
+        "x-thirtyfile-command": "files usage",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/nodes/copy": {
+      "post": {
+        "operationId": "files.copy",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BatchReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Copy items into a folder",
+        "x-thirtyfile-command": "files copy",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.write",
+        "x-thirtyfile-preview": "files.conflicts",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/nodes/favorite": {
+      "post": {
+        "operationId": "files.favorites.update",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FavoriteReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Add or remove favorites",
+        "x-thirtyfile-command": "files favorites update",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.write",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/nodes/find": {
+      "post": {
+        "operationId": "files.find",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FindReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FindRes"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Find the item a path names",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/nodes/move": {
+      "post": {
+        "operationId": "files.move",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BatchReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Move items into a folder",
+        "x-thirtyfile-command": "files move",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.write",
+        "x-thirtyfile-preview": "files.conflicts",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/nodes/rename": {
+      "post": {
+        "operationId": "files.rename-many",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameManyReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Node"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Rename several items at once, all or none",
+        "x-thirtyfile-command": "files rename-many",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.write",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/nodes/tags": {
+      "post": {
+        "operationId": "files.tags.update",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Put tags on items or take them off",
+        "x-thirtyfile-command": "files tags update",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.write",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/nodes/trash": {
+      "post": {
+        "operationId": "files.trash",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BatchReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Move items to the trash",
+        "x-thirtyfile-command": "files trash",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.trash",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/nodes/{id}": {
+      "get": {
+        "operationId": "files.get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NodeInfo"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Get information about a file or folder",
+        "x-thirtyfile-command": "files get",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.read",
+        "x-thirtyfile-stability": "beta"
+      },
+      "patch": {
+        "operationId": "files.rename",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Node"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Rename a file or folder",
+        "x-thirtyfile-command": "files rename",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.write",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/nodes/{id}/children": {
+      "get": {
+        "operationId": "files.list",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "description": "The `next` of the previous page",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "folders_only",
+            "required": false,
+            "schema": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "description": "Items per page (at most MAX_PAGE); without it, the whole list comes at once",
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "description": "Where the page starts, counted from the first item (instead of `after`), so a list can show any part of a large\nfolder without loading what comes before it. The page then says how many items there are (`total`).",
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "order",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "tag",
+            "required": false,
+            "schema": {
+              "description": "Folders: only the items with this tag of the person's own (`children` checks that it is theirs)",
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NodeListing"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "List what a folder holds",
+        "x-thirtyfile-command": "files list",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/pdf/combine": {
+      "post": {
+        "operationId": "files.pdf.combine",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CombineReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Combine PDF files and images into one PDF file",
+        "x-thirtyfile-command": "files pdf combine",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.write",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/pdf/pages": {
+      "post": {
+        "operationId": "files.pdf.update",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PagesReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Reorder, turn or remove the pages of a PDF file",
+        "x-thirtyfile-command": "files pdf update",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.write",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/pdf/split": {
+      "post": {
+        "operationId": "files.pdf.split",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SplitReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Split a PDF file",
+        "x-thirtyfile-command": "files pdf split",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.write",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/recent": {
+      "get": {
+        "operationId": "files.recent.list",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Located"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "List the files opened or changed lately",
+        "x-thirtyfile-command": "files recent list",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/search": {
+      "get": {
+        "operationId": "files.search",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "content",
+            "required": false,
+            "schema": {
+              "description": "Look inside files too (when an administrator turned that on)",
+              "type": [
+                "boolean",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "ext",
+            "required": false,
+            "schema": {
+              "description": "Extensions without the dot, comma separated (files only)",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "description": "Modified at or after / before (Unix seconds)",
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "in",
+            "required": false,
+            "schema": {
+              "description": "Only this folder and what's below it (a folder id); without it, everything the user can open",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "description": "\"folder\" or \"file\"",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "max_size",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "min_size",
+            "required": false,
+            "schema": {
+              "description": "Size in bytes (files only)",
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "owner",
+            "required": false,
+            "schema": {
+              "description": "Uploaded by (username, exact)",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tags",
+            "required": false,
+            "schema": {
+              "description": "Only items with all of these tags of the person's own (tag ids, comma separated); with tags, the name may be left\nout to find every item that has them",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResult"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Search by name, type, size, date, owner, tags and content",
+        "x-thirtyfile-command": "files search",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/shared-with-me": {
+      "get": {
+        "operationId": "files.shared.list",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SharedItem"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "List what others shared with the account",
+        "x-thirtyfile-command": "files shared list",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/smart-folders": {
+      "get": {
+        "operationId": "smart-folders.list",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SmartFolder"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "List your smart folders",
+        "x-thirtyfile-command": "smart-folders list",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.read",
+        "x-thirtyfile-stability": "beta"
+      },
+      "post": {
+        "operationId": "smart-folders.create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SmartReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SmartFolder"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Save a search as a smart folder",
+        "x-thirtyfile-command": "smart-folders create",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.write",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/smart-folders/{id}": {
+      "delete": {
+        "operationId": "smart-folders.delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Delete a smart folder",
+        "x-thirtyfile-command": "smart-folders delete",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.write",
+        "x-thirtyfile-stability": "beta"
+      },
+      "get": {
+        "operationId": "smart-folders.get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SmartFolder"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Get a smart folder",
+        "x-thirtyfile-command": "smart-folders get",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.read",
+        "x-thirtyfile-stability": "beta"
+      },
+      "patch": {
+        "operationId": "smart-folders.update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SmartReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SmartFolder"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Change a smart folder",
+        "x-thirtyfile-command": "smart-folders update",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.write",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/smart-folders/{id}/items": {
+      "get": {
+        "operationId": "smart-folders.items.list",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "description": "The `next` of the previous page",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "folders_only",
+            "required": false,
+            "schema": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "description": "Items per page (at most MAX_PAGE); without it, the whole list comes at once",
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "description": "Where the page starts, counted from the first item (instead of `after`), so a list can show any part of a large\nfolder without loading what comes before it. The page then says how many items there are (`total`).",
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "order",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "tag",
+            "required": false,
+            "schema": {
+              "description": "Folders: only the items with this tag of the person's own (`children` checks that it is theirs)",
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocatedListing"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "List what a smart folder finds",
+        "x-thirtyfile-command": "smart-folders items list",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/spec": {
+      "get": {
+        "operationId": "spec.get",
+        "responses": {
+          "2XX": {
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Get this description of the operations",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "any",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/tags": {
+      "get": {
+        "operationId": "tags.list",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Tag"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "List your tags",
+        "x-thirtyfile-command": "tags list",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.read",
+        "x-thirtyfile-stability": "beta"
+      },
+      "post": {
+        "operationId": "tags.create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TagReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Tag"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Create a tag",
+        "x-thirtyfile-command": "tags create",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.write",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/tags/{id}": {
+      "delete": {
+        "operationId": "tags.delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Delete a tag",
+        "x-thirtyfile-command": "tags delete",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.write",
+        "x-thirtyfile-stability": "beta"
+      },
+      "patch": {
+        "operationId": "tags.update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TagReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Tag"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Rename or recolor a tag",
+        "x-thirtyfile-command": "tags update",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.write",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/tags/{id}/items": {
+      "get": {
+        "operationId": "tags.items.list",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "description": "The `next` of the previous page",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "folders_only",
+            "required": false,
+            "schema": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "description": "Items per page (at most MAX_PAGE); without it, the whole list comes at once",
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "description": "Where the page starts, counted from the first item (instead of `after`), so a list can show any part of a large\nfolder without loading what comes before it. The page then says how many items there are (`total`).",
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "order",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "tag",
+            "required": false,
+            "schema": {
+              "description": "Folders: only the items with this tag of the person's own (`children` checks that it is theirs)",
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResult"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "List the items with a tag",
+        "x-thirtyfile-command": "tags items list",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/trash": {
+      "get": {
+        "operationId": "trash.list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "description": "The `next` of the previous page",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "description": "Items per page (at most MAX_PAGE); without it, the whole list comes at once",
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "mine",
+            "required": false,
+            "schema": {
+              "description": "Only items the user deleted (Deleted by me); otherwise everyone's",
+              "type": [
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocatedListing"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "List the trash",
+        "x-thirtyfile-command": "trash list",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/trash/delete": {
+      "post": {
+        "operationId": "trash.delete",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BatchReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Delete items in the trash for good",
+        "x-thirtyfile-command": "trash delete",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "files.purge",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/trash/empty": {
+      "get": {
+        "operationId": "trash.empty-preview",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EmptyTrashSpace"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Tell what emptying the trash would delete",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.read",
+        "x-thirtyfile-stability": "beta"
+      },
+      "post": {
+        "operationId": "trash.empty",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Delete everything in the trash for good",
+        "x-thirtyfile-command": "trash empty",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "files.purge",
+        "x-thirtyfile-preview": "trash.empty-preview",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/trash/restore": {
+      "post": {
+        "operationId": "trash.restore",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BatchReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Put items back from the trash",
+        "x-thirtyfile-command": "trash restore",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.trash",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/uploads": {
+      "post": {
+        "operationId": "files.upload",
+        "parameters": [
+          {
+            "description": "The tus protocol version, 1.0.0",
+            "in": "header",
+            "name": "tus-resumable",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Size of the file in bytes",
+            "in": "header",
+            "name": "upload-length",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "tus metadata, values in base64: filename, parentId, and optionally relativePath, batchId and onConflict (keep or replace)",
+            "in": "header",
+            "name": "upload-metadata",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Start a resumable upload",
+        "x-thirtyfile-command": "files upload",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.write",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/uploads/{id}": {
+      "delete": {
+        "operationId": "files.uploads.delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The tus protocol version, 1.0.0",
+            "in": "header",
+            "name": "tus-resumable",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Give up an upload",
+        "x-thirtyfile-command": "files uploads delete",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.write",
+        "x-thirtyfile-stability": "beta"
+      },
+      "head": {
+        "operationId": "files.uploads.head",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The tus protocol version, 1.0.0",
+            "in": "header",
+            "name": "tus-resumable",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Get how much of an upload has arrived",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.write",
+        "x-thirtyfile-stability": "beta"
+      },
+      "patch": {
+        "operationId": "files.uploads.append",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The tus protocol version, 1.0.0",
+            "in": "header",
+            "name": "tus-resumable",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Where in the file the body starts: the offset the server has",
+            "in": "header",
+            "name": "upload-offset",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/offset+octet-stream": {}
+          },
+          "required": true
+        },
+        "responses": {
+          "2XX": {
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Send the next part of an upload",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.write",
+        "x-thirtyfile-stability": "beta"
+      }
+    }
+  },
+  "security": [
+    {
+      "token": []
+    }
+  ]
+}

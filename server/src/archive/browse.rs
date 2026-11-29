@@ -162,6 +162,7 @@ fn locked(e: &ReadEntry) -> Option<&'static str> {
 }
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Listed {
     /// The entry's number in the archive, to download it by
     pub index: usize,
@@ -176,6 +177,8 @@ pub struct Listed {
 }
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "ArchiveListing"))]
 pub struct Listing {
     /// The content listed: downloading and extracting entries name it
     pub version: String,
@@ -209,6 +212,7 @@ pub async fn entries(State(st): State<AppState>, user: User, Path(id): Path<Stri
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct EntryQuery {
     /// The `version` of the list the entry's number is from
     v: String,

@@ -147,6 +147,7 @@ curl -u "amy:tfa_…" -o report.pdf "https://drive.example.com/api/files/&lt;fil
           <li><strong>錯誤</strong>以 JSON 回傳：<code>{"error": "…"}</code>，訊息為英文，有時另附給程式用的 <code>"code"</code>（例如 <code>upload_discarded</code>）。</li>
           <li><strong>狀態碼</strong>：<code>400</code> 無法照要求進行（名稱無效，或超過上限，例如 50 組應用程式密碼）；<code>401</code> 未登入，或應用程式密碼無效；<code>403</code> 看得到項目，但不能對它這樣做；<code>404</code> 不存在，或不是你看得到的（沒有存取權的項目一律回「找不到」，不透露它是否存在）；<code>409</code> 衝突（名稱已被使用、期間有變動）；<code>413</code> 超過上限或空間大小；<code>429</code> 同時太多，請稍後再試；<code>507</code> 伺服器磁碟空間不足。</li>
           <li><strong>清單</strong>：資料夾的項目以陣列回傳。加上 <code>?limit=</code> 時改為分頁，回傳 <code>{"items": […], "next": "…"}</code>：把 <code>next</code> 當作 <code>?after=</code> 取下一頁，直到沒有 <code>next</code>。</li>
+          <li><strong>API 說明</strong>：<code>GET /api/spec</code> 以 OpenAPI 文件列出應用程式密碼可以呼叫的操作，以及參數和回應。目前仍是 beta：操作和欄位可能變動。</li>
         </ul>
         <p>應用程式密碼也能讓檔案在檔案總管、Finder 或相容的手機檔案 App 中顯示為磁碟機：參閱<a href="webdav.html">連線為網路磁碟機</a>。</p>
         <p>應用程式密碼僅用於檔案操作：瀏覽、搜尋、下載、上傳，以及整理檔案與資料夾。不能修改帳號密碼、建立應用程式密碼、關聯登入方式、建立分享連結或使用控制台，也不會取得 cookie。唯讀應用程式密碼會被拒絕執行任何更改操作。</p>

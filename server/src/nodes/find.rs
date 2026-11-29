@@ -20,6 +20,7 @@ use crate::{
 use super::{Arg, Held, ListQuery, Located, MAX_BATCH, bind_all, locate, not_root, order_clause, run_held};
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct SearchQuery {
     pub(super) q: String,
     /// Only this folder and what's below it (a folder id); without it, everything the user can open
@@ -56,6 +57,7 @@ impl SearchQuery {
 pub(super) const SEARCH_LIMIT: i64 = 300;
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct SearchResult {
     pub(super) items: Vec<Located>,
     /// More matches than returned
@@ -269,6 +271,7 @@ pub async fn search(State(st): State<AppState>, user: User, Query(q): Query<Sear
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct FavoriteReq {
     pub(super) ids: Vec<String>,
     pub(super) favorite: bool,
@@ -418,6 +421,7 @@ pub async fn recent(State(st): State<AppState>, user: User) -> AppResult<Json<Ve
 }
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct SharedItem {
     #[serde(flatten)]
     pub(super) located: Located,

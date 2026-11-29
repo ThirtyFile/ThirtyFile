@@ -17,6 +17,7 @@ use crate::{
 use super::MAX_BATCH;
 
 #[derive(Deserialize, Default)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct ListQuery {
     pub(super) sort: Option<String>,
     pub(super) order: Option<String>,
@@ -73,6 +74,8 @@ impl ListQuery {
 
 /// A whole listing, or one page of it when the request gave a `limit`
 #[derive(Serialize, Debug)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "{T}Listing"))]
 #[serde(untagged)]
 pub enum Listing<T> {
     All(Vec<T>),
@@ -437,6 +440,7 @@ pub(super) async fn sort_row(conn: &mut SqliteConnection, held: &Held, id: &str,
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct PositionQuery {
     pub(super) item: String,
     pub(super) sort: Option<String>,
@@ -444,6 +448,7 @@ pub struct PositionQuery {
 }
 
 #[derive(Serialize, Debug)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Position {
     /// Where the item is in the folder's listing, counted from 0; None when it isn't in the folder (any more)
     pub(super) position: Option<i64>,
@@ -479,6 +484,7 @@ pub(super) async fn position_in(conn: &mut SqliteConnection, held: &Held, q: &Po
 }
 
 #[derive(Deserialize, Clone)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct SelectReq {
     pub(super) sort: Option<String>,
     pub(super) order: Option<String>,
@@ -494,6 +500,7 @@ pub struct SelectReq {
 }
 
 #[derive(Serialize, Debug)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Selected {
     pub(super) ids: Vec<String>,
     /// `after` for the next ids; None when these were the last

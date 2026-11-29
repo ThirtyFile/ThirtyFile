@@ -657,6 +657,7 @@ pub fn download_link(st: &AppState, owner: &str, token: &str) -> AppResult<(Vec<
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct DownloadQuery {
     pub ids: String,
     /// The browser's time zone (JavaScript's getTimezoneOffset), for the times inside a ZIP
@@ -664,6 +665,7 @@ pub struct DownloadQuery {
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct DownloadReq {
     pub ids: Vec<String>,
     /// The browser's time zone (JavaScript's getTimezoneOffset), for the times inside a ZIP

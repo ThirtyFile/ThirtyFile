@@ -1,0 +1,117 @@
+//! The operations (see the module). Add a route here to let tokens call it; otherwise list it in not_offered.rs.
+
+use super::{Header, Kind, Level, Operation, Permission};
+#[cfg(test)]
+use crate::{archive, downloads, drives, files, jobs, nodes, paths, pdf, signin, tags, thumbnails, upload, versions};
+
+macro_rules! op {
+    ($method:ident $path:literal => $($handler:ident)::+, $id:literal, $kind:ident, $permission:ident, $summary:literal $(, $field:ident: $value:expr)*) => {{
+        // The usual values, then what this operation says otherwise
+        #[allow(unused_mut, reason = "most operations say nothing else")]
+        let mut operation = Operation {
+            method: stringify!($method),
+            path: $path,
+            id: $id,
+            kind: Kind::$kind,
+            permission: Permission::$permission,
+            level: Level::Direct,
+            summary: $summary,
+            preview: None,
+            headers: &[],
+            body_type: None,
+            file: false,
+            #[cfg(test)]
+            handler: super::describe::handler!($($handler)::+),
+        };
+        $(operation.$field = $value;)*
+        operation
+    }};
+}
+
+const BASE_VERSION: &[Header] = &[("x-base-version", false, "The file's updated_at the new content is based on: the save is refused when the file changed since")];
+const TUS: Header = ("tus-resumable", false, "The tus protocol version, 1.0.0");
+const UPLOAD_CREATE: &[Header] = &[
+    TUS,
+    ("upload-length", true, "Size of the file in bytes"),
+    ("upload-metadata", true, "tus metadata, values in base64: filename, parentId, and optionally relativePath, batchId and onConflict (keep or replace)"),
+];
+const UPLOAD_HEAD: &[Header] = &[TUS];
+const UPLOAD_PATCH: &[Header] = &[TUS, ("upload-offset", true, "Where in the file the body starts: the offset the server has")];
+
+/// Every operation, grouped by what it works on
+pub const OPERATIONS: &[Operation] = &[
+    op!(GET "/spec" => super::spec, "spec.get", Support, Any, "Get this description of the operations"),
+    op!(GET "/auth/me" => signin::me, "auth.me", Support, Any, "Get the account the request is signed in as"),
+    op!(GET "/jobs/{id}" => jobs::get, "jobs.get", Command, Any, "Get the progress and result of a long task"),
+    // ───── Spaces, files and folders ─────
+    op!(GET "/drives" => drives::list, "spaces.list", Command, FilesRead, "List the spaces the account can open"),
+    op!(GET "/nodes/{id}" => nodes::get, "files.get", Command, FilesRead, "Get information about a file or folder"),
+    op!(GET "/nodes/{id}/children" => nodes::children, "files.list", Command, FilesRead, "List what a folder holds"),
+    op!(POST "/nodes/find" => paths::find, "files.find", Support, FilesRead, "Find the item a path names"),
+    op!(GET "/search" => nodes::search, "files.search", Command, FilesRead, "Search by name, type, size, date, owner, tags and content"),
+    op!(GET "/recent" => nodes::recent, "files.recent.list", Command, FilesRead, "List the files opened or changed lately"),
+    op!(GET "/favorites" => nodes::favorites, "files.favorites.list", Command, FilesRead, "List the favorites"),
+    op!(POST "/nodes/favorite" => nodes::set_favorite, "files.favorites.update", Command, FilesWrite, "Add or remove favorites"),
+    op!(GET "/shared-with-me" => nodes::shared_with_me, "files.shared.list", Command, FilesRead, "List what others shared with the account"),
+    op!(POST "/nodes/contents" => nodes::contents, "files.usage", Command, FilesRead, "Count the files, folders and bytes below some items"),
+    op!(POST "/folders" => nodes::create_folder, "files.folders.create", Command, FilesWrite, "Create a folder"),
+    op!(PATCH "/nodes/{id}" => nodes::rename, "files.rename", Command, FilesWrite, "Rename a file or folder"),
+    op!(POST "/nodes/rename" => nodes::rename_many, "files.rename-many", Command, FilesWrite, "Rename several items at once, all or none"),
+    op!(POST "/nodes/move" => nodes::move_nodes, "files.move", Command, FilesWrite, "Move items into a folder", preview: Some("files.conflicts")),
+    op!(POST "/nodes/copy" => nodes::copy_nodes, "files.copy", Command, FilesWrite, "Copy items into a folder", preview: Some("files.conflicts")),
+    op!(POST "/nodes/conflicts" => nodes::conflicts, "files.conflicts", Support, FilesRead, "Find the names already taken in a folder"),
+    op!(GET "/files/{id}/content" => files::content, "files.download", Command, FilesRead, "Download a file", file: true),
+    op!(PUT "/files/{id}/content" => files::save_content, "files.content.update", Command, FilesWrite, "Replace what a file holds", headers: BASE_VERSION),
+    // ───── Uploads (tus 1.0) ─────
+    op!(POST "/uploads" => upload::create, "files.upload", Command, FilesWrite, "Start a resumable upload", headers: UPLOAD_CREATE),
+    op!(OPTIONS "/uploads" => upload::options, "files.uploads.options", Interface, FilesWrite, "Tell which tus extensions uploads support"),
+    op!(HEAD "/uploads/{id}" => upload::head, "files.uploads.head", Support, FilesWrite, "Get how much of an upload has arrived", headers: UPLOAD_HEAD),
+    op!(PATCH "/uploads/{id}" => upload::patch, "files.uploads.append", Support, FilesWrite, "Send the next part of an upload",
+        headers: UPLOAD_PATCH, body_type: Some("application/offset+octet-stream")),
+    op!(DELETE "/uploads/{id}" => upload::delete, "files.uploads.delete", Command, FilesWrite, "Give up an upload", headers: UPLOAD_HEAD),
+    // ───── Downloading several items ─────
+    op!(GET "/download" => downloads::download, "files.downloads.get", Support, FilesRead, "Download several items as one ZIP file", file: true),
+    op!(POST "/download" => downloads::create_download_link, "files.downloads.create", Support, FilesRead, "Make an address that downloads several items"),
+    op!(GET "/download/{link}" => downloads::download_by_link, "files.downloads.follow", Support, FilesRead, "Download from such an address", file: true),
+    // ───── Versions ─────
+    op!(GET "/files/{id}/versions" => versions::list, "files.versions.list", Command, FilesRead, "List the earlier versions of a file"),
+    op!(GET "/files/{id}/versions/{version}/content" => versions::content, "files.versions.download", Command, FilesRead, "Download an earlier version", file: true),
+    op!(POST "/files/{id}/versions/{version}/restore" => versions::restore, "files.versions.restore", Command, FilesWrite, "Make an earlier version the current one"),
+    // ───── ZIP and PDF files ─────
+    op!(POST "/archive/compress" => archive::compress, "files.archive.create", Command, FilesWrite, "Compress items into a ZIP file"),
+    op!(POST "/archive/extract" => archive::extract, "files.archive.extract", Command, FilesWrite, "Extract a ZIP file, or some of it"),
+    op!(GET "/archive/{id}/entries" => archive::entries, "files.archive.list", Command, FilesRead, "List what a ZIP file holds"),
+    op!(GET "/archive/{id}/entries/{index}" => archive::entry, "files.archive.download", Command, FilesRead, "Download one file out of a ZIP file", file: true),
+    op!(POST "/pdf/pages" => pdf::api::pages, "files.pdf.update", Command, FilesWrite, "Reorder, turn or remove the pages of a PDF file"),
+    op!(POST "/pdf/split" => pdf::api::split, "files.pdf.split", Command, FilesWrite, "Split a PDF file"),
+    op!(POST "/pdf/combine" => pdf::api::combine_files, "files.pdf.combine", Command, FilesWrite, "Combine PDF files and images into one PDF file"),
+    // ───── Trash ─────
+    op!(POST "/nodes/trash" => nodes::trash, "files.trash", Command, FilesTrash, "Move items to the trash"),
+    op!(GET "/trash" => nodes::list_trash, "trash.list", Command, FilesRead, "List the trash"),
+    op!(POST "/trash/restore" => nodes::restore, "trash.restore", Command, FilesTrash, "Put items back from the trash"),
+    op!(POST "/trash/delete" => nodes::delete_forever, "trash.delete", Command, FilesPurge, "Delete items in the trash for good", level: Level::Approval),
+    op!(GET "/trash/empty" => nodes::empty_trash_preview, "trash.empty-preview", Support, FilesRead, "Tell what emptying the trash would delete"),
+    op!(POST "/trash/empty" => nodes::empty_trash, "trash.empty", Command, FilesPurge, "Delete everything in the trash for good",
+        level: Level::Approval, preview: Some("trash.empty-preview")),
+    // ───── Tags and smart folders ─────
+    op!(GET "/tags" => tags::list, "tags.list", Command, FilesRead, "List your tags"),
+    op!(POST "/tags" => tags::create, "tags.create", Command, FilesWrite, "Create a tag"),
+    op!(PATCH "/tags/{id}" => tags::update, "tags.update", Command, FilesWrite, "Rename or recolor a tag"),
+    op!(DELETE "/tags/{id}" => tags::delete, "tags.delete", Command, FilesWrite, "Delete a tag"),
+    op!(GET "/tags/{id}/items" => nodes::tagged, "tags.items.list", Command, FilesRead, "List the items with a tag"),
+    op!(POST "/nodes/tags" => tags::apply, "files.tags.update", Command, FilesWrite, "Put tags on items or take them off"),
+    op!(GET "/smart-folders" => nodes::smart_folders, "smart-folders.list", Command, FilesRead, "List your smart folders"),
+    op!(POST "/smart-folders" => nodes::create_smart_folder, "smart-folders.create", Command, FilesWrite, "Save a search as a smart folder"),
+    op!(GET "/smart-folders/{id}" => nodes::smart_folder, "smart-folders.get", Command, FilesRead, "Get a smart folder"),
+    op!(PATCH "/smart-folders/{id}" => nodes::update_smart_folder, "smart-folders.update", Command, FilesWrite, "Change a smart folder"),
+    op!(DELETE "/smart-folders/{id}" => nodes::delete_smart_folder, "smart-folders.delete", Command, FilesWrite, "Delete a smart folder"),
+    op!(GET "/smart-folders/{id}/items" => nodes::smart_items, "smart-folders.items.list", Command, FilesRead, "List what a smart folder finds"),
+    // ───── The web interface's own ─────
+    op!(GET "/nodes/{id}/position" => nodes::position, "files.position", Interface, FilesRead, "Where an item is in a folder's list"),
+    op!(POST "/nodes/{id}/select" => nodes::select, "files.select", Interface, FilesRead, "The ids of a range of a folder's list"),
+    op!(GET "/smart-folders/{id}/position" => nodes::smart_position, "smart-folders.position", Interface, FilesRead, "Where an item is in a smart folder"),
+    op!(POST "/smart-folders/{id}/select" => nodes::smart_select, "smart-folders.select", Interface, FilesRead, "The ids of a range of a smart folder"),
+    op!(GET "/files/{id}/content/{name}" => files::content_named, "files.content.named", Interface, FilesRead, "A file under an address ending in its name", file: true),
+    op!(GET "/files/{id}/thumbnail" => thumbnails::thumbnail, "files.thumbnail.get", Interface, FilesRead, "The thumbnail of a file", file: true),
+    op!(PUT "/files/{id}/thumbnail" => thumbnails::upload_thumbnail, "files.thumbnail.update", Interface, FilesWrite, "Keep a thumbnail the browser made"),
+];

@@ -92,6 +92,7 @@ impl Limit {
 }
 
 #[derive(Debug, Clone, Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Job {
     pub id: String,
     /// "compress", "extract", "pdf_pages", "pdf_split", "pdf_combine", "move", "copy", "delete", "restore", "empty_trash", "scan", "delete_user",

@@ -33,6 +33,7 @@ pub const NODE_COLS: &str = "n.id, n.owner_id, n.parent_id, n.kind, n.name, n.bl
      (SELECT moving FROM drives WHERE id = n.drive_id) AS space_moving, n.found, n.restricted";
 
 #[derive(Debug, Clone, sqlx::FromRow, Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Node {
     pub id: String,
     #[serde(skip)]
@@ -145,6 +146,7 @@ impl Node {
 }
 
 #[derive(Debug, Clone, Serialize, sqlx::FromRow)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Crumb {
     pub id: String,
     pub name: String,
@@ -180,6 +182,7 @@ impl Drive {
 
 /// What a space is (`drives.kind`), in the order spaces are listed
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, sqlx::Type)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(rename_all = "lowercase")]
 #[sqlx(rename_all = "lowercase")]
 pub enum SpaceKind {
@@ -193,6 +196,7 @@ pub enum SpaceKind {
 
 /// Who may make share links of a space's items (`drives.link_makers`), besides what their account allows
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(rename_all = "lowercase")]
 #[sqlx(rename_all = "lowercase")]
 pub enum LinkMakers {
@@ -206,6 +210,7 @@ pub enum LinkMakers {
 
 /// How a space keeps its files (`drives.mode`)
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, sqlx::Type)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(rename_all = "lowercase")]
 #[sqlx(rename_all = "lowercase")]
 pub enum SpaceMode {

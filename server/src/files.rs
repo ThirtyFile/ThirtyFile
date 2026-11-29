@@ -266,6 +266,7 @@ pub async fn node_blob<'a>(st: &AppState, n: &'a Node) -> AppResult<Blob<'a>> {
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct ContentQuery {
     download: Option<u8>,
 }

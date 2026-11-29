@@ -40,6 +40,7 @@ const MAX_ITEMS: usize = 1000;
 const MAX_CHANGED: usize = 50;
 
 #[derive(Debug, Serialize, sqlx::FromRow, PartialEq)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Tag {
     pub id: i64,
     pub name: String,
@@ -53,6 +54,7 @@ pub async fn list(State(st): State<AppState>, user: User) -> AppResult<Json<Vec<
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct TagReq {
     name: Option<String>,
     color: Option<String>,
@@ -168,6 +170,7 @@ pub async fn delete(State(st): State<AppState>, user: User, Path(id): Path<i64>)
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct ApplyReq {
     ids: Vec<String>,
     #[serde(default)]

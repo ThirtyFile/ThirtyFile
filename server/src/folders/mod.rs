@@ -215,6 +215,7 @@ pub fn report_for(mut report: serde_json::Value, private: bool) -> serde_json::V
 
 /// What a scan is doing
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(rename_all = "lowercase")]
 pub enum ScanPhase {
     /// Reading the folder
@@ -242,6 +243,7 @@ pub struct Memory {
 
 /// A scan in progress, shown in the Control panel
 #[derive(Debug, Clone, Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct ScanProgress {
     pub phase: ScanPhase,
     /// Items read so far
@@ -1217,6 +1219,7 @@ fn watched(st: &AppState, drive_id: &str) -> bool {
 /// The actual discovery policy, shared by the scanner and the administrator's space list. Zero disables scheduled
 /// scans, but refresh-on-open still works for spaces without reliable watching.
 #[derive(serde::Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct FolderChanges {
     pub watching: bool,
     pub scan_minutes: i64,
