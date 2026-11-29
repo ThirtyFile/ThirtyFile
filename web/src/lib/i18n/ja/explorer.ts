@@ -6,6 +6,12 @@ export default {
   "Show status bar": "ステータスバーを表示",
   "Show hidden files": "隠しファイルを表示",
   "Shortcuts": "ショートカット",
+  "links to places outside the folders shown": "表示しているフォルダーの外へのリンク",
+  "disks mounted here that aren't shown": "ここにマウントされているが表示されないディスク",
+  "names that can't be shown": "表示できない名前",
+  "items that are neither files nor folders": "ファイルでもフォルダーでもない項目",
+  "{n} item here isn't shown|{n} items here aren't shown": "ここには表示されていない項目が {n} 個あります",
+  "{n} item here isn't shown: {reasons}|{n} items here aren't shown: {reasons}": "ここには表示されていない項目が {n} 個あります：{reasons}",
   "A disk or folder mounted here": "ここにマウントされたディスクまたはフォルダー",
   "A link to another place": "別の場所へのリンク",
 

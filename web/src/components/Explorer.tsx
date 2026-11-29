@@ -1,6 +1,6 @@
 import { useMemo, useRef, type ReactNode } from "react";
 import { FolderOpenIcon, UploadCloudIcon, type LucideIcon } from "lucide-react";
-import { privateSource, type LinkMakers, type Node, type Role, type Shortcut, type SortKey, type SortOrder } from "@/api";
+import { privateSource, type FolderShortcuts, type LinkMakers, type Node, type Role, type Shortcut, type SortKey, type SortOrder } from "@/api";
 import { Button } from "@/components/ui/button";
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -23,7 +23,7 @@ import { ExplorerDialogs } from "./explorer/dialogs";
 import { SelectionBar } from "./explorer/selectionBar";
 import { useMediaQuery } from "@/lib/focus";
 import { shortcutLink, type Item } from "./explorer/types";
-import { ShortcutBar } from "./explorer/ShortcutBar";
+import { LeftOutNote, ShortcutBar, leftOutShown } from "./explorer/ShortcutBar";
 
 export interface ExplorerProps {
   /** Notice shown above the file list (e.g. storage service offline) */
@@ -50,6 +50,8 @@ export interface ExplorerProps {
   hideHidden?: boolean;
   /** Single-user mode: what the folder holds that opens elsewhere (mounts and links), shown as shortcuts */
   shortcuts?: Shortcut[];
+  /** Single-user mode: what the folder holds that isn't shown at all, said above the list */
+  leftOut?: Pick<FolderShortcuts, "left_out" | "left_out_total">;
   onShowHiddenChange?(show: boolean): void;
   /** A smart folder shown (a saved search): a large one is selected in as a folder is, and nothing is made in it */
   smartFolder?: number;
@@ -194,10 +196,12 @@ export function Explorer(p: ExplorerProps) {
     </>
   );
 
+  // What the folder holds that isn't shown (single-user mode), less the hidden files when they are hidden
+  const leftOut = leftOutShown(p.leftOut, p.hideHidden);
   const empty = p.empty ?? (
     <div className="flex min-h-52 flex-col items-center justify-center gap-2 py-10 text-muted-foreground">
       <FolderOpenIcon className="size-9 stroke-[1.4]" />
-      <p>{p.hideHidden ? t("No items to display.") : t("No files here yet")}</p>
+      <p>{p.hideHidden || leftOut.total > 0 ? t("No items to display.") : t("No files here yet")}</p>
       {/* Phones can't drag files in */}
       {canUpload && <p className="text-xs">{phone ? t("Use New › Upload files to add some.") : t("Drag files or folders here to upload them.")}</p>}
       {p.offline && <p className="text-xs">{t("Storage service offline. You can't upload right now.")}</p>}
@@ -236,6 +240,7 @@ export function Explorer(p: ExplorerProps) {
     >
       {p.notice}
       {s.shortcutBar.length > 0 && !p.loading && <ShortcutBar items={s.shortcutBar} onOpen={open} onOpenInNewTab={(n) => listProps.onOpenInNewTab?.(n)} />}
+      {leftOut.total > 0 && !p.loading && <LeftOutNote {...leftOut} />}
       <div className="relative flex min-h-0 flex-1">
         <ContextMenu
           onOpenChange={(open) => {
