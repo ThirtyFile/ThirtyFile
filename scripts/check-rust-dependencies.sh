@@ -16,6 +16,10 @@ done
 if [ "$#" -eq 0 ]; then set -- all; fi
 status=0
 cargo deny --manifest-path server/Cargo.toml --locked check "$@" || status=$?
+# The command line, where the source has it (releases made before it are checked with this script too)
+if [ -f cli/Cargo.toml ]; then
+  cargo deny --manifest-path cli/Cargo.toml --locked check "$@" || status=$?
+fi
 # `check` may refresh again: record the revisions after it, including when an advisory fails the gate.
 for db in "${databases[@]}"; do
   revision=$(git -C "$db" rev-parse HEAD)

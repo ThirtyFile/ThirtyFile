@@ -2171,6 +2171,18 @@
           }
         },
         "summary": "Compress items into a ZIP file",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [
+            "ids",
+            "parent_id"
+          ],
+          "newItem": null,
+          "positional": [
+            "ids",
+            "parent_id"
+          ]
+        },
         "x-thirtyfile-command": "files archive create",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.write",
@@ -2206,6 +2218,16 @@
           }
         },
         "summary": "Extract a ZIP file, or some of it",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [
+            "id"
+          ],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
         "x-thirtyfile-command": "files archive extract",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.write",
@@ -2241,6 +2263,16 @@
           }
         },
         "summary": "List what a ZIP file holds",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [
+            "id"
+          ],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
         "x-thirtyfile-command": "files archive list",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.read",
@@ -2291,6 +2323,17 @@
           }
         },
         "summary": "Download one file out of a ZIP file",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [
+            "id"
+          ],
+          "newItem": null,
+          "positional": [
+            "id",
+            "index"
+          ]
+        },
         "x-thirtyfile-command": "files archive download",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.read",
@@ -2446,6 +2489,12 @@
           }
         },
         "summary": "List the spaces the account can open",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
         "x-thirtyfile-command": "spaces list",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.read",
@@ -2569,6 +2618,12 @@
           }
         },
         "summary": "List the favorites",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
         "x-thirtyfile-command": "files favorites list",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.read",
@@ -2614,6 +2669,16 @@
           }
         },
         "summary": "Download a file",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [
+            "id"
+          ],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
         "x-thirtyfile-command": "files download",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.read",
@@ -2662,6 +2727,16 @@
           }
         },
         "summary": "Replace what a file holds",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [
+            "id"
+          ],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
         "x-thirtyfile-command": "files content update",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.write",
@@ -2700,6 +2775,16 @@
           }
         },
         "summary": "List the earlier versions of a file",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [
+            "id"
+          ],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
         "x-thirtyfile-command": "files versions list",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.read",
@@ -2753,6 +2838,17 @@
           }
         },
         "summary": "Download an earlier version",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [
+            "id"
+          ],
+          "newItem": null,
+          "positional": [
+            "id",
+            "version"
+          ]
+        },
         "x-thirtyfile-command": "files versions download",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.read",
@@ -2796,6 +2892,17 @@
           }
         },
         "summary": "Make an earlier version the current one",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [
+            "id"
+          ],
+          "newItem": null,
+          "positional": [
+            "id",
+            "version"
+          ]
+        },
         "x-thirtyfile-command": "files versions restore",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.write",
@@ -2831,6 +2938,17 @@
           }
         },
         "summary": "Create a folder",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [
+            "parent_id"
+          ],
+          "newItem": {
+            "folder": "parent_id",
+            "name": "name"
+          },
+          "positional": []
+        },
         "x-thirtyfile-command": "files folders create",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.write",
@@ -2866,6 +2984,14 @@
           }
         },
         "summary": "Get the progress and result of a long task",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
         "x-thirtyfile-command": "jobs get",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "any",
@@ -2938,6 +3064,16 @@
           }
         },
         "summary": "Count the files, folders and bytes below some items",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [
+            "ids"
+          ],
+          "newItem": null,
+          "positional": [
+            "ids"
+          ]
+        },
         "x-thirtyfile-command": "files usage",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.read",
@@ -2973,6 +3109,18 @@
           }
         },
         "summary": "Copy items into a folder",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [
+            "ids",
+            "dest_id"
+          ],
+          "newItem": null,
+          "positional": [
+            "ids",
+            "dest_id"
+          ]
+        },
         "x-thirtyfile-command": "files copy",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.write",
@@ -3007,6 +3155,16 @@
           }
         },
         "summary": "Add or remove favorites",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [
+            "ids"
+          ],
+          "newItem": null,
+          "positional": [
+            "ids"
+          ]
+        },
         "x-thirtyfile-command": "files favorites update",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.write",
@@ -3076,6 +3234,18 @@
           }
         },
         "summary": "Move items into a folder",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [
+            "ids",
+            "dest_id"
+          ],
+          "newItem": null,
+          "positional": [
+            "ids",
+            "dest_id"
+          ]
+        },
         "x-thirtyfile-command": "files move",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.write",
@@ -3115,6 +3285,12 @@
           }
         },
         "summary": "Rename several items at once, all or none",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
         "x-thirtyfile-command": "files rename-many",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.write",
@@ -3148,6 +3324,16 @@
           }
         },
         "summary": "Put tags on items or take them off",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [
+            "ids"
+          ],
+          "newItem": null,
+          "positional": [
+            "ids"
+          ]
+        },
         "x-thirtyfile-command": "files tags update",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.write",
@@ -3181,6 +3367,16 @@
           }
         },
         "summary": "Move items to the trash",
+        "x-thirtyfile-arguments": {
+          "destructive": true,
+          "items": [
+            "ids"
+          ],
+          "newItem": null,
+          "positional": [
+            "ids"
+          ]
+        },
         "x-thirtyfile-command": "files trash",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.trash",
@@ -3216,6 +3412,16 @@
           }
         },
         "summary": "Get information about a file or folder",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [
+            "id"
+          ],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
         "x-thirtyfile-command": "files get",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.read",
@@ -3259,6 +3465,17 @@
           }
         },
         "summary": "Rename a file or folder",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [
+            "id"
+          ],
+          "newItem": null,
+          "positional": [
+            "id",
+            "name"
+          ]
+        },
         "x-thirtyfile-command": "files rename",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.write",
@@ -3387,6 +3604,16 @@
           }
         },
         "summary": "List what a folder holds",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [
+            "id"
+          ],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
         "x-thirtyfile-command": "files list",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.read",
@@ -3422,6 +3649,16 @@
           }
         },
         "summary": "Combine PDF files and images into one PDF file",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [
+            "ids"
+          ],
+          "newItem": null,
+          "positional": [
+            "ids"
+          ]
+        },
         "x-thirtyfile-command": "files pdf combine",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.write",
@@ -3457,6 +3694,16 @@
           }
         },
         "summary": "Reorder, turn or remove the pages of a PDF file",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [
+            "id"
+          ],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
         "x-thirtyfile-command": "files pdf update",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.write",
@@ -3492,6 +3739,16 @@
           }
         },
         "summary": "Split a PDF file",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [
+            "id"
+          ],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
         "x-thirtyfile-command": "files pdf split",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.write",
@@ -3520,6 +3777,12 @@
           }
         },
         "summary": "List the files opened or changed lately",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
         "x-thirtyfile-command": "files recent list",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.read",
@@ -3677,6 +3940,16 @@
           }
         },
         "summary": "Search by name, type, size, date, owner, tags and content",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [
+            "in"
+          ],
+          "newItem": null,
+          "positional": [
+            "q"
+          ]
+        },
         "x-thirtyfile-command": "files search",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.read",
@@ -3705,6 +3978,12 @@
           }
         },
         "summary": "List what others shared with the account",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
         "x-thirtyfile-command": "files shared list",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.read",
@@ -3733,6 +4012,12 @@
           }
         },
         "summary": "List your smart folders",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
         "x-thirtyfile-command": "smart-folders list",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.read",
@@ -3766,6 +4051,14 @@
           }
         },
         "summary": "Save a search as a smart folder",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "name"
+          ]
+        },
         "x-thirtyfile-command": "smart-folders create",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.write",
@@ -3800,6 +4093,14 @@
           }
         },
         "summary": "Delete a smart folder",
+        "x-thirtyfile-arguments": {
+          "destructive": true,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
         "x-thirtyfile-command": "smart-folders delete",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.write",
@@ -3834,6 +4135,14 @@
           }
         },
         "summary": "Get a smart folder",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
         "x-thirtyfile-command": "smart-folders get",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.read",
@@ -3878,6 +4187,14 @@
           }
         },
         "summary": "Change a smart folder",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
         "x-thirtyfile-command": "smart-folders update",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.write",
@@ -4007,6 +4324,14 @@
           }
         },
         "summary": "List what a smart folder finds",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
         "x-thirtyfile-command": "smart-folders items list",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.read",
@@ -4052,6 +4377,12 @@
           }
         },
         "summary": "List your tags",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
         "x-thirtyfile-command": "tags list",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.read",
@@ -4085,6 +4416,14 @@
           }
         },
         "summary": "Create a tag",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "name"
+          ]
+        },
         "x-thirtyfile-command": "tags create",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.write",
@@ -4119,6 +4458,14 @@
           }
         },
         "summary": "Delete a tag",
+        "x-thirtyfile-arguments": {
+          "destructive": true,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
         "x-thirtyfile-command": "tags delete",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.write",
@@ -4163,6 +4510,14 @@
           }
         },
         "summary": "Rename or recolor a tag",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
         "x-thirtyfile-command": "tags update",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.write",
@@ -4292,6 +4647,14 @@
           }
         },
         "summary": "List the items with a tag",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
         "x-thirtyfile-command": "tags items list",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.read",
@@ -4356,6 +4719,12 @@
           }
         },
         "summary": "List the trash",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
         "x-thirtyfile-command": "trash list",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.read",
@@ -4391,6 +4760,14 @@
           }
         },
         "summary": "Delete items in the trash for good",
+        "x-thirtyfile-arguments": {
+          "destructive": true,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "ids"
+          ]
+        },
         "x-thirtyfile-command": "trash delete",
         "x-thirtyfile-level": "approval",
         "x-thirtyfile-permission": "files.purge",
@@ -4441,6 +4818,12 @@
           }
         },
         "summary": "Delete everything in the trash for good",
+        "x-thirtyfile-arguments": {
+          "destructive": true,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
         "x-thirtyfile-command": "trash empty",
         "x-thirtyfile-level": "approval",
         "x-thirtyfile-permission": "files.purge",
@@ -4477,9 +4860,18 @@
           }
         },
         "summary": "Put items back from the trash",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "ids"
+          ]
+        },
         "x-thirtyfile-command": "trash restore",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.trash",
+        "x-thirtyfile-preview": "files.conflicts",
         "x-thirtyfile-stability": "beta"
       }
     },
@@ -4524,6 +4916,12 @@
           }
         },
         "summary": "Start a resumable upload",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
         "x-thirtyfile-command": "files upload",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.write",
@@ -4561,6 +4959,14 @@
           }
         },
         "summary": "Give up an upload",
+        "x-thirtyfile-arguments": {
+          "destructive": true,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
         "x-thirtyfile-command": "files uploads delete",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.write",

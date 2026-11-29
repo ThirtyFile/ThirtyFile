@@ -1,0 +1,36 @@
+[package]
+name = "tfile"
+# Not the release number: releases set it when they are built (THIRTYFILE_VERSION, see main.rs)
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.96"
+description = "The command line of ThirtyFile, for people, scripts and AI agents"
+license = "Apache-2.0"
+repository = "https://github.com/ThirtyFile/ThirtyFile"
+homepage = "https://thirtyfile.github.io/ThirtyFile/"
+publish = false
+
+[[bin]]
+name = "tfile"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4", features = ["string"] }
+tokio = { version = "1", features = ["rt", "macros", "time", "fs", "io-util"] }
+# The same HTTP and TLS libraries as the server
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "http2"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+percent-encoding = "2"
+base64 = "0.23"
+# Reading a pasted token without showing it
+rpassword = "7"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["rt-multi-thread", "process"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true

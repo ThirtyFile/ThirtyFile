@@ -250,6 +250,18 @@ fn operation(o: &Operation, d: Description) -> Value {
     if !parameters.is_empty() {
         out.insert("parameters".into(), parameters.into());
     }
+    if o.kind == Kind::Command {
+        let cli = o.cli;
+        out.insert(
+            "x-thirtyfile-arguments".into(),
+            json!({
+                "positional": cli.positional,
+                "items": cli.items,
+                "newItem": cli.new_item.map(|(folder, name)| json!({ "folder": folder, "name": name })),
+                "destructive": cli.destructive,
+            }),
+        );
+    }
     if let Some(schema) = d.json {
         out.insert("requestBody".into(), json!({ "required": true, "content": { "application/json": { "schema": schema } } }));
     } else if d.raw {
@@ -357,6 +369,33 @@ fn api_spec_matches_the_committed_one() {
     }
     let committed: Value = serde_json::from_str(include_str!("../../openapi.json")).unwrap();
     assert!(committed == now, "server/openapi.json is out of date: run `THIRTYFILE_UPDATE_SPEC=1 cargo test api_spec` and commit the file");
+}
+
+/// What a command line is told to take as arguments is something the operation reads
+#[test]
+fn command_line_arguments_name_fields_of_their_operation() {
+    let spec = document();
+    for o in OPERATIONS.iter().filter(|o| o.kind == Kind::Command) {
+        let described = &spec["paths"][format!("/api{}", o.path)][o.method.to_lowercase()];
+        let mut fields: BTreeSet<&str> =
+            described["parameters"].as_array().into_iter().flatten().filter(|p| p["in"] != "header").filter_map(|p| p["name"].as_str()).collect();
+        if let Some(schema) = described["requestBody"]["content"]["application/json"]["schema"]["$ref"].as_str() {
+            let body = spec.pointer(schema.trim_start_matches('#')).unwrap();
+            fields.extend(body["properties"].as_object().into_iter().flatten().map(|(name, _)| name.as_str()));
+        }
+        let new_item = o.cli.new_item.into_iter().flat_map(|(folder, name)| [folder, name]);
+        for name in o.cli.positional.iter().chain(o.cli.items).copied().chain(new_item) {
+            assert!(fields.contains(name), "{}: no field {name} among {fields:?}", o.id);
+        }
+        // A path of a new item names the folder it goes in
+        if let Some((folder, _)) = o.cli.new_item {
+            assert!(o.cli.items.contains(&folder), "{}: {folder} names an item", o.id);
+        }
+        // Every part of the path is given as an argument, or the command can't be called
+        for part in o.path.split('/').filter_map(|p| p.strip_prefix('{')?.strip_suffix('}')) {
+            assert!(o.cli.positional.contains(&part), "{}: {part} of the path isn't an argument", o.id);
+        }
+    }
 }
 
 #[test]

@@ -1,0 +1,36 @@
+# cargo deny check for the command line: the same rules as server/deny.toml (keep the licences equal)
+
+[advisories]
+# RustSec advisories, including crates marked unmaintained or unsound; yanked versions fail too
+yanked = "deny"
+ignore = []
+
+[licenses]
+# Permissive licences only: tfile is Apache-2.0 and ships as one binary with its dependencies.
+allow = [
+  "0BSD",
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "BSD-1-Clause",
+  "BSD-3-Clause",
+  "BSL-1.0",
+  "CC0-1.0",
+  "CDLA-Permissive-2.0",
+  "ISC",
+  "MIT",
+  "MIT-0",
+  "Unicode-3.0",
+  "Unlicense",
+  "Zlib",
+]
+confidence-threshold = 0.9
+
+[bans]
+# A crate built in two versions makes the program larger and slower to build
+multiple-versions = "warn"
+wildcards = "deny"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

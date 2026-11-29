@@ -1,6 +1,6 @@
 # The required pull-request gate: formatting, translations, types, lint, the interface's unit tests with their coverage
-# floor, the server compiled with clippy, the server's dependencies (cargo deny), and the server's tests for changes to
-# the server, so what made releases fail shows on the pull request. No browser tests or image builds: complete
+# floor, the server and the command line compiled with clippy, their dependencies (cargo deny), and their tests for
+# changes to them, so what made releases fail shows on the pull request. No browser tests or image builds: complete
 # verification is run locally, before releases, or through Build's manual entry point.
 # Pushes to main run it too, server tests included, to keep the Rust build cache warm for pull requests (they restore
 # it; only main saves it).
@@ -42,7 +42,9 @@ jobs:
         working-directory: server
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          workspaces: server
+          workspaces: |
+            server
+            cli
           shared-key: checks
           save-if: ${{ github.ref == 'refs/heads/main' }}
       # Known security problems in the Rust dependencies, their licences and where they come from (server/deny.toml),
@@ -60,4 +62,12 @@ jobs:
             echo "The server isn't changed: its tests run before releases"
           else
             cd server && cargo test --locked
+          fi
+      # The command line is tested against the server, when either changes
+      - name: Command line tests
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && git diff --quiet "origin/$GITHUB_BASE_REF...HEAD" -- server/ cli/; then
+            echo "Neither the command line nor the server changed: its tests run before releases"
+          else
+            bash scripts/check.sh cli
           fi
