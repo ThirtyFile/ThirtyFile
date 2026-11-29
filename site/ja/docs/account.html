@@ -58,6 +58,8 @@
           <a href="account.html" aria-current="page">アカウント</a>
           <a href="webdav.html">ネットワークドライブとして割り当て</a>
           <a href="protocols.html">SFTP、S3、FTP</a>
+          <a href="cli.html">コマンドライン</a>
+          <a href="agents.html">AI エージェント</a>
           <p>管理</p>
           <a href="users.html">ユーザーとスペース</a>
           <a href="sign-in.html">シングルサインオン</a>
@@ -153,7 +155,7 @@ curl -u "amy:tfa_…" -o report.pdf "https://drive.example.com/api/files/&lt;fil
         <div class="note">パスワードの変更、管理者によるパスワードや 2 段階認証のリセットでは、すべてのアプリパスワードと API トークンを削除します。後で作り直してください。デバイスのサインアウトは影響しないので、信頼できなくなったものは個別に削除してください。アカウントが無効または削除されると使えなくなります。誤ったアプリパスワードは通常のパスワードと同じ上限で数え、同じアドレスから 30 回失敗すると 15 分間待つ必要があります。</div>
 
         <h2 id="api-tokens">API トークン</h2>
-        <p>API を呼び出すプログラムや AI エージェントには、アプリパスワードの代わりに <strong>API トークン</strong> を使えます。できることが少なく、必ず期限切れになります。アカウントメニューの <strong>API トークン</strong> で作成します。</p>
+        <p>API を呼び出すプログラムや AI エージェントには、アプリパスワードの代わりに <strong>API トークン</strong> を使えます。できることが少なく、必ず期限切れになります。アカウントメニューの <strong>API トークン</strong> で作成します。<a href="cli.html">コマンドライン</a>はこれでサインインします。</p>
         <ul>
           <li><strong>名前</strong>を付け、<strong>アクセス権</strong>と<strong>有効期限</strong>（7、30、90、365 日後）を選びます。アプリパスワードと同じく作成時にパスワードをもう一度入力し、通知が届きます。</li>
           <li><strong>ファイルの読み取りのみ</strong>：閲覧、検索、ダウンロード。</li>

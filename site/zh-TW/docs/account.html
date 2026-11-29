@@ -58,6 +58,8 @@
           <a href="account.html" aria-current="page">你的帳號</a>
           <a href="webdav.html">連線為網路磁碟機</a>
           <a href="protocols.html">SFTP、S3 與 FTP</a>
+          <a href="cli.html">命令列工具</a>
+          <a href="agents.html">AI Agent</a>
           <p>管理</p>
           <a href="users.html">使用者與空間</a>
           <a href="sign-in.html">單一登入</a>
@@ -155,7 +157,7 @@ curl -u "amy:tfa_…" -o report.pdf "https://drive.example.com/api/files/&lt;fil
         <div class="note">修改密碼、管理員重設密碼或重設兩步驟驗證，都會移除所有應用程式密碼和 API 權杖；之後需重新建立。讓裝置登出不會影響應用程式密碼，請主動移除不再信任的密碼。帳號被停用或刪除後，應用程式密碼隨即失效。錯誤的應用程式密碼與錯誤的登入密碼共用同一限制：同一位址失敗 30 次後，必須等待 15 分鐘。</div>
 
         <h2 id="api-tokens">API 權杖</h2>
-        <p>呼叫 API 的程式和 AI Agent 可以改用 <strong>API 權杖</strong>，而不是應用程式密碼。它能做的事更少，而且一定會到期。在帳號選單的 <strong>API 權杖</strong>中建立。</p>
+        <p>呼叫 API 的程式和 AI Agent 可以改用 <strong>API 權杖</strong>，而不是應用程式密碼。它能做的事更少，而且一定會到期。在帳號選單的 <strong>API 權杖</strong>中建立。<a href="cli.html">命令列工具</a>就是用它登入。</p>
         <ul>
           <li>填寫<strong>名稱</strong>，選擇<strong>存取權</strong>和<strong>到期時間</strong>：7、30、90 或 365 天後。和應用程式密碼一樣，建立時要再輸入一次密碼，並會收到通知。</li>
           <li><strong>只能讀取檔案</strong>：瀏覽、搜尋和下載。</li>

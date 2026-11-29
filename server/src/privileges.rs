@@ -42,7 +42,9 @@ pub fn drop_to(value: &str, folders: &[&Path]) -> Result<(), Box<dyn std::error:
     let groups = kept_groups(gid);
     // SAFETY: plain system calls; still single-threaded at this point, so every thread gets the new ids
     unsafe {
-        if libc::setgroups(groups.len(), groups.as_ptr()) != 0 || libc::setgid(gid) != 0 || libc::setuid(uid) != 0 {
+        // (the number of groups is a size_t on Linux and a c_int on macOS, where the command line's tests build the
+        // server; it is a handful)
+        if libc::setgroups(groups.len() as _, groups.as_ptr()) != 0 || libc::setgid(gid) != 0 || libc::setuid(uid) != 0 {
             return Err(format!("Can't switch to user {uid}:{gid}: {}", io::Error::last_os_error()).into());
         }
     }

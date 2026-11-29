@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en" data-root=".." data-page="cli">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Command line · ThirtyFile</title>
+    <meta name="description" content="tfile, the command line of ThirtyFile: install it, sign in with an API token, and work with files from a shell or a script." />
+    <link rel="alternate" hreflang="en" href="https://thirtyfile.github.io/ThirtyFile/docs/cli.html" />
+    <link rel="alternate" hreflang="zh-TW" href="https://thirtyfile.github.io/ThirtyFile/zh-TW/docs/cli.html" />
+    <link rel="alternate" hreflang="zh-CN" href="https://thirtyfile.github.io/ThirtyFile/zh-CN/docs/cli.html" />
+    <link rel="alternate" hreflang="ja" href="https://thirtyfile.github.io/ThirtyFile/ja/docs/cli.html" />
+    <link rel="alternate" hreflang="x-default" href="https://thirtyfile.github.io/ThirtyFile/docs/cli.html" />
+    <link rel="icon" href="../assets/logo.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..600&display=swap" />
+    <script>
+      // The theme the visitor picked, before the page is drawn (assets/site.js has the switch)
+      try {
+        const theme = localStorage.getItem("tf-site-theme");
+        if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+      } catch {}
+    </script>
+    <link rel="stylesheet" href="../assets/site.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#content">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap">
+        <a class="brand" href="../index.html"><img src="../assets/logo.svg" alt="" />ThirtyFile</a>
+        <nav class="site-nav" aria-label="Site">
+          <a href="../index.html#features" class="hide-small">Features</a>
+          <a href="index.html" aria-current="page">Guides</a>
+          <a href="https://github.com/ThirtyFile/ThirtyFile">GitHub</a>
+          <details class="lang-menu">
+            <summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></svg><span class="visually-hidden">Language </span><span class="lang-name">English</span></summary>
+            <ul>
+              <li><a href="cli.html" hreflang="en" lang="en" aria-current="true">English</a></li>
+              <li><a href="../zh-TW/docs/cli.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li>
+              <li><a href="../zh-CN/docs/cli.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li>
+              <li><a href="../ja/docs/cli.html" hreflang="ja" lang="ja">日本語</a></li>
+            </ul>
+          </details>
+        </nav>
+      </div>
+    </header>
+    <div class="wrap docs">
+      <nav class="docs-nav" aria-label="Guides">
+        <details open>
+          <summary>All guides</summary>
+          <p>Get started</p>
+          <a href="index.html">Install</a>
+          <a href="first-steps.html">First steps</a>
+          <p>Everyday use</p>
+          <a href="files.html">Working with files</a>
+          <a href="preview.html">Preview and editing</a>
+          <a href="sharing.html">Sharing</a>
+          <a href="account.html">Your account</a>
+          <a href="webdav.html">Mapping it as a drive</a>
+          <a href="protocols.html">SFTP, S3 and FTP</a>
+          <a href="cli.html" aria-current="page">Command line</a>
+          <a href="agents.html">AI agents</a>
+          <p>Administration</p>
+          <a href="users.html">Users and spaces</a>
+          <a href="sign-in.html">Single sign-on</a>
+          <a href="storage.html">Storage locations</a>
+          <a href="logs.html">Logs and branding</a>
+          <a href="monitoring.html">Monitoring</a>
+          <p>Running it</p>
+          <a href="settings.html">Settings</a>
+          <a href="internet.html">Putting it on the internet</a>
+          <a href="single-user.html">Single-user mode</a>
+          <a href="backup.html">Upgrade and backup</a>
+          <a href="help.html">Troubleshooting</a>
+          <p>The project</p>
+          <a href="contributing.html">Contributing</a>
+        </details>
+      </nav>
+      <main id="content" class="article">
+<h1>Command line</h1>
+<p class="lead"><code>tfile</code> works with your files from a shell: for scripts, backups and <a href="agents.html">AI agents</a>. It signs in with an <a href="account.html#api-tokens">API token</a> and does what the token and your account allow.</p>
+        <details class="guide-toc">
+          <summary>On this page</summary>
+          <ol>
+            <li><a href="#install">Install</a></li>
+            <li><a href="#sign-in">Sign in</a></li>
+            <li><a href="#items">Naming files and folders</a></li>
+            <li><a href="#commands">Commands</a></li>
+            <li><a href="#safety">Changing things safely</a></li>
+            <li><a href="#output">Output and exit codes</a></li>
+            <li><a href="#profiles">Profiles</a></li>
+            <li><a href="#single-user">Single-user mode</a></li>
+          </ol>
+        </details>
+<h2 id="install">Install</h2>
+<p>Each <a href="https://github.com/ThirtyFile/ThirtyFile/releases/latest">release</a> has one program for each system. Download the one for yours:</p><div class="table-wrap"><table>
+            <thead><tr><th>System</th><th>File</th></tr></thead>
+            <tbody>
+              <tr><td>Linux (x86-64)</td><td><code>tfile-&lt;version&gt;-linux-amd64</code></td></tr>
+              <tr><td>Linux (ARM64)</td><td><code>tfile-&lt;version&gt;-linux-arm64</code></td></tr>
+              <tr><td>macOS (Apple silicon)</td><td><code>tfile-&lt;version&gt;-macos-arm64</code></td></tr>
+              <tr><td>macOS (Intel)</td><td><code>tfile-&lt;version&gt;-macos-amd64</code></td></tr>
+              <tr><td>Windows (x86-64)</td><td><code>tfile-&lt;version&gt;-windows-amd64.exe</code></td></tr>
+            </tbody>
+          </table></div><p>On Linux, check the download, make it runnable and put it where your shell finds it. On macOS use <code>shasum -a 256 -c --ignore-missing SHA256SUMS</code> for the check.</p><pre><code>sha256sum -c --ignore-missing SHA256SUMS
+chmod +x tfile-1.5.0-linux-amd64
+sudo mv tfile-1.5.0-linux-amd64 /usr/local/bin/tfile
+tfile --version</code></pre><p>On Windows, rename the file to <code>tfile.exe</code> and put it in a folder listed in <code>PATH</code>.</p><p>Every program is built by GitHub Actions and its origin can be verified:</p><pre><code>gh attestation verify tfile-1.5.0-linux-amd64 -R ThirtyFile/ThirtyFile</code></pre><div class="note">The programs aren't signed for macOS or Windows. macOS blocks the first start: run <code>xattr -d com.apple.quarantine tfile</code> after checking the download. Windows SmartScreen may warn: choose <strong>More info › Run anyway</strong>.</div>
+<h2 id="sign-in">Sign in</h2>
+<p>Make an API token in the web interface under <strong>API tokens</strong> in the account menu, then paste it when asked. It isn't shown as you paste, and it is never given as an argument.</p><pre><code>tfile auth login --server https://drive.example.com
+tfile auth whoami</code></pre><p>For scripts and servers, give the address and the token in the environment instead; nothing is saved then:</p><pre><code>export THIRTYFILE_URL=https://drive.example.com
+export THIRTYFILE_TOKEN=tft_…</code></pre><ul>
+  <li>The address must be <code>https</code>. Only this computer (<code>localhost</code>) may use <code>http</code>.</li>
+  <li>A token is only sent to the address it was given with. Redirects aren't followed, and no <code>.env</code> file is read.</li>
+  <li>An <a href="account.html#app-passwords">app password</a> also works, with its own limits. An API token is the safer choice.</li>
+</ul>
+<h2 id="items">Naming files and folders</h2>
+<ul>
+  <li>A path from the top: <code>/My files/Reports/q3.pdf</code>. What others shared is under <code>Shared with me</code>.</li>
+  <li>A path relative to a space: <code>--space</code> or <code>THIRTYFILE_SPACE</code> chooses it, <strong>My files</strong> otherwise. <code>.</code> is the space itself.</li>
+  <li>An id: <code>id:…</code>. Results carry ids, which stay the same when something is renamed or moved. Items in the trash are named by id.</li>
+</ul><pre><code>tfile files list "/My files/Reports"
+tfile files list Reports
+tfile files list . --space "Team"
+tfile files get id:4f2c…</code></pre><div class="note">In Git Bash on Windows, an argument that starts with <code>/</code> is rewritten by the shell. Use relative paths or ids, or set <code>MSYS_NO_PATHCONV=1</code>.</div>
+<h2 id="commands">Commands</h2>
+<p>Commands read like <code>tfile files move</code>. Find one by what you want to do, and see what it takes:</p><pre><code>tfile cli search "move files into a folder"
+tfile schema files move
+tfile files move --help</code></pre><p>Common tasks:</p><pre><code>tfile files list Reports
+tfile files search invoice --ext pdf
+tfile files download Reports/q3.pdf --output q3.pdf
+tfile files upload q3.pdf summary.md Reports
+tfile files folders create "Reports/2026"
+tfile files move Reports/q3.pdf Archive
+tfile files rename id:4f2c… "q3 final.pdf"
+tfile files archive create Reports Archive
+tfile files versions list Reports/q3.pdf
+tfile files trash Reports/old.txt --force
+tfile trash list
+tfile trash restore id:4f2c…</code></pre><ul>
+  <li><code>files download</code> saves a folder as a ZIP file.</li>
+  <li><code>files upload</code> takes files, not folders yet. A broken connection is resumed while the command runs.</li>
+  <li>The commands come from your server's description of its API, kept when you sign in. After the server is updated, run <code>tfile auth whoami</code> to get new ones.</li>
+</ul>
+<h2 id="safety">Changing things safely</h2>
+<ul>
+  <li><code>--dry-run</code> shows the request and sends nothing.</li>
+  <li>A change that takes something away asks first. In a script it stops unless you add <code>--force</code>.</li>
+  <li>A name that is already taken is refused. Choose with <code>--on-conflict keep</code> (both stay) or <code>replace</code>.</li>
+  <li><code>--if-version</code> saves new content only if the file is still the version you read (<code>updated_at</code>).</li>
+  <li>Long tasks are followed until they end. <code>--no-wait</code> returns at once, and <code>tfile jobs wait</code> follows one later.</li>
+</ul><pre><code>tfile files move Reports/q3.pdf Archive --dry-run
+tfile files upload q3.pdf Reports --on-conflict keep
+tfile files content update Reports/notes.txt notes.txt --if-version 1790000000</code></pre><p>API tokens can't delete anything for good, empty the trash, share, or use the Control panel.</p>
+<h2 id="output">Output and exit codes</h2>
+<p>Results are JSON on standard output; messages and errors go to standard error. A list is <code>{"items": […], "next": …}</code>, 50 items a page. A search returns at most 300 results and says <code>"truncated": true</code> when there are more.</p><pre><code>tfile files list Reports --limit 20
+tfile files list Reports --limit 20 --cursor "…"
+tfile files list Reports --all</code></pre><p>An error is <code>{"error": {"code": …, "message": …}}</code>, and the exit code says what kind it is:</p><div class="table-wrap"><table>
+            <thead><tr><th>Exit code</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>0</code></td><td>Success</td></tr>
+              <tr><td><code>1</code></td><td>Another failure, or you said no</td></tr>
+              <tr><td><code>2</code></td><td>Wrong command or argument</td></tr>
+              <tr><td><code>3</code></td><td>Not signed in, or the token no longer works</td></tr>
+              <tr><td><code>4</code></td><td>Not found, or not visible to your account</td></tr>
+              <tr><td><code>5</code></td><td>Not permitted</td></tr>
+              <tr><td><code>6</code></td><td>A name is taken, or something changed meanwhile</td></tr>
+              <tr><td><code>7</code></td><td>Try again later</td></tr>
+              <tr><td><code>9</code></td><td>Partly done</td></tr>
+              <tr><td><code>10</code></td><td>Needs <code>--force</code></td></tr>
+            </tbody>
+          </table></div>
+<h2 id="profiles">Profiles</h2>
+<p>A profile keeps a server and a token. Use several for several servers or tokens, and tie one to a folder:</p><pre><code>tfile auth create work --server https://drive.example.com
+tfile auth activate work ~/projects/reports
+tfile auth list
+tfile files list --profile work</code></pre><ul>
+  <li>A command uses, in this order: <code>THIRTYFILE_TOKEN</code> with <code>THIRTYFILE_URL</code>, <code>--profile</code>, <code>THIRTYFILE_PROFILE</code>, the profile of the current folder, the default one.</li>
+  <li>Profiles are kept in <code>~/.config/tfile</code> (Linux), <code>~/Library/Application Support/tfile</code> (macOS) or <code>%APPDATA%\tfile</code> (Windows); <code>THIRTYFILE_CONFIG_DIR</code> changes it. The token is in a file only your user can read, without encryption.</li>
+  <li><code>tfile auth logout</code> forgets a token on this computer. To stop it from working at all, remove it in the web interface.</li>
+</ul>
+<h2 id="single-user">Single-user mode</h2>
+<p>In <a href="single-user.html">single-user mode</a> there are no tokens:</p><pre><code>tfile auth login --server http://localhost:8080 --no-token</code></pre><div class="note">Without a token nothing is limited: every program on that computer can do what the page itself can, deleting for good included. With <a href="single-user.html#no-history"><code>THIRTYFILE_KEEP_HISTORY=false</code></a> there is no trash: <code>tfile files trash</code> deletes for good.</div>
+      </main>
+    </div>
+    <footer class="site-footer">
+      <div class="wrap">
+        <span>ThirtyFile</span>
+        <a href="index.html">Guides</a>
+        <a href="https://github.com/ThirtyFile/ThirtyFile">Source code</a>
+        <a href="https://github.com/ThirtyFile/ThirtyFile/issues">Report a problem</a>
+        <a class="push" href="https://github.com/ThirtyFile/ThirtyFile/pkgs/container/thirtyfile">Docker image</a>
+        <a href="https://hub.docker.com/r/thirtyfile/thirtyfile">Docker Hub</a>
+      </div>
+    </footer>
+    <script src="../assets/site.js"></script>
+  </body>
+</html>

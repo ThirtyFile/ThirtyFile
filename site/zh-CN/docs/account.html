@@ -58,6 +58,8 @@
           <a href="account.html" aria-current="page">你的账号</a>
           <a href="webdav.html">映射为网络驱动器</a>
           <a href="protocols.html">SFTP、S3 和 FTP</a>
+          <a href="cli.html">命令行工具</a>
+          <a href="agents.html">AI Agent</a>
           <p>管理</p>
           <a href="users.html">用户与空间</a>
           <a href="sign-in.html">单点登录</a>
@@ -154,7 +156,7 @@ curl -u "amy:tfa_…" -o report.pdf "https://drive.example.com/api/files/&lt;fil
         <div class="note">修改密码、管理员重置密码或重置两步验证，都会移除所有应用密码和 API 令牌；之后需重新创建。让设备退出登录不会影响应用密码，请主动移除不再信任的密码。账号被禁用或删除后，应用密码随即失效。错误的应用密码与错误的登录密码共用同一限制：同一地址失败 30 次后，必须等待 15 分钟。</div>
 
         <h2 id="api-tokens">API 令牌</h2>
-        <p>调用 API 的程序和 AI Agent 可以改用 <strong>API 令牌</strong>，而不是应用密码。它能做的事更少，并且一定会到期。在账号菜单的 <strong>API 令牌</strong>中创建。</p>
+        <p>调用 API 的程序和 AI Agent 可以改用 <strong>API 令牌</strong>，而不是应用密码。它能做的事更少，并且一定会到期。在账号菜单的 <strong>API 令牌</strong>中创建。<a href="cli.html">命令行工具</a>就是用它登录。</p>
         <ul>
           <li>填写<strong>名称</strong>，选择<strong>访问权限</strong>和<strong>到期时间</strong>：7、30、90 或 365 天后。和应用密码一样，创建时要再输入一次密码，并会收到通知。</li>
           <li><strong>只能读取文件</strong>：浏览、搜索和下载。</li>
