@@ -58,6 +58,8 @@
           <a href="account.html">Your account</a>
           <a href="webdav.html">Mapping it as a drive</a>
           <a href="protocols.html">SFTP, S3 and FTP</a>
+          <a href="cli.html">Command line</a>
+          <a href="agents.html">AI agents</a>
           <p>Administration</p>
           <a href="users.html">Users and spaces</a>
           <a href="sign-in.html">Single sign-on</a>
@@ -117,6 +119,7 @@
               <tr><td><code>THIRTYFILE_DATA</code></td><td><code>/data</code></td><td>Folder for the database, thumbnails and uploads in progress. Set by the image; mount a folder there rather than changing it. The server program on its own uses <code>./data</code></td></tr>
               <tr><td><code>THIRTYFILE_STORAGE</code></td><td><code>/storage</code></td><td>Folder of the built-in storage location. Set by the image, like <code>THIRTYFILE_DATA</code>. The server program on its own uses <code>blobs</code> in the data folder</td></tr>
               <tr><td><code>THIRTYFILE_FOLDER_STATE</code></td><td></td><td>Keeps the trash, versions, journal and marker of the folder spaces that show a chosen folder in this folder instead of inside theirs. It must be on the same disk and mount as those folders, see <a href="storage.html#folder-state">Storage locations</a></td></tr>
+              <tr><td><code>THIRTYFILE_KEEP_HISTORY</code></td><td><code>true</code></td><td>Single-user mode only: <code>false</code> keeps no trash and no earlier versions, so deleting is permanent and a folder whose <code>THIRTYFILE_FOLDER_STATE</code> is on another mount stays writable, see <a href="single-user.html#no-history">Single-user mode</a></td></tr>
             </tbody>
           </table>
         </div>

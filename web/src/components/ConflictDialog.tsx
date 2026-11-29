@@ -31,7 +31,10 @@ function Details({ label, size, modified, folder }: { label: string; size?: numb
 
 function ConflictDialog({ req, onDone }: { req: ConflictRequest; onDone(answer: Answer | null): void }) {
   const [forAll, setForAll] = useState(false);
-  const versionKeep = useMe().version_keep;
+  const me = useMe();
+  const versionKeep = me.version_keep;
+  /** Without a trash (single-user mode keeping no history), what is replaced is deleted for good */
+  const noTrash = me.keeps_history === false;
   const { clash, op, remaining } = req;
   const folder = clash.existing.kind === "folder";
   const incomingFolder = clash.kind === "folder";
@@ -45,10 +48,14 @@ function ConflictDialog({ req, onDone }: { req: ConflictRequest; onDone(answer: 
       title: merge ? t("Merge the folders, replacing files with the same names") : folder ? t("Replace the folder in the destination") : t("Replace the file in the destination"),
       hint: merge
         ? op === "restore"
-          ? t("Files there with the same names move to the trash.")
+          ? noTrash
+            ? t("Files there with the same names are deleted permanently.")
+            : t("Files there with the same names move to the trash.")
           : undefined
         : op !== "upload"
-          ? t("The item there moves to the trash.")
+          ? noTrash
+            ? t("The item there is deleted permanently.")
+            : t("The item there moves to the trash.")
           : versionKeep <= 0
             ? undefined
             : t("Its current content is kept as an earlier version."),

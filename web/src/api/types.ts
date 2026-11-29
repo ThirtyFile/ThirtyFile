@@ -244,6 +244,22 @@ export interface MountedIn {
   path: Crumb[];
 }
 
+/** A folder's shortcuts, and what it holds that isn't shown at all (single-user mode) */
+export interface FolderShortcuts {
+  shortcuts: Shortcut[];
+  /** What the folder holds that is neither an item nor a shortcut, by name (at most 50) */
+  left_out: LeftOut[];
+  /** How many such things it holds */
+  left_out_total: number;
+}
+
+/** Something in a folder that isn't shown: a link to a place outside the folders shown (or to nothing), a disk mounted
+ * there that isn't shown, a name that can't be shown, or something that is neither a file nor a folder */
+export interface LeftOut {
+  name: string;
+  reason: "link" | "mount" | "name" | "other";
+}
+
 /** Something in a folder that opens elsewhere (single-user mode): a file system mounted there, or a link */
 export interface Shortcut {
   name: string;
@@ -1627,6 +1643,11 @@ export interface Me {
   share_policy: SharePolicy;
   /** Earlier versions kept per file; 0 = replacing a file's content keeps no version */
   version_keep: number;
+  /**
+   * Deleted items go to a trash and earlier versions are kept; false in single-user mode set not to
+   * (`THIRTYFILE_KEEP_HISTORY`), where deleting is permanent. Missing (older servers, fixtures): true
+   */
+  keeps_history?: boolean;
   /** Largest file that can be edited and saved online (bytes) */
   max_edit_bytes: number;
   /** The release the server runs ("dev" for a local build); only people who are signed in are told */

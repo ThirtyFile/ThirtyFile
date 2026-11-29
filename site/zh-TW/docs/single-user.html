@@ -58,6 +58,8 @@
           <a href="account.html">你的帳號</a>
           <a href="webdav.html">連線為網路磁碟機</a>
           <a href="protocols.html">SFTP、S3 與 FTP</a>
+          <a href="cli.html">命令列工具</a>
+          <a href="agents.html">AI Agent</a>
           <p>管理</p>
           <a href="users.html">使用者與空間</a>
           <a href="sign-in.html">單一登入</a>
@@ -128,13 +130,19 @@
         <p>每個資料夾都要像上面的 <code>/files</code> 一樣掛載進容器。項目之間用逗號分隔，每個資料夾都要有名稱。資料夾不能位在另一個資料夾裡面，資料資料夾也必須在所有資料夾之外。之後從清單拿掉的資料夾，在磁碟上維持原樣，再次取名後會重新顯示。只寫一個沒有名稱的路徑，行為和以前相同，顯示為「My files」。</p>
 
         <h3 id="read-only">唯讀資料夾</h3>
-        <p>ThirtyFile 無法在其中建立新檔案的資料夾（例如用 <code>:ro</code> 掛載的）會顯示為唯讀空間：可以開啟和下載其中的檔案，內容不會有任何變動，因此沒有資源回收筒，也沒有舊版本。因為位在另一顆磁碟或另一個掛載而無法使用 <code>THIRTYFILE_FOLDER_STATE</code> 的資料夾（見<a href="storage.html#folder-state">儲存位置</a>），也以同樣方式顯示。ThirtyFile 啟動時檢查每個資料夾，並在記錄中寫明某個資料夾為什麼是唯讀。變更權限或掛載後請重新啟動。</p>
+        <p>ThirtyFile 無法在其中建立新檔案的資料夾（例如用 <code>:ro</code> 掛載的）會顯示為唯讀空間：可以開啟和下載其中的檔案，內容不會有任何變動，因此沒有資源回收筒，也沒有舊版本。因為位在另一顆磁碟或另一個掛載而無法使用 <code>THIRTYFILE_FOLDER_STATE</code> 的資料夾（見<a href="storage.html#folder-state">儲存位置</a>），也以同樣方式顯示；不保留資源回收筒和舊版本時（見<a href="#no-history">下文</a>）除外。ThirtyFile 啟動時檢查每個資料夾，並在記錄中寫明某個資料夾為什麼是唯讀。變更權限或掛載後請重新啟動。</p>
         <pre><code>-v /mnt/assets:/assets:ro \
   -e THIRTYFILE_FILES=Workspace=/workspace,Assets=/assets</code></pre>
 
+        <h3 id="no-history">不保留資源回收筒和舊版本</h3>
+        <p>設定 <code>THIRTYFILE_KEEP_HISTORY=false</code> 後，既不保留資源回收筒，也不保留舊版本。刪除就是永久刪除（ThirtyFile 會先詢問），儲存時直接取代檔案、不保留原本的內容，資源回收筒也不再顯示。<code>THIRTYFILE_FOLDER_STATE</code> 之所以要和資料夾在同一個掛載上，是為了資源回收筒和舊版本，所以位在另一個掛載上的資料夾仍然可以寫入。</p>
+        <p>這適合多個沙盒共用同一個資料夾、各自用自己的資料資料夾和 <code>THIRTYFILE_FOLDER_STATE</code> 執行 ThirtyFile 的情況：共用的資料夾裡不會留下 ThirtyFile 的任何東西，一邊做的變更另一邊也看得到。兩邊同時變更同一個檔案時，以最後儲存的為準。</p>
+        <pre><code>-e THIRTYFILE_FOLDER_STATE=/state \
+  -e THIRTYFILE_KEEP_HISTORY=false</code></pre>
+
         <h3 id="mounts">資料夾裡的掛載與連結</h3>
         <p>掛載在某個資料夾裡的磁碟或資料夾（例如掛載到 Home 裡的 <code>~/.agents/skills</code>）可以在原位置開啟：不必在 <code>THIRTYFILE_FILES</code> 裡列出，Home › .agents › skills 就會顯示和命令列相同的檔案。它作為一個獨立的資料夾使用，ThirtyFile 無法寫入時為唯讀，也不會另外列在「所有空間」裡。ThirtyFile 啟動時以及之後每分鐘都會尋找這類掛載，所以之後才掛載的會在一分鐘內出現；不見了的不再顯示，再次掛載後會回來。同一顆磁碟的資料夾掛載在裡面（bind mount）的，就直接是資料夾的一部分。</p>
-        <p>指向所顯示的資料夾（或這類掛載）裡的資料夾或檔案的符號連結是捷徑：開啟它就會開啟它指向的內容。捷徑只能開啟，不能在 ThirtyFile 裡重新命名、移動或刪除。指向其他地方的連結不會被跟隨。要開啟連結指向的內容，請把那個資料夾另外列為一個資料夾，如上面的 <code>Assets</code>。</p>
+        <p>指向所顯示的資料夾（或這類掛載）裡的資料夾或檔案的符號連結是捷徑：開啟它就會開啟它指向的內容。捷徑只能開啟，不能在 ThirtyFile 裡重新命名、移動或刪除。指向其他地方的連結不會被跟隨。資料夾裡有沒顯示的項目時，清單上方會註明有幾個、原因是什麼（這類連結、無法顯示的名稱、不是檔案也不是資料夾的東西），把指標移到上面會列出它們的名稱。要開啟連結指向的內容，請把那個資料夾另外列為一個資料夾，如上面的 <code>Assets</code>。</p>
 
         <h2 id="reach">從你的電腦連線</h2>
         <p>在容器內，伺服器監聽所有位址，而 Docker 只會轉送你發布的連接埠。使用 <code>-p 127.0.0.1:8080:8080</code> 時，在執行 Docker 的電腦上開啟 <code>http://localhost:8080</code>。不用 Docker 時，伺服器預設只監聽 <code>127.0.0.1:8080</code>（可用 <code>THIRTYFILE_ADDR</code> 更改）。</p>
@@ -163,6 +171,7 @@
               <tr><td><code>THIRTYFILE_FILES</code></td><td></td><td>要管理的資料夾的完整路徑，或用 <code>名稱=/路徑,名稱=/路徑</code> 指定多個（見下方）。此模式必填，且都不能包含資料資料夾、位在其中，或互相包含</td></tr>
               <tr><td><code>THIRTYFILE_ADDR</code></td><td><code>127.0.0.1:8080</code></td><td>伺服器監聽的位址（一般伺服器是 <code>0.0.0.0:8080</code>；Docker 映像檔自己會設定）</td></tr>
               <tr><td><code>THIRTYFILE_ALLOWED_HOSTS</code></td><td></td><td>除了 <code>localhost</code> 之外，網頁可以使用的名稱，以逗號分隔</td></tr>
+              <tr><td><code>THIRTYFILE_KEEP_HISTORY</code></td><td><code>true</code></td><td>設為 <code>false</code> 時不保留資源回收筒和舊版本，刪除就是永久刪除（見<a href="#no-history">上文</a>）</td></tr>
             </tbody>
           </table>
         </div>

@@ -49,13 +49,21 @@ pub struct Memory {
     pub roots: Vec<std::path::PathBuf>,
     /// Names the server answers to besides this computer's own, lower case, without port
     allowed_hosts: Vec<String>,
+    /// Trash and earlier versions are kept (`THIRTYFILE_KEEP_HISTORY`): when not, deleting is permanent
+    pub keep_history: bool,
 }
 
 impl Memory {
-    pub fn new(local: Local, allowed_hosts: &str) -> Memory {
+    pub fn new(local: Local, allowed_hosts: &str, keep_history: bool) -> Memory {
         let allowed_hosts = allowed_hosts.split(',').map(|h| h.trim().trim_matches(['[', ']']).to_ascii_lowercase()).filter(|h| !h.is_empty()).collect();
-        Memory { user_id: local.user_id, roots: local.roots, allowed_hosts }
+        Memory { user_id: local.user_id, roots: local.roots, allowed_hosts, keep_history }
     }
+}
+
+/// Whether this server keeps a trash and earlier versions: always, but in single-user mode set not to
+/// (`THIRTYFILE_KEEP_HISTORY`), where deleting is permanent and a save keeps nothing
+pub fn keeps_history(st: &AppState) -> bool {
+    st.try_part::<Memory>().is_none_or(|m| m.keep_history)
 }
 
 /// The local user and the folders shown (`prepare`)
@@ -389,7 +397,7 @@ mod tests {
 
     #[test]
     fn only_this_computers_names_are_answered() {
-        let m = Memory::new(Local { user_id: 1, roots: vec![] }, "files.example.com, [::2]");
+        let m = Memory::new(Local { user_id: 1, roots: vec![] }, "files.example.com, [::2]", true);
         for host in [
             "localhost",
             "localhost:8080",
@@ -584,14 +592,33 @@ mod tests {
         link(home.clone(), "home");
         link(base.join("outside"), "outside");
         link(base.join("missing"), "broken");
+        // Neither a file nor a folder, and a name that can't be shown
+        let fifo = std::ffi::CString::new(home.join("pipe").to_string_lossy().as_bytes()).unwrap();
+        // SAFETY: a NUL-terminated path
+        assert_eq!(unsafe { libc::mkfifo(fifo.as_ptr(), 0o600) }, 0);
+        crate::testutil::write_old(&home.join("two\nlines.txt"), b"x");
         let env = crate::testutil::single_user_env(&home).await;
         let app = crate::app::routes::router(env.st.clone());
         let (_, me) = call(&app, Method::GET, "/api/auth/me", &[], None).await;
         let root = me["root_id"].as_str().unwrap().to_string();
         let drive = env.drive_of(&root).await;
         crate::folders::scan(&env.st, &drive).await.unwrap();
-        let (status, found) = call(&app, Method::GET, &format!("/api/nodes/{root}/shortcuts"), &[], None).await;
-        assert_eq!(status, StatusCode::OK, "{found}");
+        let (status, body) = call(&app, Method::GET, &format!("/api/nodes/{root}/shortcuts"), &[], None).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        // What leads elsewhere, or nowhere, isn't a shortcut: it is named as left out, so the folder doesn't look emptier
+        // than it is
+        assert_eq!(
+            body["left_out"],
+            serde_json::json!([
+                { "name": "broken", "reason": "link" },
+                { "name": "outside", "reason": "link" },
+                { "name": "pipe", "reason": "other" },
+                { "name": "two\u{fffd}lines.txt", "reason": "name" },
+            ]),
+            "{body}"
+        );
+        assert_eq!(body["left_out_total"], 4);
+        let found = &body["shortcuts"];
         let names: Vec<&str> = found.as_array().unwrap().iter().filter_map(|s| s["name"].as_str()).collect();
         assert_eq!(names, ["app", "home", "notes.txt"], "{found}");
         let (app_id, _) = env.node_at(&drive, "projects/app").await.unwrap();
@@ -604,6 +631,71 @@ mod tests {
         let listed: Vec<&str> = listed.as_array().unwrap().iter().filter_map(|n| n["name"].as_str()).collect();
         assert_eq!(listed, ["projects"], "{listed:?}");
         let _ = std::fs::remove_dir_all(&base);
+    }
+
+    /// Set to keep no history (THIRTYFILE_KEEP_HISTORY=false): deleting is permanent, on the disk too, and leaves
+    /// nothing of ThirtyFile's in the folder; a Replace deletes what it replaces; saving keeps no earlier version
+    #[tokio::test]
+    async fn without_history_deleting_is_permanent_and_saving_keeps_nothing() {
+        let dir = std::env::temp_dir().join(format!("thirtyfile-nohistory-{}", crate::util::new_id()));
+        std::fs::create_dir_all(dir.join("Docs")).unwrap();
+        for (name, text) in [("gone.txt", "a"), ("Docs/inner.txt", "b"), ("kept.txt", "old"), ("over.txt", "new"), ("Docs/over.txt", "there")] {
+            crate::testutil::write_old(&dir.join(name), text.as_bytes());
+        }
+        let env = crate::testutil::single_user_env_without_history(&dir).await;
+        let app = crate::app::routes::router(env.st.clone());
+        let (_, me) = call(&app, Method::GET, "/api/auth/me", &[], None).await;
+        assert_eq!((me["keeps_history"].as_bool(), me["version_keep"].as_i64()), (Some(false), Some(0)), "{me}");
+        let root = me["root_id"].as_str().unwrap().to_string();
+        let drive = env.drive_of(&root).await;
+        crate::folders::scan(&env.st, &drive).await.unwrap();
+        let id = |rel: &'static str| {
+            let env = &env;
+            let drive = drive.clone();
+            async move { env.node_at(&drive, rel).await.map(|(id, _)| id) }
+        };
+        let settle = || async {
+            // What a change leaves to do after it is committed (the deletion for good) runs in the background
+            for _ in 0..100 {
+                if !dir.join(crate::fsops::DELETING_DIR).exists() {
+                    break;
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+            }
+        };
+
+        // Delete: a file, and a folder with a file in it
+        let (gone, docs) = (id("gone.txt").await.unwrap(), id("Docs").await.unwrap());
+        let (status, body) = call(&app, Method::POST, "/api/nodes/trash", &[], Some(serde_json::json!({ "ids": [gone, docs.clone()] }))).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        settle().await;
+        assert!(!dir.join("gone.txt").exists() && !dir.join("Docs").exists());
+        let (_, trash) = call(&app, Method::GET, "/api/trash", &[], None).await;
+        assert_eq!(trash.as_array().map(Vec::len).unwrap_or_else(|| trash["items"].as_array().unwrap().len()), 0, "{trash}");
+        assert!(id("Docs/inner.txt").await.is_none());
+
+        // Saving keeps no earlier version
+        let kept = id("kept.txt").await.unwrap();
+        let (status, body) = call(&app, Method::PUT, &format!("/api/files/{kept}/content"), &[], Some(serde_json::json!("new text"))).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let (_, versions) = call(&app, Method::GET, &format!("/api/files/{kept}/versions"), &[], None).await;
+        assert_eq!(versions.as_array().unwrap().len(), 0, "{versions}");
+
+        // A move that replaces: what it replaces is deleted for good
+        std::fs::create_dir_all(dir.join("Docs")).unwrap();
+        crate::testutil::write_old(&dir.join("Docs/over.txt"), b"there");
+        crate::folders::scan(&env.st, &drive).await.unwrap();
+        let (over, docs) = (id("over.txt").await.unwrap(), id("Docs").await.unwrap());
+        let replace = serde_json::json!({ "ids": [over.clone()], "dest_id": docs, "resolutions": { over: "replace" } });
+        let (status, body) = call(&app, Method::POST, "/api/nodes/move", &[], Some(replace)).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        settle().await;
+        assert_eq!(std::fs::read_to_string(dir.join("Docs/over.txt")).unwrap(), "new");
+        let names: Vec<String> = std::fs::read_dir(&dir).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+        assert!(!names.iter().any(|n| n.starts_with(".thirtyfile-deleting")), "{names:?}");
+        let (_, trash) = call(&app, Method::GET, "/api/trash", &[], None).await;
+        assert_eq!(trash.as_array().map(Vec::len).unwrap_or_else(|| trash["items"].as_array().unwrap().len()), 0, "{trash}");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     fn files_folder() -> std::path::PathBuf {

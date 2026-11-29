@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="zh-TW" data-root="../.." data-page="cli">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>命令列工具 · ThirtyFile</title>
+    <meta name="description" content="ThirtyFile 的命令列工具 tfile：安裝、用 API 權杖登入，並在終端機或指令碼中處理檔案。" />
+    <link rel="alternate" hreflang="en" href="https://thirtyfile.github.io/ThirtyFile/docs/cli.html" />
+    <link rel="alternate" hreflang="zh-TW" href="https://thirtyfile.github.io/ThirtyFile/zh-TW/docs/cli.html" />
+    <link rel="alternate" hreflang="zh-CN" href="https://thirtyfile.github.io/ThirtyFile/zh-CN/docs/cli.html" />
+    <link rel="alternate" hreflang="ja" href="https://thirtyfile.github.io/ThirtyFile/ja/docs/cli.html" />
+    <link rel="alternate" hreflang="x-default" href="https://thirtyfile.github.io/ThirtyFile/docs/cli.html" />
+    <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..600&display=swap" />
+    <script>
+      // The theme the visitor picked, before the page is drawn (assets/site.js has the switch)
+      try {
+        const theme = localStorage.getItem("tf-site-theme");
+        if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+      } catch {}
+    </script>
+    <link rel="stylesheet" href="../../assets/site.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#content">跳到主要內容</a>
+    <header class="site-header">
+      <div class="wrap">
+        <a class="brand" href="../index.html"><img src="../../assets/logo.svg" alt="" />ThirtyFile</a>
+        <nav class="site-nav" aria-label="網站">
+          <a href="../index.html#features" class="hide-small">功能</a>
+          <a href="index.html" aria-current="page">指南</a>
+          <a href="https://github.com/ThirtyFile/ThirtyFile">GitHub</a>
+          <details class="lang-menu">
+            <summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></svg><span class="visually-hidden">語言 </span><span class="lang-name">繁體中文</span></summary>
+            <ul>
+              <li><a href="../../docs/cli.html" hreflang="en" lang="en">English</a></li>
+              <li><a href="cli.html" hreflang="zh-TW" lang="zh-TW" aria-current="true">繁體中文</a></li>
+              <li><a href="../../zh-CN/docs/cli.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li>
+              <li><a href="../../ja/docs/cli.html" hreflang="ja" lang="ja">日本語</a></li>
+            </ul>
+          </details>
+        </nav>
+      </div>
+    </header>
+    <div class="wrap docs">
+      <nav class="docs-nav" aria-label="指南">
+        <details open>
+          <summary>所有指南</summary>
+          <p>開始使用</p>
+          <a href="index.html">安裝</a>
+          <a href="first-steps.html">初次設定</a>
+          <p>日常使用</p>
+          <a href="files.html">檔案操作</a>
+          <a href="preview.html">預覽與編輯</a>
+          <a href="sharing.html">分享</a>
+          <a href="account.html">你的帳號</a>
+          <a href="webdav.html">連線為網路磁碟機</a>
+          <a href="protocols.html">SFTP、S3 與 FTP</a>
+          <a href="cli.html" aria-current="page">命令列工具</a>
+          <a href="agents.html">AI Agent</a>
+          <p>管理</p>
+          <a href="users.html">使用者與空間</a>
+          <a href="sign-in.html">單一登入</a>
+          <a href="storage.html">儲存位置</a>
+          <a href="logs.html">紀錄與品牌</a>
+          <a href="monitoring.html">監控</a>
+          <p>架設與維運</p>
+          <a href="settings.html">設定</a>
+          <a href="internet.html">從網際網路存取</a>
+          <a href="single-user.html">單人模式</a>
+          <a href="backup.html">升級與備份</a>
+          <a href="help.html">疑難排解</a>
+          <p>專案</p>
+          <a href="contributing.html">參與貢獻</a>
+        </details>
+      </nav>
+      <main id="content" class="article">
+<h1>命令列工具</h1>
+<p class="lead"><code>tfile</code> 讓你在終端機處理檔案，適合指令碼、備份和 <a href="agents.html">AI Agent</a>。它用 <a href="account.html#api-tokens">API 權杖</a>登入，能做的事以權杖和你的帳號權限為限。</p>
+        <details class="guide-toc">
+          <summary>本頁內容</summary>
+          <ol>
+            <li><a href="#install">安裝</a></li>
+            <li><a href="#sign-in">登入</a></li>
+            <li><a href="#items">指定檔案和資料夾</a></li>
+            <li><a href="#commands">指令</a></li>
+            <li><a href="#safety">安全地變更</a></li>
+            <li><a href="#output">輸出和結束碼</a></li>
+            <li><a href="#profiles">設定檔</a></li>
+            <li><a href="#single-user">單一使用者模式</a></li>
+          </ol>
+        </details>
+<h2 id="install">安裝</h2>
+<p>每個<a href="https://github.com/ThirtyFile/ThirtyFile/releases/latest">版本</a>都附上各系統的程式。下載符合你系統的檔案：</p><div class="table-wrap"><table>
+            <thead><tr><th>系統</th><th>檔案</th></tr></thead>
+            <tbody>
+              <tr><td>Linux (x86-64)</td><td><code>tfile-&lt;version&gt;-linux-amd64</code></td></tr>
+              <tr><td>Linux (ARM64)</td><td><code>tfile-&lt;version&gt;-linux-arm64</code></td></tr>
+              <tr><td>macOS (Apple silicon)</td><td><code>tfile-&lt;version&gt;-macos-arm64</code></td></tr>
+              <tr><td>macOS (Intel)</td><td><code>tfile-&lt;version&gt;-macos-amd64</code></td></tr>
+              <tr><td>Windows (x86-64)</td><td><code>tfile-&lt;version&gt;-windows-amd64.exe</code></td></tr>
+            </tbody>
+          </table></div><p>在 Linux 上先核對下載的檔案，設為可執行，再放到終端機找得到的位置。macOS 請改用 <code>shasum -a 256 -c --ignore-missing SHA256SUMS</code> 核對。</p><pre><code>sha256sum -c --ignore-missing SHA256SUMS
+chmod +x tfile-1.5.0-linux-amd64
+sudo mv tfile-1.5.0-linux-amd64 /usr/local/bin/tfile
+tfile --version</code></pre><p>在 Windows 上，把檔案改名為 <code>tfile.exe</code>，放到 <code>PATH</code> 裡的資料夾。</p><p>所有程式都由 GitHub Actions 建置，可以驗證來源：</p><pre><code>gh attestation verify tfile-1.5.0-linux-amd64 -R ThirtyFile/ThirtyFile</code></pre><div class="note">這些程式沒有 macOS 或 Windows 的程式碼簽章。macOS 會阻擋第一次執行：核對下載檔案後執行 <code>xattr -d com.apple.quarantine tfile</code>。Windows SmartScreen 可能跳出警告：選擇<strong>其他資訊 › 仍要執行</strong>。</div>
+<h2 id="sign-in">登入</h2>
+<p>在網頁介面帳號選單的 <strong>API 權杖</strong>中建立權杖，指令要求時貼上。貼上時不會顯示，權杖也不會放在指令參數裡。</p><pre><code>tfile auth login --server https://drive.example.com
+tfile auth whoami</code></pre><p>指令碼和伺服器可以改用環境變數提供網址和權杖，這樣不會儲存任何資料：</p><pre><code>export THIRTYFILE_URL=https://drive.example.com
+export THIRTYFILE_TOKEN=tft_…</code></pre><ul>
+  <li>網址必須是 <code>https</code>，只有本機（<code>localhost</code>）可以用 <code>http</code>。</li>
+  <li>權杖只會送到一起提供的網址。不會跟隨重新導向，也不讀取任何 <code>.env</code> 檔案。</li>
+  <li>也可以使用<a href="account.html#app-passwords">應用程式密碼</a>（有自己的限制），但 API 權杖比較安全。</li>
+</ul>
+<h2 id="items">指定檔案和資料夾</h2>
+<ul>
+  <li>從頂層開始的路徑：<code>/My files/Reports/q3.pdf</code>。別人分享給你的在 <code>Shared with me</code> 之下。</li>
+  <li>相對於某個空間的路徑：用 <code>--space</code> 或 <code>THIRTYFILE_SPACE</code> 選擇，預設是<strong>我的檔案</strong>（路徑中寫 <code>My files</code>）。<code>.</code> 代表空間本身。</li>
+  <li>ID：<code>id:…</code>。結果都附有 ID，改名或搬移後 ID 不變。垃圾桶裡的項目用 ID 指定。</li>
+</ul><pre><code>tfile files list "/My files/Reports"
+tfile files list Reports
+tfile files list . --space "Team"
+tfile files get id:4f2c…</code></pre><div class="note">在 Windows 的 Git Bash 中，<code>/</code> 開頭的參數會被 shell 改寫。請使用相對路徑或 ID，或設定 <code>MSYS_NO_PATHCONV=1</code>。</div>
+<h2 id="commands">指令</h2>
+<p>指令的形式像 <code>tfile files move</code>。可以用想做的事找指令，再查看它需要什麼：</p><pre><code>tfile cli search "move files into a folder"
+tfile schema files move
+tfile files move --help</code></pre><p>常見工作：</p><pre><code>tfile files list Reports
+tfile files search invoice --ext pdf
+tfile files download Reports/q3.pdf --output q3.pdf
+tfile files upload q3.pdf summary.md Reports
+tfile files folders create "Reports/2026"
+tfile files move Reports/q3.pdf Archive
+tfile files rename id:4f2c… "q3 final.pdf"
+tfile files archive create Reports Archive
+tfile files versions list Reports/q3.pdf
+tfile files trash Reports/old.txt --force
+tfile trash list
+tfile trash restore id:4f2c…</code></pre><ul>
+  <li><code>files download</code> 下載資料夾時會存成 ZIP 檔。</li>
+  <li><code>files upload</code> 目前只能上傳檔案，還不能上傳資料夾。連線中斷時，會在同一次執行中續傳。</li>
+  <li>指令來自伺服器的 API 說明，登入時儲存。伺服器更新後，執行 <code>tfile auth whoami</code> 取得新指令。</li>
+</ul>
+<h2 id="safety">安全地變更</h2>
+<ul>
+  <li><code>--dry-run</code> 只顯示要求，不會送出。</li>
+  <li>會拿走東西的變更會先詢問；在指令碼中沒有加 <code>--force</code> 就不執行。</li>
+  <li>名稱已被使用時會拒絕。用 <code>--on-conflict keep</code>（兩個都保留）或 <code>replace</code>（取代）決定。</li>
+  <li><code>--if-version</code> 只在檔案仍是你讀到的版本（<code>updated_at</code>）時儲存新內容。</li>
+  <li>耗時的工作會追蹤到完成。<code>--no-wait</code> 立即返回，之後用 <code>tfile jobs wait</code> 追蹤。</li>
+</ul><pre><code>tfile files move Reports/q3.pdf Archive --dry-run
+tfile files upload q3.pdf Reports --on-conflict keep
+tfile files content update Reports/notes.txt notes.txt --if-version 1790000000</code></pre><p>API 權杖不能永久刪除、清空垃圾桶、分享或使用控制台。</p>
+<h2 id="output">輸出和結束碼</h2>
+<p>結果以 JSON 寫到標準輸出，訊息和錯誤寫到標準錯誤。清單的格式是 <code>{"items": […], "next": …}</code>，每頁 50 筆。搜尋最多回傳 300 筆，超過時標示 <code>"truncated": true</code>。</p><pre><code>tfile files list Reports --limit 20
+tfile files list Reports --limit 20 --cursor "…"
+tfile files list Reports --all</code></pre><p>錯誤的格式是 <code>{"error": {"code": …, "message": …}}</code>，結束碼表示錯誤的類型：</p><div class="table-wrap"><table>
+            <thead><tr><th>結束碼</th><th>意義</th></tr></thead>
+            <tbody>
+              <tr><td><code>0</code></td><td>成功</td></tr>
+              <tr><td><code>1</code></td><td>其他失敗，或你選擇不執行</td></tr>
+              <tr><td><code>2</code></td><td>指令或參數錯誤</td></tr>
+              <tr><td><code>3</code></td><td>未登入，或權杖已失效</td></tr>
+              <tr><td><code>4</code></td><td>找不到，或你的帳號看不到</td></tr>
+              <tr><td><code>5</code></td><td>權限不足</td></tr>
+              <tr><td><code>6</code></td><td>名稱已被使用，或期間有變動</td></tr>
+              <tr><td><code>7</code></td><td>稍後再試</td></tr>
+              <tr><td><code>9</code></td><td>只完成一部分</td></tr>
+              <tr><td><code>10</code></td><td>需要 <code>--force</code></td></tr>
+            </tbody>
+          </table></div>
+<h2 id="profiles">設定檔</h2>
+<p>設定檔儲存一組伺服器和權杖。可以為不同伺服器或權杖建立多個，並綁定到資料夾：</p><pre><code>tfile auth create work --server https://drive.example.com
+tfile auth activate work ~/projects/reports
+tfile auth list
+tfile files list --profile work</code></pre><ul>
+  <li>指令依序使用：<code>THIRTYFILE_TOKEN</code>（搭配 <code>THIRTYFILE_URL</code>）、<code>--profile</code>、<code>THIRTYFILE_PROFILE</code>、目前資料夾綁定的設定檔、預設設定檔。</li>
+  <li>設定檔放在 <code>~/.config/tfile</code>（Linux）、<code>~/Library/Application Support/tfile</code>（macOS）或 <code>%APPDATA%\tfile</code>（Windows），可用 <code>THIRTYFILE_CONFIG_DIR</code> 更改。權杖存在只有你能讀取的檔案中，沒有加密。</li>
+  <li><code>tfile auth logout</code> 只清除這台電腦上的權杖。要讓權杖完全失效，請到網頁介面移除。</li>
+</ul>
+<h2 id="single-user">單一使用者模式</h2>
+<p><a href="single-user.html">單一使用者模式</a>沒有權杖：</p><pre><code>tfile auth login --server http://localhost:8080 --no-token</code></pre><div class="note">沒有權杖就沒有任何限制：這台電腦上的任何程式都能做網頁能做的事，包括永久刪除。設定 <a href="single-user.html#no-history"><code>THIRTYFILE_KEEP_HISTORY=false</code></a> 時沒有垃圾桶：<code>tfile files trash</code> 會永久刪除。</div>
+      </main>
+    </div>
+    <footer class="site-footer">
+      <div class="wrap">
+        <span>ThirtyFile</span>
+        <a href="index.html">指南</a>
+        <a href="https://github.com/ThirtyFile/ThirtyFile">原始碼</a>
+        <a href="https://github.com/ThirtyFile/ThirtyFile/issues">回報問題</a>
+        <a class="push" href="https://github.com/ThirtyFile/ThirtyFile/pkgs/container/thirtyfile">Docker 映像檔</a>
+        <a href="https://hub.docker.com/r/thirtyfile/thirtyfile">Docker Hub</a>
+      </div>
+    </footer>
+    <script src="../../assets/site.js"></script>
+  </body>
+</html>

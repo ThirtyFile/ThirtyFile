@@ -146,7 +146,8 @@ function FolderPage({ id }: { id: string }) {
       folderId={folderId}
       hideHidden={!showHidden}
       onShowHiddenChange={setShowHidden}
-      shortcuts={shortcuts}
+      shortcuts={shortcuts?.shortcuts}
+      leftOut={shortcuts}
       spaceId={info.data && !info.data.via_share ? info.data.drive.id : undefined}
       role={info.data?.role}
       sort={sort}

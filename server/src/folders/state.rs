@@ -57,6 +57,20 @@ pub fn enabled() -> bool {
     BASE.lock().is_some()
 }
 
+/// Whether trash and earlier versions are kept (`THIRTYFILE_KEEP_HISTORY`, single-user mode). Without them nothing is
+/// renamed between a space's folder and the place of its own files, so that place may be on another mount
+static KEEP_HISTORY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+
+/// Sets whether trash and versions are kept. For the server's start
+pub fn configure_history(keep: bool) {
+    KEEP_HISTORY.store(keep, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Whether trash and earlier versions are kept: when not, deleting is permanent and nothing is kept on a save
+pub fn keeps_history() -> bool {
+    KEEP_HISTORY.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 fn real(p: &Path) -> PathBuf {
     std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf())
 }
@@ -103,8 +117,9 @@ pub(crate) fn why_read_only_in(base: Option<&Path>, source: &Path) -> Option<Str
     }
     let _ = std::fs::remove_file(&test);
     let base = base?;
-    // One inside the other is a mistake in the settings, which `attach` reports
-    if overlap(base, source) {
+    // One inside the other is a mistake in the settings, which `attach` reports; without trash and versions nothing
+    // needs the rename
+    if overlap(base, source) || !keeps_history() {
         return None;
     }
     probe(source, base).err().map(|e| {
@@ -160,7 +175,17 @@ fn migrate(drive: &str, source: &Path, state: &Path) -> Result<(), String> {
                 return Err(format!("Both {} and {} hold the space's {name}: keep one of them and remove the other.", here.display(), there.display()));
             }
         }
-        std::fs::rename(&here, &there).map_err(|e| format!("Couldn't move {} to {}: {e}", here.display(), there.display()))?;
+        match std::fs::rename(&here, &there) {
+            Ok(()) => {}
+            // Without trash and versions the two may be on different mounts: an empty folder of its own goes, and one
+            // with something in it (trash or versions kept before) is left where it is
+            Err(_) if !keeps_history() => {
+                if std::fs::remove_dir(&here).is_err() {
+                    tracing::warn!("{} is left in place: it can't be moved to {} (another mount), and nothing in it is used now", here.display(), there.display());
+                }
+            }
+            Err(e) => return Err(format!("Couldn't move {} to {}: {e}", here.display(), there.display())),
+        }
     }
     Ok(())
 }
@@ -193,7 +218,8 @@ pub(crate) fn attach_in(base: &Path, drive: &str, source: &Path, read_only: bool
     if overlap(source, &state) {
         return fail(format!("THIRTYFILE_FOLDER_STATE ({}) must be outside the folder of the space {} and not hold it", base.display(), source.display()));
     }
-    if let Err(e) = probe(source, &state) {
+    // Without trash and versions nothing is renamed between the two: they may be on different mounts
+    if let Err(e) = probe(source, &state).or_else(|e| if keeps_history() { Err(e) } else { Ok(()) }) {
         if read_only {
             // Nothing is changed in such a space, so nothing needs to move: what the folder already holds stays there
             if holds_own(drive, source) {

@@ -1,16 +1,18 @@
 # Makes a release, started by hand: Actions › Release › Run workflow, with the new version number.
 # Scans main with CodeQL (codeql.yml; it stops on open alerts of high or critical severity), then tests it and builds
 # the Docker image for both platforms (build.yml): the image is started, and pushed by its digest, without a tag, only
-# once everything has passed. Then, in this order (a failed publication can be retried with the same version):
-#   1. the files of the release: the server programs for amd64 and arm64 taken from the image, their SHA-256
-#      checksums, LICENSE, THIRD-PARTY-NOTICES, and compose.yaml following the release line (such as :0.4); the
-#      provenance of the image and of the programs is signed (GitHub attestations);
+# once everything has passed. Beside it, the command line is tested and built from the same commit (cli.yml). Then, in
+# this order (a failed publication can be retried with the same version):
+#   1. the files of the release: the server programs for amd64 and arm64 taken from the image, the command line's
+#      programs for Linux, macOS and Windows with their licence notices, SHA-256 checksums, LICENSE,
+#      THIRD-PARTY-NOTICES, and compose.yaml following the release line (such as :0.4); the provenance of the image and
+#      of the programs is signed (GitHub attestations);
 #   2. a draft GitHub release with those files, and notes put together from the merged pull requests (.github/release.yml);
 #   3. the image tags, the version first: ghcr.io/thirtyfile/thirtyfile:1.2.3, then :1.2, :1 (from 1.0.0 on; none for
 #      0.x) and :latest; the same index and tags are copied to docker.io/thirtyfile/thirtyfile;
 #   4. the release is published, which creates the tag v1.2.3 on the commit the image was built from;
 #   5. the website is published from that tag (pages.yml).
-# Nothing is tagged or released if the scan, the tests or the image fail. When a later step fails, run the workflow
+# Nothing is tagged or released if the scan, the tests, the image or the command line fail. When a later step fails, run the workflow
 # again with the same version: it finds the image already tagged 1.2.3 and publishes that one instead of building
 # another, so the tags never point at a different image.
 #
@@ -52,6 +54,7 @@ jobs:
       tags: ${{ steps.check.outputs.tags }}
       line: ${{ steps.check.outputs.line }}
       reuse: ${{ steps.check.outputs.reuse }}
+      commit: ${{ steps.check.outputs.commit }}
       notes_start: ${{ steps.check.outputs.notes_start }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -135,6 +138,14 @@ jobs:
             if [ -n "$last" ]; then notes_start="v$last"; fi
           fi
 
+          # The commit the release is made of: main now, or the one an image published again was built from
+          commit="$GITHUB_SHA"
+          if [ -n "$reuse" ]; then
+            docker pull -q --platform linux/amd64 "$IMAGE:$reuse" >/dev/null
+            commit=$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$IMAGE:$reuse")
+            echo "$commit" | grep -qE '^[0-9a-f]{40}$' || fail "The image $reuse names no commit (got \"$commit\")."
+          fi
+
           echo "Image tags: $tags; compose.yaml follows :$line"
           {
             echo "version=$VERSION"
@@ -142,6 +153,7 @@ jobs:
             echo "tags=$tags"
             echo "line=$line"
             echo "reuse=$reuse"
+            echo "commit=$commit"
             echo "notes_start=$notes_start"
           } >> "$GITHUB_OUTPUT"
 
@@ -165,13 +177,24 @@ jobs:
     with:
       release_version: ${{ needs.prepare.outputs.version }}
 
+  # The command line's programs, from the commit the image is of
+  cli:
+    name: Command line
+    needs: [prepare, codeql]
+    uses: ./.github/workflows/cli.yml
+    permissions:
+      contents: read
+    with:
+      version: ${{ needs.prepare.outputs.version }}
+      ref: ${{ needs.prepare.outputs.commit }}
+
   # Publishes the image build.yml pushed, or the one tagged earlier, by its digest: nothing is rebuilt, so the published
   # image is the one that was tested
   publish:
     name: Publish
-    needs: [prepare, codeql, build]
+    needs: [prepare, codeql, build, cli]
     if: >-
-      !cancelled() && needs.prepare.result == 'success' && needs.codeql.result == 'success' &&
+      !cancelled() && needs.prepare.result == 'success' && needs.codeql.result == 'success' && needs.cli.result == 'success' &&
       (needs.build.result == 'success' || (needs.build.result == 'skipped' && needs.prepare.outputs.reuse != ''))
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -237,7 +260,7 @@ jobs:
       # source before creating any version tag or release, using the same input-logging gate as the weekly scan.
       - run: rustup toolchain install
         working-directory: server
-      - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
           tool: cargo-deny
       - name: Refresh Rust advisories before publication
@@ -253,6 +276,13 @@ jobs:
       - name: Refresh frontend advisories before publication
         working-directory: web
         run: pnpm audit --prod --audit-level=high
+
+      # The command line's programs and their notices (cli.yml)
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: tfile-*
+          merge-multiple: true
+          path: tfile
 
       # 1. The server is one static program: the same file as in the image, for running without Docker, with the
       # licence notices of what it contains. compose.yaml follows the release line instead of latest, so that
@@ -277,6 +307,9 @@ jobs:
           sed "s|^\(    image: $IMAGE\):latest\$|\1:$LINE|" compose.yaml > dist/compose.yaml
           grep -qx "    image: $IMAGE:$LINE" dist/compose.yaml || { echo "::error::compose.yaml has no image line to set to :$LINE"; exit 1; }
           cp LICENSE dist/
+          # The command line: five programs and their notices, all of this version
+          cp tfile/tfile-"$VERSION"-* dist/
+          [ "$(ls dist/tfile-"$VERSION"-* | wc -l)" -eq 6 ] || { echo "::error::Not all of the command line's files are here"; ls dist; exit 1; }
           cd dist
           sha256sum -- * > SHA256SUMS
           cat SHA256SUMS
@@ -293,7 +326,9 @@ jobs:
       # And for the programs: gh attestation verify thirtyfile-1.2.3-linux-amd64 -R ThirtyFile/ThirtyFile
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: dist/thirtyfile-*
+          subject-path: |
+            dist/thirtyfile-*
+            dist/tfile-*
 
       # 2. A draft: nobody sees it yet, and it creates no tag. One left by an earlier run is replaced
       - name: Draft release

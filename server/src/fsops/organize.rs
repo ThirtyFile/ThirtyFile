@@ -203,18 +203,19 @@ async fn step(locks: &SpaceLocks, node: &Node, batch: &str, seq: u32, from: &str
     Ok(())
 }
 
-/// Moves an item to the space's trash folder, where it can be restored from. The move is written into the space's
-/// journal first (journal.rs), so should the change not be committed, the item is put back.
+/// Moves an item to the space's trash folder, where it can be restored from (or, when no trash is kept, to
+/// `DELETING_DIR`, from which it is deleted for good next). The move is written into the space's journal first
+/// (journal.rs), so should the change not be committed, the item is put back.
 pub async fn trash(conn: &mut SqliteConnection, locks: &SpaceLocks, node: &Node, trash_id: &str) -> AppResult<()> {
-    let (n, id) = (node.clone(), trash_id.to_string());
+    let (n, id, out) = (node.clone(), trash_id.to_string(), out_dir(&locks.st));
     let moved = on_disk(node.drive(), disk_wait(), move || {
         let root = space_root(&n)?;
         let from = abs(&n)?;
-        ensure_dir(&root.join(TRASH_DIR).map_err(disk_error)?).map_err(disk_error)?;
-        let dir = root.join(&format!("{TRASH_DIR}/{id}")).map_err(disk_error)?;
+        ensure_dir(&root.join(out).map_err(disk_error)?).map_err(disk_error)?;
+        let dir = root.join(&format!("{out}/{id}")).map_err(disk_error)?;
         std::fs::create_dir(dir.as_path()).map_err(disk_error)?;
         let to = dir.join(&n.name).map_err(disk_error)?;
-        let intent = Intent::Trash { node: n.id.clone(), from: rel_of(&n).to_string(), to: format!("{TRASH_DIR}/{id}/{}", n.name) };
+        let intent = Intent::Trash { node: n.id.clone(), from: rel_of(&n).to_string(), to: format!("{out}/{id}/{}", n.name) };
         let entry = match write(&root, &intent) {
             Ok(entry) => entry,
             Err(e) => {
@@ -239,10 +240,11 @@ pub async fn trash(conn: &mut SqliteConnection, locks: &SpaceLocks, node: &Node,
         }
     })
     .await?;
+    let out = out_dir(&locks.st);
     if let Some((to, from, dir, entry)) = moved {
         locks.note_journaled(to, from, Some(dir), Some(entry));
     }
-    locks.later(changes::repath(conn, &node.id, node.drive(), rel_of(node), &format!("{TRASH_DIR}/{trash_id}/{}", node.name)).await?);
+    locks.later(changes::repath(conn, &node.id, node.drive(), rel_of(node), &format!("{out}/{trash_id}/{}", node.name)).await?);
     Ok(())
 }
 
@@ -310,11 +312,9 @@ pub async fn move_unindexed(conn: &mut SqliteConnection, locks: &SpaceLocks, fro
 /// The folder holding a trashed item of a folder space, removed from disk when the item is deleted for good
 pub fn trash_folder(n: &Node) -> Option<crate::folders::Below> {
     let mut parts = n.fs_path.as_deref()?.split('/');
-    if parts.next()? != TRASH_DIR {
-        return None;
-    }
+    let out = parts.next().filter(|p| [TRASH_DIR, DELETING_DIR].contains(p))?;
     let id = parts.next()?;
-    Some(crate::folders::Below::new(n.fs_root.as_deref()?, n.drive(), format!("{TRASH_DIR}/{id}")))
+    Some(crate::folders::Below::new(n.fs_root.as_deref()?, n.drive(), format!("{out}/{id}")))
 }
 
 /// Trash folders younger than this are never removed by `clean_trash`, known or not
@@ -323,9 +323,17 @@ pub const TRASH_GRACE: std::time::Duration = std::time::Duration::from_secs(24 *
 /// Removes trash folders the index doesn't know (deleted for good while removing them from disk failed, say). Recent
 /// ones stay: something that went wrong halfway may still need them. Only folders named by a trash id are ThirtyFile's.
 pub async fn clean_trash(st: &AppState, drive_id: &str, root: &Path) -> AppResult<()> {
+    for out in [TRASH_DIR, DELETING_DIR] {
+        clean_out_dir(st, drive_id, root, out).await?;
+    }
+    Ok(())
+}
+
+/// `clean_trash` for one of the folders items go to when they leave their place
+async fn clean_out_dir(st: &AppState, drive_id: &str, root: &Path, out: &'static str) -> AppResult<()> {
     let top = root.to_path_buf();
     let names = tokio::task::spawn_blocking(move || -> Vec<String> {
-        let Ok(dir) = Pinned::root(&top).and_then(|r| r.join(TRASH_DIR)).and_then(|t| t.dir()) else { return Vec::new() };
+        let Ok(dir) = Pinned::root(&top).and_then(|r| r.join(out)).and_then(|t| t.dir()) else { return Vec::new() };
         let Ok(read) = std::fs::read_dir(dir.as_path()) else { return Vec::new() };
         read.flatten()
             .filter_map(|e| e.file_name().into_string().ok())
@@ -343,7 +351,7 @@ pub async fn clean_trash(st: &AppState, drive_id: &str, root: &Path) -> AppResul
         .into_iter()
         .map(|(t,)| t)
         .collect();
-    remove_below_later(names.into_iter().filter(|n| !known.contains(n)).map(|n| crate::folders::Below::new(root, drive_id, format!("{TRASH_DIR}/{n}"))).collect());
+    remove_below_later(names.into_iter().filter(|n| !known.contains(n)).map(|n| crate::folders::Below::new(root, drive_id, format!("{out}/{n}"))).collect());
     Ok(())
 }
 

@@ -280,8 +280,32 @@ pub async fn run_content(st: &AppState, user: &User, across: fsops::Across, prog
                 tracing::warn!("Couldn't take an item that was to be replaced out of the trash again: {}", e.message);
             }
         }
+    } else if !crate::single_user::keeps_history(st)
+        && let Err(e) = delete_replaced(st, &replaced, progress).await
+    {
+        tracing::warn!("Couldn't delete the items that were replaced: {}", e.message);
     }
     result
+}
+
+/// Without a trash, the items a Replace put aside are deleted for good once what replaces them is in place
+async fn delete_replaced(st: &AppState, ids: &[String], progress: &crate::jobs::Tracker) -> AppResult<()> {
+    if ids.is_empty() {
+        return Ok(());
+    }
+    let rows = {
+        let _w = st.write_lock.lock().await;
+        let mut tx = crate::db::begin_write(&st.db).await?;
+        let mut rows = Vec::new();
+        for id in ids {
+            if tree::get_node(&mut tx, id).await?.is_some_and(|n| n.trashed_at.is_some()) {
+                rows.push(changes::purge(&mut tx, id).await?);
+            }
+        }
+        tx.commit().await?;
+        rows
+    };
+    changes::run(st, rows, progress).await
 }
 
 /// Takes `id` out of the trash again, back into `dest`, if it is still there as the replace left it and its name is free
@@ -385,6 +409,9 @@ pub async fn move_items(st: &AppState, user: &User, req: &BatchReq) -> AppResult
         } else if node.in_folder_space() {
             fsops::rename(&mut tx, &locks, &node, &dest, &name).await?;
         }
+        if let Some(id) = &replacing {
+            delete_without_trash(&mut tx, &locks, id).await?;
+        }
         sqlx::query("UPDATE nodes SET parent_id = ?, name = ? WHERE id = ?").bind(&dest.id).bind(&name).bind(&node.id).execute(&mut *tx).await?;
         node.name = name;
         tree::touch(&mut tx, node.parent_id.as_deref().unwrap()).await?;
@@ -466,6 +493,8 @@ pub async fn copy_items(st: &AppState, user: &User, req: &BatchReq) -> AppResult
                     replace_existing(&mut tx, &user, &locks, &existing, &node).await?;
                     if node.in_folder_space() || dest.in_folder_space() {
                         replaced.push(existing.id);
+                    } else {
+                        delete_without_trash(&mut tx, &locks, &existing.id).await?;
                     }
                 }
                 Some(Resolution::Keep) | None => {}
@@ -569,6 +598,7 @@ async fn trash_ids(st: &AppState, user: &User, ids: &[String], empty_only: bool)
             empty_on_disk(&node).await?;
         }
         trash_one(conn, user, &locks, &node, "").await?;
+        delete_without_trash(conn, &locks, &node.id).await?;
         if empty_only && node.in_folder_space() {
             // If an external writer added something during the rename, roll the transaction and disk move back.
             let moved = tree::get_node(conn, &node.id).await?.ok_or_else(|| AppError::not_found("Item not found"))?;
@@ -629,6 +659,16 @@ pub(super) async fn replace_existing(conn: &mut SqliteConnection, user: &User, l
     let existing = tree::node_for(conn, user, &existing.id, Need::Delete).await?;
     locks.check(&existing)?;
     trash_one(conn, user, locks, &existing, "Replaced").await
+}
+
+/// Without a trash (single-user mode keeping no history, `THIRTYFILE_KEEP_HISTORY`), an item just put in it is deleted
+/// for good with the change. What a Replace put there across spaces stays until the content is in place
+/// (`run_content`), so a copy that fails can still put it back.
+pub(super) async fn delete_without_trash(conn: &mut SqliteConnection, locks: &fsops::SpaceLocks, id: &str) -> AppResult<()> {
+    if !locks.keeps_history() {
+        locks.later(Some(changes::purge(conn, id).await?));
+    }
+    Ok(())
 }
 
 #[derive(Deserialize)]

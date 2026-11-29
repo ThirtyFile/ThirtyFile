@@ -194,6 +194,11 @@ pub fn remove_below_later(paths: Vec<crate::folders::Below>) {
             {
                 tracing::warn!("Couldn't remove {:?} from disk: {e}", b.rel);
             }
+            // The folder of items on their way out goes once it is empty: nothing of ThirtyFile's stays in the folder
+            if b.rel.starts_with(&format!("{}/", super::DELETING_DIR)) {
+                let out = crate::folders::Below::new(b.root.clone(), b.drive.clone(), super::DELETING_DIR);
+                let _ = out.pin().and_then(|p| std::fs::remove_dir(p.as_path()));
+            }
         }
     });
 }
