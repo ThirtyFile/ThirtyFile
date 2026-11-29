@@ -2481,6 +2481,15 @@
           },
           {
             "in": "query",
+            "name": "hide_hidden",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
             "name": "limit",
             "required": false,
             "schema": {
@@ -3293,6 +3302,15 @@
           },
           {
             "in": "query",
+            "name": "hide_hidden",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
             "name": "limit",
             "required": false,
             "schema": {
@@ -3904,6 +3922,15 @@
           },
           {
             "in": "query",
+            "name": "hide_hidden",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
             "name": "limit",
             "required": false,
             "schema": {
@@ -4176,6 +4203,15 @@
                 "boolean",
                 "null"
               ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "hide_hidden",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
             }
           },
           {
