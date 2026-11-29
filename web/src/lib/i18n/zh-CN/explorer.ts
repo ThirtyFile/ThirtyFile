@@ -5,6 +5,9 @@ export default {
   "Show path bar": "显示路径栏",
   "Show status bar": "显示状态栏",
   "Show hidden files": "显示隐藏文件",
+  "Shortcuts": "快捷方式",
+  "A disk or folder mounted here": "挂载在这里的磁盘或文件夹",
+  "A link to another place": "指向其他位置的链接",
 
   // components/Frame.tsx
   "Collapse": "折叠",

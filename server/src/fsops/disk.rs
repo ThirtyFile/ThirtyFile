@@ -129,7 +129,35 @@ pub fn remove_contents(root: &Pinned) -> io::Result<()> {
 
 pub(super) fn remove_all(p: &Pinned) -> io::Result<()> {
     // Neither follows a symbolic link: a link is removed itself
-    if std::fs::symlink_metadata(p.as_path())?.is_dir() { std::fs::remove_dir_all(p.as_path()) } else { std::fs::remove_file(p.as_path()) }
+    if !std::fs::symlink_metadata(p.as_path())?.is_dir() {
+        return std::fs::remove_file(p.as_path());
+    }
+    // Nor goes into another file system: a disk mounted in the folder (or the folder itself a mount point) isn't the
+    // space's, and what it holds is left alone, with the folders holding it
+    let mount_point = p.parent().is_some_and(|parent| crate::folders::another_file_system(parent.as_path(), p.as_path()));
+    if mount_point || holds_mount(p.as_path()) {
+        return Err(io::Error::new(io::ErrorKind::ResourceBusy, "another disk or folder is mounted there"));
+    }
+    std::fs::remove_dir_all(p.as_path())
+}
+
+/// Whether another file system is mounted somewhere inside the folder `dir` (`folders::mounted_inside`)
+fn holds_mount(dir: &std::path::Path) -> bool {
+    let mut todo = vec![dir.to_path_buf()];
+    while let Some(folder) = todo.pop() {
+        let Ok(read) = std::fs::read_dir(&folder) else { continue };
+        for item in read.flatten() {
+            if !item.file_type().is_ok_and(|t| t.is_dir()) {
+                continue;
+            }
+            let path = item.path();
+            if crate::folders::another_file_system(dir, &path) {
+                return true;
+            }
+            todo.push(path);
+        }
+    }
+    false
 }
 
 pub(super) fn older_than(p: &Pinned, age: std::time::Duration) -> bool {

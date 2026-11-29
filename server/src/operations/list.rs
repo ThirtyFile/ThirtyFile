@@ -47,6 +47,7 @@ pub const OPERATIONS: &[Operation] = &[
     op!(GET "/drives" => drives::list, "spaces.list", Command, FilesRead, "List the spaces the account can open"),
     op!(GET "/nodes/{id}" => nodes::get, "files.get", Command, FilesRead, "Get information about a file or folder"),
     op!(GET "/nodes/{id}/children" => nodes::children, "files.list", Command, FilesRead, "List what a folder holds"),
+    op!(GET "/nodes/{id}/shortcuts" => nodes::shortcuts, "files.shortcuts", Support, FilesRead, "List the shortcuts in a folder: mounts and links that open elsewhere (single-user mode)"),
     op!(POST "/nodes/find" => paths::find, "files.find", Support, FilesRead, "Find the item a path names"),
     op!(GET "/search" => nodes::search, "files.search", Command, FilesRead, "Search by name, type, size, date, owner, tags and content"),
     op!(GET "/recent" => nodes::recent, "files.recent.list", Command, FilesRead, "List the files opened or changed lately"),

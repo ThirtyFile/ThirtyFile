@@ -8,13 +8,12 @@ import { useFolderDrop } from "@/lib/dnd";
 import { NavMenu } from "@/components/NavMenu";
 import { InlineRename } from "@/components/InlineRename";
 import { useClickToRename } from "@/lib/clickToRename";
-import { capsFor, capsOf } from "@/lib/drives";
+import { DRIVE_ICON, capsFor, capsOf, useSpaces } from "@/lib/drives";
 import { refreshFiles, renamed } from "@/lib/queries";
 import { useMe, useShowHiddenFiles } from "@/lib/session";
 import { toastWithUndo } from "@/lib/undo";
 import { useStyleKit } from "@/components/style";
 import { ToolButton } from "@/components/frame/ToolButton";
-import { DRIVE_ICON, useDrives } from "@/lib/drives";
 import { t, tServer } from "@/lib/i18n";
 import { treeStorageKey } from "@/lib/signOut";
 import { createStore, useStore } from "@/lib/store";
@@ -324,7 +323,7 @@ function SpaceRoot({
 /** "All spaces": can be expanded to list every space I can access */
 function ThisPc({ activeId }: { activeId?: string }) {
   const open = useExpanded().has(ROOT);
-  const drives = useDrives();
+  const drives = useSpaces();
   const item = useTreeItem(ROOT, 1, 1, 1);
   return (
     <>

@@ -16,7 +16,7 @@ import { NAV_DEFAULT_WIDTH, NAV_MAX_WIDTH, NAV_MIN_WIDTH, NavFooter } from "@/co
 import { NewSmartFolderButton, SmartFolderItem } from "@/components/frame/SmartFoldersNav";
 import { NewTagButton, TagItem } from "@/components/frame/TagsNav";
 import { useFolderDrop } from "@/lib/dnd";
-import { useDrives } from "@/lib/drives";
+import { useSpaces } from "@/lib/drives";
 import { t } from "@/lib/i18n";
 import { usePersisted, useMe } from "@/lib/session";
 import { useSmartFolders } from "@/lib/smartFolders";
@@ -102,7 +102,7 @@ function FavoriteFolders({ activeFolder }: { activeFolder?: string }) {
 
 export function MacSidebar({ activeFolder }: { activeFolder?: string }) {
   const me = useMe();
-  const drives = useDrives();
+  const drives = useSpaces();
   const { tags } = useTags();
   const { folders: smart } = useSmartFolders();
   const [width, setWidth] = usePersisted("tf-nav-width", NAV_DEFAULT_WIDTH);

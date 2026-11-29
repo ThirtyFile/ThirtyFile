@@ -207,8 +207,8 @@ impl Watcher {
             }
             return None;
         }
-        // A folder reached twice from another space (a bind mount inside it, say) keeps its first owner; in the same
-        // space it is at its new path now
+        // A folder reached twice from another space (a bind mount of the same file system inside it, say) keeps its
+        // first owner; in the same space it is at its new path now
         match self.dirs.get(&wd) {
             Some((d, _)) if d != drive => {}
             _ => {
@@ -220,6 +220,10 @@ impl Watcher {
         for item in read.flatten() {
             let Ok(name) = item.file_name().into_string() else { continue };
             if crate::folders::ignored(&name) || !item.file_type().is_ok_and(|t| t.is_dir()) {
+                continue;
+            }
+            // Another file system mounted inside isn't the space's (single-user mode shows it as a space of its own)
+            if crate::folders::another_file_system(pinned.as_path(), &item.path()) {
                 continue;
             }
             below.push(if rel.is_empty() { name } else { format!("{rel}/{name}") });
