@@ -10,6 +10,8 @@ export default {
   "Replace the file in the destination": "宛先フォルダーのファイルを置き換える",
   "Replace the folder in the destination": "宛先フォルダーのフォルダーを置き換える",
   "The item there moves to the trash.": "既存の項目はごみ箱に移動されます。",
+  "Files there with the same names are deleted permanently.": "そこにある同じ名前のファイルは完全に削除されます。",
+  "The item there is deleted permanently.": "そこにある項目は完全に削除されます。",
   "Merge the folders, replacing files with the same names": "フォルダーを統合し、同じ名前のファイルを置き換える",
   "Merge the folders, keeping both files when names clash": "フォルダーを統合し、名前が重複するファイルは両方を残す",
   "Files there with the same names move to the trash.": "既存の同じ名前のファイルはごみ箱に移動されます。",

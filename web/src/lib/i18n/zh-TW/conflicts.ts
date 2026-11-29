@@ -10,6 +10,8 @@ export default {
   "Replace the file in the destination": "取代目的地中的檔案",
   "Replace the folder in the destination": "取代目的地中的資料夾",
   "The item there moves to the trash.": "原本的項目會移到垃圾桶。",
+  "Files there with the same names are deleted permanently.": "那裡同名的檔案會被永久刪除。",
+  "The item there is deleted permanently.": "那裡的項目會被永久刪除。",
   "Merge the folders, replacing files with the same names": "合併資料夾，並取代同名的檔案",
   "Merge the folders, keeping both files when names clash": "合併資料夾，同名的檔案兩者都保留",
   "Files there with the same names move to the trash.": "原本同名的檔案會移到垃圾桶。",

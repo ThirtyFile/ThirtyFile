@@ -79,7 +79,12 @@ pub async fn env() -> TestEnv {
 
 /// A server in single-user mode showing the folder `files` (single_user/)
 pub async fn single_user_env(files: &std::path::Path) -> TestEnv {
-    make_env(true, Some(files)).await
+    make_env_with(true, Some(files), true).await
+}
+
+/// `single_user_env` set to keep no trash and no earlier versions (`THIRTYFILE_KEEP_HISTORY=false`)
+pub async fn single_user_env_without_history(files: &std::path::Path) -> TestEnv {
+    make_env_with(true, Some(files), false).await
 }
 
 /// A server as installed today: every space of the built-in storage is a folder space, in `blobs/company`,
@@ -89,6 +94,10 @@ pub async fn folders_env() -> TestEnv {
 }
 
 async fn make_env(space_folders: bool, single_user: Option<&std::path::Path>) -> TestEnv {
+    make_env_with(space_folders, single_user, true).await
+}
+
+async fn make_env_with(space_folders: bool, single_user: Option<&std::path::Path>, keep_history: bool) -> TestEnv {
     let dir = std::env::temp_dir().join(format!("thirtyfile-test-{}", new_id()));
     for d in ["tmp", "thumbs", "blobs"] {
         std::fs::create_dir_all(dir.join(d)).unwrap();
@@ -131,7 +140,7 @@ async fn make_env(space_folders: bool, single_user: Option<&std::path::Path>) ->
             branding: Default::default(),
             sso: Default::default(),
             metrics: Default::default(),
-            single_user: single_user.map(|local| crate::single_user::Memory::new(local, "")),
+            single_user: single_user.map(|local| crate::single_user::Memory::new(local, "", keep_history)),
         }),
     });
     let _writer = crate::logs::spawn_writer(st.clone(), log_rx);

@@ -1627,6 +1627,11 @@ export interface Me {
   share_policy: SharePolicy;
   /** Earlier versions kept per file; 0 = replacing a file's content keeps no version */
   version_keep: number;
+  /**
+   * Deleted items go to a trash and earlier versions are kept; false in single-user mode set not to
+   * (`THIRTYFILE_KEEP_HISTORY`), where deleting is permanent. Missing (older servers, fixtures): true
+   */
+  keeps_history?: boolean;
   /** Largest file that can be edited and saved online (bytes) */
   max_edit_bytes: number;
   /** The release the server runs ("dev" for a local build); only people who are signed in are told */

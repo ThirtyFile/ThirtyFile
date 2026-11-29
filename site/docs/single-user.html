@@ -129,9 +129,15 @@
         <p>Mount each folder into the container the same way as <code>/files</code> above. Separate the entries with commas, and give every folder a name. No folder may be inside another, and the data folder must be outside all of them. A folder you take out of the list later is left as it is on disk and shown again if you name it again. A single path without a name works as before and is shown as "My files".</p>
 
         <h3 id="read-only">Read-only folders</h3>
-        <p>A folder in which ThirtyFile can't make new files, such as one mounted with <code>:ro</code>, is shown as a read-only space: you can open and download its files, and nothing in it changes, so it has no trash or earlier versions. A folder that can't use <code>THIRTYFILE_FOLDER_STATE</code>, because it is on another disk or mount (see <a href="storage.html#folder-state">Storage locations</a>), is shown the same way. ThirtyFile looks at each folder when it starts and says in its log why one is read-only. Restart it after changing permissions or mounts.</p>
+        <p>A folder in which ThirtyFile can't make new files, such as one mounted with <code>:ro</code>, is shown as a read-only space: you can open and download its files, and nothing in it changes, so it has no trash or earlier versions. A folder that can't use <code>THIRTYFILE_FOLDER_STATE</code>, because it is on another disk or mount (see <a href="storage.html#folder-state">Storage locations</a>), is shown the same way, unless no trash or earlier versions are kept (<a href="#no-history">below</a>). ThirtyFile looks at each folder when it starts and says in its log why one is read-only. Restart it after changing permissions or mounts.</p>
         <pre><code>-v /mnt/assets:/assets:ro \
   -e THIRTYFILE_FILES=Workspace=/workspace,Assets=/assets</code></pre>
+
+        <h3 id="no-history">No trash or earlier versions</h3>
+        <p>Set <code>THIRTYFILE_KEEP_HISTORY=false</code> to keep no trash and no earlier versions. Deleting is then permanent (ThirtyFile asks first), saving replaces a file without keeping what it held, and the trash isn't shown. Trash and versions are what need <code>THIRTYFILE_FOLDER_STATE</code> on the same mount as the folders, so a folder on another mount stays writable.</p>
+        <p>This suits a folder that several sandboxes share, each running its own ThirtyFile with its own data folder and its own <code>THIRTYFILE_FOLDER_STATE</code>: nothing of ThirtyFile's stays in the shared folder, and what one changes shows in the others. When two change the same file at the same time, the last save wins.</p>
+        <pre><code>-e THIRTYFILE_FOLDER_STATE=/state \
+  -e THIRTYFILE_KEEP_HISTORY=false</code></pre>
 
         <h3 id="mounts">Mounts and links inside a folder</h3>
         <p>A disk or folder mounted inside one of the folders, such as <code>~/.agents/skills</code> mounted into Home, opens where it is: Home › .agents › skills shows its files as the shell does, without naming it in <code>THIRTYFILE_FILES</code>. It works as a folder of its own, read-only when ThirtyFile can't write there, and it isn't listed separately under "All spaces". ThirtyFile looks for such mounts when it starts and every minute after, so one mounted later shows up within a minute; one that is gone is no longer shown, and comes back when it is mounted again. A folder of the same disk mounted inside (a bind mount) is simply part of the folder.</p>
@@ -164,6 +170,7 @@
               <tr><td><code>THIRTYFILE_FILES</code></td><td></td><td>The full path of the folder to manage, or several as <code>Name=/path,Name=/path</code> (see below). Required in this mode, and none may hold or be inside the data folder or another of them</td></tr>
               <tr><td><code>THIRTYFILE_ADDR</code></td><td><code>127.0.0.1:8080</code></td><td>Where the server listens (a normal server: <code>0.0.0.0:8080</code>; the Docker image sets that itself)</td></tr>
               <tr><td><code>THIRTYFILE_ALLOWED_HOSTS</code></td><td></td><td>Names the page may be reached under besides <code>localhost</code>, separated by commas</td></tr>
+              <tr><td><code>THIRTYFILE_KEEP_HISTORY</code></td><td><code>true</code></td><td><code>false</code> keeps no trash and no earlier versions: deleting is permanent (<a href="#no-history">see above</a>)</td></tr>
             </tbody>
           </table>
         </div>
