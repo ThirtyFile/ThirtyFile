@@ -56,7 +56,7 @@ const cached = () =>
   qc
     .getQueryCache()
     .findAll({ queryKey: windowsKey("big", "name", "asc") })
-    .map((q) => q.queryKey[5] as number)
+    .map((q) => q.queryKey.at(-1) as number)
     .sort((a, b) => a - b);
 
 beforeEach(() => {
@@ -108,7 +108,7 @@ describe("a large folder a part at a time", () => {
     expect(await w().list.locate("n42")).toBe(42);
     expect(position).not.toHaveBeenCalled();
     expect(await w().list.locate("n1234")).toBe(1234);
-    expect(position).toHaveBeenCalledWith("big", "n1234", "name", "asc");
+    expect(position).toHaveBeenCalledWith("big", "n1234", "name", "asc", false);
   });
 
   test("parts loaded before the folder changed size load again, and the items show where the newest part has them", async () => {

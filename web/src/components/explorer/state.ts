@@ -38,6 +38,13 @@ export function useExplorerState(p: ExplorerProps) {
   /** A large folder: what is selected without being loaded (Select all, or Shift across parts not loaded; lib/span) */
   const [span, setSpan] = useState<FolderSpan | null>(null);
   const [anchor, setAnchor] = useState<string | null>(null);
+  const [selectionFilter, setSelectionFilter] = useState(p.hideHidden);
+  if (selectionFilter !== p.hideHidden) {
+    setSelectionFilter(p.hideHidden);
+    setChosen(new Set());
+    setSpan(null);
+    setAnchor(null);
+  }
   const [dialog, setDialog] = useState<DialogState | null>(null);
   const [dragging, setDragging] = useState(false);
   const [showCheckboxes, setShowCheckboxes] = usePersisted("tf-checkboxes", false);
@@ -65,14 +72,12 @@ export function useExplorerState(p: ExplorerProps) {
   /** New items being named (from when they are made until the name box closes): they keep their place on a refresh */
   const naming = useRef(new Set<string>());
   const newItems = useNewItems(`${p.folderId}|${p.sort?.key}|${p.sort?.order}`, (n) => naming.current.has(n.item.id));
+  const added = useMemo(() => (p.hideHidden ? newItems.items.filter((n) => !n.item.name.startsWith(".")) : newItems.items), [newItems.items, p.hideHidden]);
   const loadedById = useMemo(() => new Map(p.items.map((n) => [n.id, n])), [p.items]);
   const { see } = newItems;
   useEffect(() => see(loadedById), [see, loadedById]);
   /** The list's own items, by position */
-  const own = useMemo(
-    () => (kit.newAtEnd ? arrange(p.list?.at ?? p.items, newItems.items, loadedById) : (p.list?.at ?? p.items)),
-    [kit.newAtEnd, p.list, p.items, newItems.items, loadedById],
-  );
+  const own = useMemo(() => (kit.newAtEnd ? arrange(p.list?.at ?? p.items, added, loadedById) : (p.list?.at ?? p.items)), [kit.newAtEnd, p.list, p.items, added, loadedById]);
   // Folders that expand in place (the style's List view of a folder, not grouped): their items show under them
   // (components/fileList/listTree). Not in lists of several places (search results…), which may hold them already
   const tree = useListTree({
@@ -81,14 +86,15 @@ export function useExplorerState(p: ExplorerProps) {
     base: own,
     show: p.list?.show,
     sort: p.sort,
+    hideHidden: p.hideHidden,
   });
   /** What the list shows, by position */
   const shown = tree.rows;
   /** The items known here: those loaded (in expanded folders too), and new ones that aren't (items being made aren't: nothing can be done with them yet) */
   const items = useMemo(() => {
-    const more = [...notLoaded(newItems.items, loadedById), ...tree.children];
+    const more = [...notLoaded(added, loadedById), ...tree.children];
     return more.length ? [...p.items, ...more] : p.items;
-  }, [p.items, newItems.items, loadedById, tree.children]);
+  }, [p.items, added, loadedById, tree.children]);
 
   /** Selects items picked one by one (none: `span` is cleared too) */
   const setSelected = (next: Set<string>) => {
@@ -103,13 +109,13 @@ export function useExplorerState(p: ExplorerProps) {
   /** The file list's selection: with a span of a large folder, where and in which order it was made */
   const choose = (next: Set<string>, listSpan?: ListSpan | null) => {
     setChosen(next);
-    setSpan(listSpan && listing && p.sort ? { ...listSpan, folder: listing, sort: p.sort.key, order: p.sort.order, count: spanCount(listSpan, total) } : null);
+    setSpan(listSpan && listing && p.sort ? { ...listSpan, folder: listing, sort: p.sort.key, order: p.sort.order, hideHidden: p.hideHidden, count: spanCount(listSpan, total) } : null);
   };
   /** Ctrl+A: every item; in a large folder not all loaded, that is a span of the whole folder */
   const selectAll = () => {
     if (list && !list.complete && listing && p.sort) {
       setChosen(new Set());
-      setSpan({ folder: listing, sort: p.sort.key, order: p.sort.order, except: new Set(), count: total });
+      setSpan({ folder: listing, sort: p.sort.key, order: p.sort.order, hideHidden: p.hideHidden, except: new Set(), count: total });
     } else setSelected(new Set(items.map((n) => n.id)));
   };
   /**
@@ -122,7 +128,7 @@ export function useExplorerState(p: ExplorerProps) {
     if (whole) setSelected(new Set(span.except));
     else if (list && !list.complete && listing && p.sort) {
       setChosen(new Set());
-      setSpan({ folder: listing, sort: p.sort.key, order: p.sort.order, except: new Set(selected), count: total - selected.size });
+      setSpan({ folder: listing, sort: p.sort.key, order: p.sort.order, hideHidden: p.hideHidden, except: new Set(selected), count: total - selected.size });
     } else setSelected(new Set(items.filter((n) => !selected.has(n.id)).map((n) => n.id)));
   };
 

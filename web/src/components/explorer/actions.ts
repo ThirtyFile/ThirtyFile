@@ -205,7 +205,9 @@ export function useExplorerActions(p: ExplorerProps, s: ExplorerState) {
       let missing = ids.filter((id) => !found.has(id)).length;
       while (missing > 0) {
         const page =
-          smart !== null ? await api.smartItemsAt(smart, span.sort, span.order, offset, WINDOW, signal) : await api.childrenAt(span.folder, span.sort, span.order, offset, WINDOW, signal);
+          smart !== null
+            ? await api.smartItemsAt(smart, span.sort, span.order, offset, WINDOW, signal)
+            : await api.childrenAt(span.folder, span.sort, span.order, offset, WINDOW, signal, span.hideHidden);
         page.items.forEach((n, i) => {
           if (!at.has(n.id)) at.set(n.id, offset + i);
           if (!found.has(n.id) && ids.includes(n.id)) {

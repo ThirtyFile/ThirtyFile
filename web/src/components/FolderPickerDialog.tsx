@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { useDrives } from "@/lib/drives";
 import { t } from "@/lib/i18n";
 import { refreshFiles } from "@/lib/queries";
+import { useShowHiddenFiles } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { useSubmit } from "@/lib/useSubmit";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -57,9 +58,10 @@ export function FolderPickerDialog(props: {
   // Someone without any space (and not starting in a shared folder) has nowhere to put things
   const nowhere = !current && drives.data?.length === 0 && (!startId || start.isError);
 
+  const [showHidden] = useShowHiddenFiles();
   const folders = useQuery({
-    queryKey: keys.folders(current),
-    queryFn: ({ signal }) => api.children(current, "name", "asc", true, signal),
+    queryKey: keys.folders(current, !showHidden),
+    queryFn: ({ signal }) => api.children(current, "name", "asc", true, signal, !showHidden),
     enabled: !!current,
   });
   const { busy, error, run } = useSubmit(() => props.onPick(current));

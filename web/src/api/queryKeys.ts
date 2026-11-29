@@ -47,13 +47,13 @@ export const keys = {
   /** Every list of a folder's items: pages, parts loaded by position, its folders */
   children: (id: string | undefined) => ["children", id],
   /** A folder's items page by page, in an order */
-  childrenPages: (id: string | undefined, sort: SortKey, order: SortOrder) => ["children", id, sort, order],
+  childrenPages: (id: string | undefined, sort: SortKey, order: SortOrder, hideHidden = false) => ["children", id, sort, order, hideHidden],
   /** A folder's items a part at a time (lib/windows.ts adds where each part starts) */
   /** What a ZIP file holds; `updated` is its time of change, so a newer content is listed again */
   archive: (id: string, updated: number) => ["archive", id, updated],
-  childrenAt: (id: string | undefined, sort: SortKey, order: SortOrder) => ["children", id, sort, order, "at"],
+  childrenAt: (id: string | undefined, sort: SortKey, order: SortOrder, hideHidden = false) => ["children", id, sort, order, "at", hideHidden],
   /** The folders in a folder (the navigation pane and folder pickers) */
-  folders: (id: string | null | undefined) => ["children", id, "folders"],
+  folders: (id: string | null | undefined, hideHidden = false) => ["children", id, "folders", hideHidden],
   versions: (id: string, version: number) => ["versions", id, version],
   recent: () => ["recent"],
   favorites: (sort: SortKey, order: SortOrder) => ["favorites", sort, order],

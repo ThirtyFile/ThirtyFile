@@ -64,10 +64,12 @@ export function AppShell() {
           void refreshFiles(qc, { folders: batch.folders, trees: batch.trees, contents: true, usage: true, recent: true, trash: true });
           return;
         }
-        // Folder lists loaded page by page are ["children", id, sort, order]; a folder loaded a part at a time
+        // Folder lists loaded page by page carry their sort, order and hidden-file preference; a folder loaded a part at a time
         // (lib/windows) loads the parts in view again (the others once they show). The folder tree's waits for the end.
         for (const id of parentIds) {
-          void refreshFirstPage(qc, keys.children(id), ([, , sort, order], limit) => api.childrenPage(id, sort as SortKey, order as SortOrder, limit));
+          void refreshFirstPage(qc, keys.children(id), ([, , sort, order, hideHidden], limit) =>
+            api.childrenPage(id, sort as SortKey, order as SortOrder, limit, undefined, undefined, hideHidden === true),
+          );
           void qc.invalidateQueries({ queryKey: keys.children(id), predicate: (q) => q.queryKey[4] === "at" });
         }
       }),

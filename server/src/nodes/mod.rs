@@ -479,7 +479,7 @@ mod tests {
         for sort in ["name", "size", "updated", "created", "type"] {
             for order in ["asc", "desc"] {
                 for (i, (id, _)) in whole(&env, &amy, sort, order).await.into_iter().enumerate() {
-                    let q = PositionQuery { item: id, sort: Some(sort.into()), order: Some(order.into()) };
+                    let q = PositionQuery { item: id, sort: Some(sort.into()), order: Some(order.into()), hide_hidden: false };
                     let Json(p) = position(State(env.st.clone()), amy.clone(), Path(amy.root().to_string()), Query(q)).await.unwrap();
                     assert_eq!((p.position, p.total), (Some(i as i64), 15), "{sort} {order}");
                 }
@@ -488,12 +488,12 @@ mod tests {
         // Not in the folder
         let other = env.folder(&amy, amy.root(), "Other").await;
         let inside = env.file(&amy, &other, "inside.txt").await;
-        let q = PositionQuery { item: inside, sort: None, order: None };
+        let q = PositionQuery { item: inside, sort: None, order: None, hide_hidden: false };
         let Json(p) = position(State(env.st.clone()), amy.clone(), Path(amy.root().to_string()), Query(q)).await.unwrap();
         assert_eq!((p.position, p.total), (None, 16));
         // Someone who can't open the folder isn't told anything
         let bob = env.user("bob", true).await;
-        let q = PositionQuery { item: other.clone(), sort: None, order: None };
+        let q = PositionQuery { item: other.clone(), sort: None, order: None, hide_hidden: false };
         assert!(position(State(env.st.clone()), bob, Path(amy.root().to_string()), Query(q)).await.is_err());
     }
 
@@ -526,7 +526,16 @@ mod tests {
         for sort in ["name", "size", "type"] {
             for order in ["asc", "desc"] {
                 let all: Vec<String> = whole(&env, &amy, sort, order).await.into_iter().map(|(id, _)| id).collect();
-                let base = SelectReq { sort: Some(sort.into()), order: Some(order.into()), from: None, to: None, except: vec![], after: None, limit: None };
+                let base = SelectReq {
+                    sort: Some(sort.into()),
+                    order: Some(order.into()),
+                    hide_hidden: false,
+                    from: None,
+                    to: None,
+                    except: vec![],
+                    after: None,
+                    limit: None,
+                };
                 // Everything, less what was left out
                 let except = vec![all[1].clone(), all[7].clone()];
                 let got = select_all(SelectReq { except: except.clone(), ..base.clone() }, false).await;
@@ -542,7 +551,8 @@ mod tests {
         }
         // Batches put in the trash one after the other: every item is reached once
         let all: Vec<String> = whole(&env, &amy, "name", "asc").await.into_iter().map(|(id, _)| id).collect();
-        let base = SelectReq { sort: None, order: None, from: Some(all[2].clone()), to: None, except: vec![all[5].clone()], after: None, limit: None };
+        let base =
+            SelectReq { sort: None, order: None, hide_hidden: false, from: Some(all[2].clone()), to: None, except: vec![all[5].clone()], after: None, limit: None };
         let got = select_all(base, true).await;
         let mut expected = all[2..].to_vec();
         expected.retain(|id| *id != all[5]);
@@ -551,11 +561,11 @@ mod tests {
         assert_eq!(left, vec![all[0].clone(), all[1].clone(), all[5].clone()]);
 
         // A first item no longer in the folder, and someone who can't open it
-        let req = SelectReq { sort: None, order: None, from: Some(all[3].clone()), to: None, except: vec![], after: None, limit: None };
+        let req = SelectReq { sort: None, order: None, hide_hidden: false, from: Some(all[3].clone()), to: None, except: vec![], after: None, limit: None };
         let err = select(State(env.st.clone()), amy.clone(), Path(amy.root().to_string()), Json(req)).await.unwrap_err();
         assert_eq!(err.status, StatusCode::CONFLICT);
         let bob = env.user("bob", true).await;
-        let req = SelectReq { sort: None, order: None, from: None, to: None, except: vec![], after: None, limit: None };
+        let req = SelectReq { sort: None, order: None, hide_hidden: false, from: None, to: None, except: vec![], after: None, limit: None };
         assert!(select(State(env.st.clone()), bob, Path(amy.root().to_string()), Json(req)).await.is_err());
     }
 
@@ -569,8 +579,16 @@ mod tests {
         // so the browser doesn't ask again once the span's last item is gone
         let (mut got, mut after) = (Vec::new(), None);
         for batch in 0..2 {
-            let req =
-                SelectReq { sort: None, order: None, from: Some(all[3].clone()), to: Some(all[10].clone()), except: vec![], after: after.clone(), limit: Some(4) };
+            let req = SelectReq {
+                sort: None,
+                order: None,
+                hide_hidden: false,
+                from: Some(all[3].clone()),
+                to: Some(all[10].clone()),
+                except: vec![],
+                after: after.clone(),
+                limit: Some(4),
+            };
             let Json(page) = select(State(env.st.clone()), amy.clone(), Path(amy.root().to_string()), Json(req)).await.unwrap();
             assert_eq!(page.ids.len(), 4);
             let _ = trash(State(env.st.clone()), amy.clone(), Json(BatchReq { ids: page.ids.clone(), ..Default::default() })).await.unwrap();
@@ -615,6 +633,47 @@ mod tests {
         // Other listings don't carry it
         let Json(all) = children(State(env.st.clone()), amy.clone(), Path(amy.root().to_string()), Query(ListQuery::default())).await.unwrap();
         assert!(serde_json::to_value(&all).unwrap()[0].get("has_folders").is_none());
+    }
+
+    #[tokio::test]
+    async fn hidden_items_are_left_out_of_folder_pages_positions_and_batch_selections() {
+        let env = testutil::env().await;
+        let amy = env.user("amy", true).await;
+        let root = || Path(amy.root().to_string());
+        let state = || State(env.st.clone());
+        let folder = env.folder(&amy, amy.root(), "Folder").await;
+        env.folder(&amy, &folder, ".hidden-child").await;
+        let hidden_folder = env.folder(&amy, amy.root(), ".config").await;
+        let hidden_file = env.file(&amy, amy.root(), ".env").await;
+        let file = env.file(&amy, amy.root(), "visible.txt").await;
+
+        let Json(all) = children(state(), amy.clone(), root(), Query(ListQuery::default())).await.unwrap();
+        let all: Vec<_> = all.into_items().into_iter().map(|n| n.id).collect();
+        assert!(all.contains(&hidden_file) && all.contains(&hidden_folder));
+        let q = ListQuery { folders_only: Some(true), hide_hidden: true, ..Default::default() };
+        let Json(tree) = children(state(), amy.clone(), root(), Query(q)).await.unwrap();
+        let tree = tree.into_items();
+        assert_eq!(tree.len(), 1);
+        assert_eq!((&tree[0].id, tree[0].has_folders), (&folder, Some(false)));
+
+        let q = ListQuery { offset: Some(1), limit: Some(1), hide_hidden: true, ..Default::default() };
+        let Json(Listing::Page { items, total, .. }) = children(state(), amy.clone(), root(), Query(q)).await.unwrap() else { panic!("expected a page") };
+        assert_eq!(total, Some(2));
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0].id, file);
+        for (item, expected) in [(file.clone(), Some(1)), (hidden_file, None)] {
+            let q = PositionQuery { item, sort: None, order: None, hide_hidden: true };
+            let Json(pos) = position(state(), amy.clone(), root(), Query(q)).await.unwrap();
+            assert_eq!((pos.position, pos.total), (expected, 2));
+        }
+
+        let req = SelectReq { sort: None, order: None, hide_hidden: true, from: None, to: None, except: vec![], after: None, limit: Some(1) };
+        let Json(first) = select(state(), amy.clone(), root(), Json(req.clone())).await.unwrap();
+        assert_eq!(first.ids, [folder]);
+        let req = SelectReq { after: Some(first.next.unwrap()), ..req };
+        let Json(last) = select(state(), amy.clone(), root(), Json(req)).await.unwrap();
+        assert_eq!(last.ids, [file]);
+        assert!(last.next.is_none());
     }
 
     #[tokio::test]

@@ -46,6 +46,8 @@ export interface ExplorerProps {
   onRetryPart?(): void;
   /** Current folder; when set, uploading and creating are possible */
   folderId?: string;
+  hideHidden?: boolean;
+  onShowHiddenChange?(show: boolean): void;
   /** A smart folder shown (a saved search): a large one is selected in as a folder is, and nothing is made in it */
   smartFolder?: number;
   /** The space the folder is in (not when it was reached through a share) */
@@ -192,7 +194,7 @@ export function Explorer(p: ExplorerProps) {
   const empty = p.empty ?? (
     <div className="flex min-h-52 flex-col items-center justify-center gap-2 py-10 text-muted-foreground">
       <FolderOpenIcon className="size-9 stroke-[1.4]" />
-      <p>{t("No files here yet")}</p>
+      <p>{p.hideHidden ? t("No items to display.") : t("No files here yet")}</p>
       {/* Phones can't drag files in */}
       {canUpload && <p className="text-xs">{phone ? t("Use New › Upload files to add some.") : t("Drag files or folders here to upload them.")}</p>}
       {p.offline && <p className="text-xs">{t("Storage service offline. You can't upload right now.")}</p>}

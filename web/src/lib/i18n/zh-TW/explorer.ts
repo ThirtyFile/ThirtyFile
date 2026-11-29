@@ -4,6 +4,7 @@ export default {
   "View options": "檢視選項",
   "Show path bar": "顯示路徑列",
   "Show status bar": "顯示狀態列",
+  "Show hidden files": "顯示隱藏檔案",
 
   // components/Frame.tsx
   "Collapse": "收合",
@@ -195,6 +196,7 @@ export default {
   "Clipboard: {n} item copied|Clipboard: {n} items copied": "剪貼簿：複製 {n} 個項目",
   "Clear": "清除",
   "No files here yet": "這裡還沒有檔案",
+  "No items to display.": "沒有可顯示的項目。",
   "This folder is empty.": "這個資料夾是空的。",
   "Column {n}: {name}": "第 {n} 欄：{name}",
   "Drag files or folders here to upload them.": "把檔案或資料夾拖曳到這裡即可上傳。",

@@ -104,7 +104,7 @@ function useListingsVersion() {
       qc.getQueryCache().subscribe((e) => {
         if (e.type !== "added" && e.type !== "removed" && e.type !== "updated") return;
         const key = e.query.queryKey;
-        if (key.length !== 6 || key[0] !== "children" || key[4] !== "at") return;
+        if (key[0] !== "children" || key[4] !== "at") return;
         version.current++;
         onChange();
       }),
@@ -137,8 +137,9 @@ export function useListTree(o: {
   base: readonly (Item | undefined)[];
   show?: (first: number, last: number) => void;
   sort?: { key: SortKey; order: SortOrder };
+  hideHidden?: boolean;
 }): ListTree {
-  const { enabled, place, base, show: baseShow } = o;
+  const { enabled, place, base, show: baseShow, hideHidden } = o;
   const sort = o.sort ?? { key: "name" as SortKey, order: "asc" as SortOrder };
   const qc = useQueryClient();
   const [open, setOpen] = useState<readonly string[]>(() => kept.get(place) ?? []);
@@ -160,20 +161,20 @@ export function useListTree(o: {
     const out = new Map<string, Branch>();
     if (!active) return out;
     for (const id of open) {
-      const key = windowsKey(id, sort.key, sort.order);
+      const key = windowsKey(id, sort.key, sort.order, hideHidden);
       const windows = qc
         .getQueryCache()
         .findAll({ queryKey: key })
-        .filter((q) => q.queryKey.length === 6 && q.state.data)
+        .filter((q) => q.queryKey.length === key.length + 1 && q.state.data)
         .map((q) => {
           const d = q.state.data as PositionedPage<Node>;
-          return { start: q.queryKey[5] as number, items: d.items, total: d.total, at: q.state.dataUpdatedAt };
+          return { start: q.queryKey.at(-1) as number, items: d.items, total: d.total, at: q.state.dataUpdatedAt };
         });
       if (windows.length) out.set(id, assemble(windows));
     }
     return out;
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- the version says when the cached parts changed
-  }, [qc, active, open, sort.key, sort.order, version]);
+  }, [qc, active, open, sort.key, sort.order, hideHidden, version]);
 
   const rows = useMemo(() => (active ? flatten(base, openSet, branches) : null), [active, base, openSet, branches]);
   /** The expanded folders shown (not inside a collapsed one): their parts in view load */
@@ -186,8 +187,8 @@ export function useListTree(o: {
   useQueries({
     queries: visible.flatMap((id) =>
       partsFor(branches.get(id)?.total ?? -1, shown.get(id)).map((start) => ({
-        queryKey: [...windowsKey(id, sort.key, sort.order), start],
-        queryFn: ({ signal }: { signal: AbortSignal }) => api.childrenAt(id, sort.key, sort.order, start, WINDOW, signal),
+        queryKey: [...windowsKey(id, sort.key, sort.order, hideHidden), start],
+        queryFn: ({ signal }: { signal: AbortSignal }) => api.childrenAt(id, sort.key, sort.order, start, WINDOW, signal, hideHidden),
       })),
     ),
   });
