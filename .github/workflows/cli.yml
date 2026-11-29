@@ -4,8 +4,6 @@
 name: Command line
 
 on:
-  push:
-    branches: [feat/tfile-release] # temporary: tries the workflow before it is on main
   workflow_dispatch:
   workflow_call:
     inputs:
