@@ -83,6 +83,24 @@ pub enum Level {
 /// A request header an operation reads: its name, whether it must be sent, and what it is
 pub type Header = (&'static str, bool, &'static str);
 
+/// How a command line takes an operation's values, besides a flag for each
+#[derive(Debug, Clone, Copy)]
+#[cfg_attr(not(test), expect(dead_code, reason = "read by the test that writes server/openapi.json, for command lines"))]
+pub struct Cli {
+    /// The parameters and body fields given as arguments, in order; one that is a list takes any number of them
+    pub positional: &'static [&'static str],
+    /// The fields that name items: a command line also takes a path for them, and finds the id
+    pub items: &'static [&'static str],
+    /// One argument naming an item to be made: the field for its folder's id, and the field for its name
+    pub new_item: Option<(&'static str, &'static str)>,
+    /// Takes something away, so a command line asks first
+    pub destructive: bool,
+}
+
+impl Cli {
+    pub const NONE: Cli = Cli { positional: &[], items: &[], new_item: None, destructive: false };
+}
+
 /// One operation of the API
 #[derive(Debug)]
 #[cfg_attr(not(test), expect(dead_code, reason = "what only describes the operation is read by the test that writes server/openapi.json"))]
@@ -103,6 +121,7 @@ pub struct Operation {
     pub body_type: Option<&'static str>,
     /// Answers with the content of a file
     pub file: bool,
+    pub cli: Cli,
     /// The handler the route calls, which the request and the answer are described from
     #[cfg(test)]
     pub handler: describe::Handler,

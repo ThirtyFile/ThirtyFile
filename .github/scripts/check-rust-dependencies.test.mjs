@@ -9,7 +9,7 @@ import { spawnSync } from "node:child_process";
 const helper = fileURLToPath(new URL("../../scripts/check-rust-dependencies.sh", import.meta.url));
 const bash = process.platform === "win32" ? (process.env.THIRTYFILE_TEST_BASH ?? "C:/Program Files/Git/bin/bash.exe") : "bash";
 
-function runGate({ fetchExit = 0, checkExit = 0, database = true, checks = [] } = {}) {
+function runGate({ fetchExit = 0, checkExit = 0, database = true, checks = [], commandLine = false } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "thirtyfile-advisory-gate-"));
   try {
     const home = join(dir, "cargo-home"),
@@ -17,6 +17,10 @@ function runGate({ fetchExit = 0, checkExit = 0, database = true, checks = [] } 
       project = join(dir, "released-source");
     mkdirSync(bin);
     mkdirSync(project);
+    if (commandLine) {
+      mkdirSync(join(project, "cli"));
+      writeFileSync(join(project, "cli", "Cargo.toml"), "");
+    }
     if (database) {
       const db = join(home, "advisory-dbs", "advisory-db-fixture");
       mkdirSync(db, { recursive: true });
@@ -77,6 +81,12 @@ test("the preserved workflow gate refreshes the database and logs its revision a
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /revision: [a-f0-9]{40}/);
   assert.deepEqual(result.calls, ["deny --version", "deny --manifest-path server/Cargo.toml --locked fetch db", "deny --manifest-path server/Cargo.toml --locked check advisories"]);
+});
+
+test("the command line's dependencies are checked too, where the source has it", () => {
+  const result = runGate({ commandLine: true, checks: ["advisories"] });
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(result.calls.slice(2), ["deny --manifest-path server/Cargo.toml --locked check advisories", "deny --manifest-path cli/Cargo.toml --locked check advisories"]);
 });
 
 test("a failed refresh stops before checking a cached database", () => {

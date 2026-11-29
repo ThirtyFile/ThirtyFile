@@ -5,6 +5,7 @@
 #                              boundary, no fixed waits in the end-to-end tests, types, lint, unit tests
 #   scripts/check.sh server    the server: migration files numbered without repeats or gaps, formatting, tests, and
 #                              clippy with warnings as errors
+#   scripts/check.sh cli       the command line (cli/): formatting, tests against a server built from here, and clippy
 #   scripts/check.sh migrations  only the migration files' numbers
 #   scripts/check.sh e2e       the interface's size budget (scripts/check-bundle.mjs), then the end-to-end test in a
 #                              real browser (sign in, upload, preview, download), against a server built from here
@@ -12,9 +13,10 @@
 #   scripts/check.sh site      the website: each translated page in every language with matching language links, and
 #                              links and anchors that resolve (scripts/check-site.mjs; it needs only Node)
 #   scripts/check.sh quick     pull-request checks: the interface checks with its unit tests and their coverage floor,
-#                              the migration files, the server's formatting and clippy (it compiles), and the website.
-#                              On GitHub, pull requests also check the server's dependencies (cargo deny) and run its
-#                              tests when they change the server (checks.yml); no browser tests
+#                              the migration files, formatting and clippy (it compiles) for the server and the command
+#                              line, and the website. On GitHub, pull requests also check the Rust dependencies (cargo
+#                              deny) and run the server's and the command line's tests when they change (checks.yml); no
+#                              browser tests
 #   scripts/check.sh web-static  the interface checks without unit tests
 #   scripts/check.sh released-migrations  released migrations are unchanged (needs Git tags)
 # Arguments after `web` go to the unit tests (CI passes --coverage).
@@ -93,7 +95,10 @@ quick() {
   (web --coverage)
   migrations
   (released_migrations)
+  # One Rust version for both: raised together
+  cmp "$ROOT/server/rust-toolchain.toml" "$ROOT/cli/rust-toolchain.toml"
   (cd "$ROOT/server" && cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings)
+  (cd "$ROOT/cli" && cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings)
   site
 }
 
@@ -103,6 +108,17 @@ server() {
   # Formatting (rustfmt, server/rustfmt.toml): `cargo fmt` fixes it
   cargo fmt --check
   cargo test --locked
+  cargo clippy --locked --all-targets -- -D warnings
+}
+
+# The command line's tests run it against a real server, built here
+cli() {
+  (cd "$ROOT/server" && cargo build --locked)
+  local bin="${CARGO_TARGET_DIR:-$ROOT/server/target}/debug/thirtyfile"
+  if [ -f "$bin.exe" ]; then bin="$bin.exe"; fi
+  cd "$ROOT/cli"
+  cargo fmt --check
+  THIRTYFILE_BIN="$bin" cargo test --locked
   cargo clippy --locked --all-targets -- -D warnings
 }
 
@@ -124,9 +140,10 @@ case "${1:-all}" in
   quick) quick ;;
   released-migrations) released_migrations ;;
   server) server ;;
+  cli) (cli) ;;
   migrations) migrations ;;
   site) site ;;
   e2e) e2e ;;
-  all) (web) && (server) && (e2e) && (site) ;;
-  *) echo "usage: scripts/check.sh [quick|web-static|web|server|migrations|released-migrations|site|e2e]" >&2; exit 2 ;;
+  all) (web) && (server) && (cli) && (e2e) && (site) ;;
+  *) echo "usage: scripts/check.sh [quick|web-static|web|server|cli|migrations|released-migrations|site|e2e]" >&2; exit 2 ;;
 esac

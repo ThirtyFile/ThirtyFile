@@ -126,6 +126,7 @@
             <tr><td><code>scripts/check.sh quick</code></td><td>自动 Pull Request 检查：下方的前端检查及单元测试与其覆盖率门槛；Rust 格式和 clippy；迁移编号及已发布迁移保持不变；网站链接。在 GitHub 上，Pull Request 也会检查服务器的依赖（<code>cargo deny</code>），并在更改服务器时运行服务器测试。不运行浏览器测试或镜像构建</td></tr>
             <tr><td><code>scripts/check.sh web</code></td><td>界面：按锁文件安装依赖、格式和 lint（<code>pnpm check</code>，即 <code>vp check</code>）、翻译（<code>node scripts/check-i18n.mjs</code>）、确保 <code>web/src/ooxml</code> 的 Office 代码不导入应用其他模块（<code>node scripts/check-boundaries.mjs</code>）、确保端到端测试没有固定等待且名称包含随机部分（<code>node scripts/check-e2e.mjs</code>）、类型和单元测试。使用 <code>scripts/check.sh web --coverage</code> 时（与 GitHub 一样），覆盖率低于 <code>web/vitest.config.ts</code> 中的门槛也会失败</td></tr>
             <tr><td><code>scripts/check.sh server</code></td><td>服务器：格式（<code>cargo fmt --check</code>）、<code>cargo test</code>，以及将警告视为错误的 <code>cargo clippy</code></td></tr>
+              <tr><td><code>scripts/check.sh cli</code></td><td>命令行工具（<code>cli/</code>）：格式、对同一份源码构建的服务器运行测试，以及 clippy</td></tr>
             <tr><td><code>scripts/check.sh e2e</code></td><td>端到端测试：通过真实浏览器（Playwright）对从仓库构建的服务器执行登录、上传和预览。多个测试并行运行（GitHub 上为 4 个），因此每个测试使用独立文件夹，名称含随机部分，操作后等待服务器响应而非固定时间；<code>web/tests/e2e/helpers.ts</code> 提供这些辅助功能。首次运行前，用 <code>cd web &amp;&amp; pnpm exec playwright install chromium</code> 安装浏览器</td></tr>
             <tr><td><code>scripts/check.sh site</code></td><td>网站：每种语言都具有全部翻译页面及相互对应的语言链接，站内链接和锚点有效（<code>node scripts/check-site.mjs</code>）。仅需要 Node，修改网站时也会执行</td></tr>
           </tbody>
@@ -144,6 +145,7 @@ cd web &amp;&amp; pnpm format</code></pre>
           <li>行为改变时，同步更新 <code>site/docs/</code> 中描述该行为的指南。</li>
           <li>0.4.0 的数据库结构已冻结，确保旧版本创建的数据继续有效。结构修改必须新增 <code>server/migrations/0002_&lt;name&gt;.sql</code> 及后续编号的迁移文件，以升级 0.4.0 数据库。禁止修改 <code>0001_init.sql</code> 和此前版本已发布的迁移文件，检查会阻止这种修改。</li>
           <li>网页应用的 API 类型（<code>web/src/api/types.ts</code>）是手写的。服务器有一项测试把主要响应的结构记录在 <code>web/tests/contract/shapes.json</code>，结构一改就会失败：在 <code>server/</code> 运行 <code>THIRTYFILE_UPDATE_SHAPES=1 cargo test api_shapes</code>，再修改类型直到 <code>pnpm typecheck</code> 通过。</li>
+          <li>API 说明 <code>server/openapi.json</code> 由操作登记表（<code>server/src/operations/</code>）和处理函数的类型生成。过期时服务器测试会失败：在 <code>server/</code> 运行 <code>THIRTYFILE_UPDATE_SPEC=1 cargo test api_spec</code> 并提交文件。命令行工具构建时会包含它。</li>
           <li>会更改用户文件的逻辑（公式、工作簿保存、文本编码）须在 <code>web/tests/unit/</code> 中添加单元测试。</li>
           <li>服务器的测试放在代码旁：<code>x.rs</code> 的测试在 <code>x/tests.rs</code>，模块文件夹的测试在其 <code>tests.rs</code>，同一模块的其他测试文件则是其子模块（<code>x/tests/&lt;主题&gt;.rs</code>）。</li>
         </ul>

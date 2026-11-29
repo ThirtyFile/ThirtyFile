@@ -1,0 +1,291 @@
+//! `tfile` against a real server: built beside it (`cargo build` in server/), or the program `THIRTYFILE_BIN` names.
+
+use std::{
+    io::Write,
+    path::{Path, PathBuf},
+    process::{Child, Command, Stdio},
+    time::{Duration, Instant},
+};
+
+use serde_json::{Value, json};
+
+struct Server {
+    process: Child,
+    folder: PathBuf,
+    address: String,
+    password: String,
+}
+
+impl Drop for Server {
+    fn drop(&mut self) {
+        let _ = self.process.kill();
+        let _ = self.process.wait();
+        let _ = std::fs::remove_dir_all(&self.folder);
+    }
+}
+
+fn program() -> PathBuf {
+    let built = Path::new(env!("CARGO_MANIFEST_DIR")).join("../server/target/debug").join(format!("thirtyfile{}", std::env::consts::EXE_SUFFIX));
+    let program = std::env::var_os("THIRTYFILE_BIN").map(PathBuf::from).unwrap_or(built);
+    assert!(program.is_file(), "no server at {}: run `cargo build` in server/, or set THIRTYFILE_BIN", program.display());
+    program
+}
+
+async fn start() -> Server {
+    start_with(false).await
+}
+
+/// In single-user mode, "My files" shows the folder `files` and nobody signs in
+async fn start_with(single_user: bool) -> Server {
+    let nonce = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
+    let folder = std::env::temp_dir().join(format!("tfile-test-{}-{nonce}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    // A port that was free a moment ago
+    let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+    let password = format!("test-{nonce}");
+    let log = std::fs::File::create(folder.join("server.log")).unwrap();
+    let mut command = Command::new(program());
+    if single_user {
+        std::fs::create_dir_all(folder.join("files")).unwrap();
+        command.env("THIRTYFILE_SINGLE_USER", "true").env("THIRTYFILE_FILES", folder.join("files"));
+    }
+    let process = command
+        .env("THIRTYFILE_DATA", folder.join("data"))
+        .env("THIRTYFILE_ADDR", format!("127.0.0.1:{port}"))
+        .env("THIRTYFILE_ADMIN_PASSWORD", &password)
+        .stdout(log.try_clone().unwrap())
+        .stderr(log)
+        .spawn()
+        .unwrap();
+    let server = Server { process, folder, address: format!("http://127.0.0.1:{port}"), password };
+    let until = Instant::now() + Duration::from_secs(60);
+    while !reqwest::get(format!("{}/api/health", server.address)).await.is_ok_and(|r| r.status().is_success()) {
+        assert!(Instant::now() < until, "the server didn't start:\n{}", std::fs::read_to_string(server.folder.join("server.log")).unwrap_or_default());
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+    server
+}
+
+/// An API token of the administrator, made as the web interface makes one
+async fn token(server: &Server, permissions: &[&str]) -> String {
+    let http = reqwest::Client::new();
+    let post = |path: &str, body: Value| http.post(format!("{}{path}", server.address)).header("content-type", "application/json").body(body.to_string());
+    let signed = post("/api/auth/login", json!({ "username": "admin", "password": server.password })).send().await.unwrap();
+    assert!(signed.status().is_success(), "{}", signed.status());
+    let cookie = signed.headers()["set-cookie"].to_str().unwrap().split(';').next().unwrap().to_string();
+    let body = json!({ "name": "tfile test", "permissions": permissions, "password": server.password });
+    let made = post("/api/auth/api-tokens", body).header("cookie", cookie).send().await.unwrap();
+    assert!(made.status().is_success(), "{}", made.status());
+    let made: Value = serde_json::from_slice(&made.bytes().await.unwrap()).unwrap();
+    made["token"].as_str().unwrap().to_string()
+}
+
+struct Run {
+    /// The command line, for messages
+    line: String,
+    code: i32,
+    out: String,
+    err: String,
+}
+
+impl Run {
+    #[track_caller]
+    fn ok(self) -> Value {
+        assert_eq!(self.code, 0, "{}: {}", self.line, self.err);
+        serde_json::from_str(&self.out).unwrap_or_else(|_| panic!("{}: not JSON: {:?} {}", self.line, self.out, self.err))
+    }
+
+    /// The command failed with this exit code and this error code
+    #[track_caller]
+    fn fails(self, code: i32, name: &str) {
+        let error: Value = serde_json::from_str(self.err.trim().lines().last().unwrap_or_default())
+            .unwrap_or_else(|_| panic!("{}: exit {}, {:?} {:?}", self.line, self.code, self.out, self.err));
+        assert_eq!((self.code, error["error"]["code"].as_str()), (code, Some(name)), "{}: {}", self.line, self.err);
+    }
+}
+
+struct Tfile {
+    config: PathBuf,
+    here: PathBuf,
+    env: Vec<(&'static str, String)>,
+}
+
+impl Tfile {
+    fn run_with(&self, input: &str, arguments: &[&str]) -> Run {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_tfile"));
+        for name in ["THIRTYFILE_URL", "THIRTYFILE_TOKEN", "THIRTYFILE_PROFILE", "THIRTYFILE_SPACE"] {
+            command.env_remove(name);
+        }
+        command.env("THIRTYFILE_CONFIG_DIR", &self.config).current_dir(&self.here).args(arguments);
+        for (name, value) in &self.env {
+            command.env(name, value);
+        }
+        let mut child = command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
+        child.stdin.take().unwrap().write_all(input.as_bytes()).unwrap();
+        let done = child.wait_with_output().unwrap();
+        Run {
+            line: arguments.join(" "),
+            code: done.status.code().unwrap(),
+            out: String::from_utf8(done.stdout).unwrap(),
+            err: String::from_utf8(done.stderr).unwrap(),
+        }
+    }
+
+    fn run(&self, arguments: &[&str]) -> Run {
+        self.run_with("", arguments)
+    }
+}
+
+fn names(list: &Value) -> Vec<&str> {
+    list["items"].as_array().unwrap_or_else(|| panic!("no items: {list}")).iter().map(|i| i["name"].as_str().unwrap()).collect()
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn files_are_worked_with_from_the_command_line() {
+    let server = start().await;
+    let full = token(&server, &["files.read", "files.write", "files.trash"]).await;
+    let read = token(&server, &["files.read"]).await;
+    let here = server.folder.join("work");
+    std::fs::create_dir_all(&here).unwrap();
+    let t = Tfile { config: server.folder.join("config"), here: here.clone(), env: Vec::new() };
+
+    // Before sign-in: help, search and schema work; commands don't
+    t.run(&["files", "list"]).fails(3, "not_signed_in");
+    assert_eq!(t.run(&["cli", "search", "upload", "a", "file"]).ok()[0]["command"], "tfile files upload");
+    assert_eq!(t.run(&["schema", "files", "trash"]).ok()["permission"], "files.trash");
+
+    // Sign in: the token comes in on stdin, and a wrong one is refused
+    t.run_with("tft_wrong_token\n", &["auth", "login", "--server", &server.address]).fails(3, "unauthorized");
+    let signed = t.run_with(&format!("{full}\n"), &["auth", "login", "--server", &server.address]).ok();
+    assert_eq!((signed["profile"].as_str(), signed["username"].as_str()), (Some("default"), Some("admin")));
+    let who = t.run(&["auth", "whoami"]);
+    assert!(!who.out.contains(&full), "the token is never shown");
+    assert_eq!(who.ok()["credential"], "api_token");
+    let listed = t.run(&["auth", "list"]);
+    assert!(!listed.out.contains(&full));
+    assert_eq!(listed.ok()["items"][0]["default"], true);
+    assert!(t.config.join("spec/default.json").is_file(), "the server's description is kept");
+
+    // A folder, files in it (one larger than a part of an upload), and listing
+    let made = t.run(&["files", "folders", "create", "Reports"]).ok();
+    assert_eq!(made["name"], "Reports");
+    let large: Vec<u8> = (0..18 * 1024 * 1024u32).map(|i| (i % 251) as u8).collect();
+    std::fs::write(here.join("large.bin"), &large).unwrap();
+    std::fs::write(here.join("note.txt"), "first\n").unwrap();
+    std::fs::write(here.join("empty.txt"), "").unwrap();
+    let uploaded = t.run(&["files", "upload", "large.bin", "note.txt", "empty.txt", "Reports"]).ok();
+    assert_eq!(uploaded["items"].as_array().unwrap().len(), 3);
+    let list = t.run(&["files", "list", "Reports"]).ok();
+    assert_eq!(names(&list), ["empty.txt", "large.bin", "note.txt"]);
+    assert_eq!(list["next"], Value::Null);
+    // A page at a time, and all of them
+    let page = t.run(&["files", "list", "Reports", "--limit", "2"]).ok();
+    assert_eq!(names(&page).len(), 2);
+    let rest = t.run(&["files", "list", "Reports", "--limit", "2", "--cursor", page["next"].as_str().unwrap()]).ok();
+    assert_eq!(names(&rest), ["note.txt"]);
+    assert_eq!(names(&t.run(&["files", "list", "Reports", "--limit", "1", "--all"]).ok()).len(), 3);
+    assert_eq!(names(&t.run(&["files", "search", "note", "--in", "/My files/Reports"]).ok()), ["note.txt"]);
+
+    // The same name again: refused unless a choice is made
+    t.run(&["files", "upload", "note.txt", "Reports"]).fails(6, "conflict");
+    t.run(&["files", "upload", "note.txt", "Reports", "--on-conflict", "keep"]).ok();
+    t.run(&["files", "upload", "note.txt", "Reports", "--on-conflict", "replace"]).fails(10, "confirmation_required");
+
+    // Downloading: to a file, into a folder, to the screen, and a folder as a ZIP file
+    t.run(&["files", "download", "Reports/large.bin", "--output", "copy.bin"]).ok();
+    assert!(std::fs::read(here.join("copy.bin")).unwrap() == large, "the file came back as it went");
+    t.run(&["files", "download", "Reports/note.txt", "--output", "copy.bin"]).fails(6, "exists");
+    std::fs::create_dir_all(here.join("into")).unwrap();
+    t.run(&["files", "download", "Reports/note.txt", "-o", "into"]).ok();
+    assert_eq!(std::fs::read_to_string(here.join("into/note.txt")).unwrap(), "first\n");
+    assert_eq!(t.run(&["files", "download", "Reports/note.txt", "-o", "-"]).out, "first\n");
+    t.run(&["files", "download", "Reports", "-o", "into"]).ok();
+    assert_eq!(&std::fs::read(here.join("into/Reports.zip")).unwrap()[..2], b"PK");
+    assert!(std::fs::read_dir(&here).unwrap().all(|f| !f.unwrap().file_name().to_string_lossy().ends_with(".part")));
+
+    // New content, only for the version that was read
+    let info = t.run(&["files", "get", "Reports/note.txt"]).ok();
+    let (id, version) = (info["node"]["id"].as_str().unwrap().to_string(), info["node"]["updated_at"].to_string());
+    let by_id = format!("id:{id}");
+    t.run_with("second\n", &["files", "content", "update", &by_id, "-", "--if-version", "1"]).fails(6, "conflict");
+    t.run_with("second\n", &["files", "content", "update", &by_id, "-", "--if-version", &version]).ok();
+    assert_eq!(t.run(&["files", "download", &by_id, "-o", "-"]).out, "second\n");
+    let versions = t.run(&["files", "versions", "list", &by_id]).ok();
+    let earlier = versions["items"][0]["id"].as_str().unwrap().to_string();
+    assert_eq!(t.run(&["files", "versions", "download", &by_id, &earlier, "-o", "-"]).out, "first\n");
+
+    // Renaming, copying and moving
+    assert_eq!(t.run(&["files", "rename", &by_id, "notes.txt"]).ok()["name"], "notes.txt");
+    t.run(&["files", "folders", "create", "Archive"]).ok();
+    assert_eq!(t.run(&["files", "copy", &by_id, "Archive"]).ok()["state"], "done");
+    t.run(&["files", "copy", &by_id, "Archive"]).fails(6, "conflict");
+    t.run(&["files", "copy", &by_id, "Archive", "--on-conflict", "skip"]).fails(2, "usage");
+    t.run(&["files", "copy", &by_id, "Archive", "--on-conflict", "keep"]).ok();
+    assert_eq!(names(&t.run(&["files", "list", "Archive"]).ok()).len(), 2);
+    let zipped = t.run(&["files", "archive", "create", "Archive", "Reports"]).ok();
+    assert_eq!(zipped["state"], "done");
+
+    // Taking away asks for --force; a dry run changes nothing
+    let dry = t.run(&["files", "trash", &by_id, "--dry-run"]).ok();
+    assert_eq!((dry["dry_run"].as_bool(), dry["body"]["ids"][0].as_str()), (Some(true), Some(id.as_str())));
+    t.run(&["files", "trash", &by_id]).fails(10, "confirmation_required");
+    t.run(&["files", "trash", &by_id, "--force"]).ok();
+    assert_eq!(names(&t.run(&["trash", "list"]).ok()), ["notes.txt"]);
+    t.run(&["trash", "restore", &by_id]).ok();
+    assert!(names(&t.run(&["files", "list", "Reports"]).ok()).contains(&"notes.txt"));
+
+    // Tags
+    let tag = t.run(&["tags", "create", "Review", "--color", "blue"]).ok();
+    let tag_id = tag["id"].to_string();
+    t.run(&["files", "tags", "update", &by_id, "--add", &tag_id]).ok();
+    assert_eq!(names(&t.run(&["tags", "items", "list", &tag_id]).ok()), ["notes.txt"]);
+
+    // What is refused
+    t.run(&["files", "get", "Nowhere"]).fails(4, "not_found");
+    t.run(&["files", "get", "id:nothing"]).fails(4, "not_found");
+    t.run(&["trash", "empty", "--force"]).fails(5, "approval_required");
+    t.run(&["files", "frobnicate"]).fails(2, "usage");
+
+    // The environment instead of a profile, with a token that only reads
+    let reader =
+        Tfile { config: server.folder.join("empty"), here: here.clone(), env: vec![("THIRTYFILE_URL", server.address.clone()), ("THIRTYFILE_TOKEN", read)] };
+    assert!(names(&reader.run(&["files", "list"]).ok()).contains(&"Reports"));
+    reader.run(&["files", "folders", "create", "No"]).fails(5, "token_permission");
+    reader.run(&["files", "upload", "note.txt", "Reports", "--on-conflict", "keep"]).fails(5, "token_permission");
+    reader.run(&["auth", "delete", "default", "--force"]).fails(2, "usage");
+
+    // Signing out forgets the token
+    t.run(&["auth", "logout", "--quiet"]).ok();
+    t.run(&["files", "list"]).fails(3, "not_signed_in");
+    assert!(!std::fs::read_to_string(t.config.join("config.json")).unwrap().contains(&full));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn single_user_mode_needs_no_token() {
+    let server = start_with(true).await;
+    let here = server.folder.join("work");
+    std::fs::create_dir_all(&here).unwrap();
+    std::fs::write(
+        here.join("hello.txt"),
+        "hello
+",
+    )
+    .unwrap();
+    let t = Tfile { config: server.folder.join("config"), here: here.clone(), env: Vec::new() };
+    assert_eq!(t.run(&["auth", "login", "--server", &server.address, "--no-token"]).ok()["profile"], "default");
+    assert_eq!(t.run(&["auth", "whoami"]).ok()["credential"], "none");
+    t.run(&["files", "upload", "hello.txt", "."]).ok();
+    assert_eq!(
+        std::fs::read_to_string(server.folder.join("files/hello.txt")).unwrap(),
+        "hello
+"
+    );
+    assert_eq!(names(&t.run(&["files", "list"]).ok()), ["hello.txt"]);
+    // Or from the environment, without signing in
+    let env = Tfile { config: server.folder.join("empty"), here, env: vec![("THIRTYFILE_URL", server.address.clone())] };
+    assert_eq!(
+        env.run(&["files", "download", "hello.txt", "-o", "-"]).out,
+        "hello
+"
+    );
+}
