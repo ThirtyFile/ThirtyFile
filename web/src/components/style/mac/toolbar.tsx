@@ -203,7 +203,7 @@ function ViewOptions({ p, s }: { p: ExplorerProps; s: ExplorerState }) {
       </DropdownMenuCheckboxItem>
       {p.onShowHiddenChange && (
         <DropdownMenuCheckboxItem checked={!p.hideHidden} onCheckedChange={p.onShowHiddenChange} closeOnClick>
-          {t("Show hidden files")}
+          <EyeIcon aria-hidden="true" /> {t("Show hidden files")}
         </DropdownMenuCheckboxItem>
       )}
     </>

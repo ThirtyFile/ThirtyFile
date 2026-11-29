@@ -8,6 +8,7 @@ import {
   CopyIcon,
   EllipsisIcon,
   Columns3Icon,
+  EyeIcon,
   GroupIcon,
   KeyboardIcon,
   LayoutListIcon,
@@ -154,7 +155,7 @@ export function windowsToolbar(p: ExplorerProps, s: ExplorerState, a: ExplorerAc
           </DropdownMenuCheckboxItem>
           {p.onShowHiddenChange && (
             <DropdownMenuCheckboxItem checked={!p.hideHidden} onCheckedChange={p.onShowHiddenChange} closeOnClick>
-              {t("Show hidden files")}
+              <EyeIcon aria-hidden="true" /> {t("Show hidden files")}
             </DropdownMenuCheckboxItem>
           )}
         </DropdownMenuContent>

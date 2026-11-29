@@ -659,7 +659,8 @@ mod tests {
         let q = ListQuery { offset: Some(1), limit: Some(1), hide_hidden: true, ..Default::default() };
         let Json(Listing::Page { items, total, .. }) = children(state(), amy.clone(), root(), Query(q)).await.unwrap() else { panic!("expected a page") };
         assert_eq!(total, Some(2));
-        assert_eq!(items.into_iter().map(|n| n.id).collect::<Vec<_>>(), [file.clone()]);
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0].id, file);
         for (item, expected) in [(file.clone(), Some(1)), (hidden_file, None)] {
             let q = PositionQuery { item, sort: None, order: None, hide_hidden: true };
             let Json(pos) = position(state(), amy.clone(), root(), Query(q)).await.unwrap();
