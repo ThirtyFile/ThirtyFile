@@ -729,6 +729,46 @@
         ],
         "type": "object"
       },
+      "LeftOut": {
+        "description": "Something in a folder that isn't shown, and why",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/LeftOutReason"
+          }
+        },
+        "required": [
+          "name",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "LeftOutReason": {
+        "oneOf": [
+          {
+            "const": "link",
+            "description": "A symbolic link to a place outside the folders shown, or to nothing",
+            "type": "string"
+          },
+          {
+            "const": "mount",
+            "description": "Another disk mounted there that isn't shown (more than single-user mode shows)",
+            "type": "string"
+          },
+          {
+            "const": "name",
+            "description": "A name that isn't valid text or holds control characters",
+            "type": "string"
+          },
+          {
+            "const": "other",
+            "description": "Neither a file nor a folder (a socket, a device, a pipe)",
+            "type": "string"
+          }
+        ]
+      },
       "LinkMakers": {
         "description": "Who may make share links of a space's items (`drives.link_makers`), besides what their account allows",
         "oneOf": [
@@ -1873,6 +1913,36 @@
             "type": "string"
           }
         ]
+      },
+      "Shortcuts": {
+        "description": "A folder's shortcuts, and what it holds that isn't shown at all",
+        "properties": {
+          "left_out": {
+            "description": "What the folder holds that is neither an item nor a shortcut (at most 50, by name)",
+            "items": {
+              "$ref": "#/components/schemas/LeftOut"
+            },
+            "type": "array"
+          },
+          "left_out_total": {
+            "description": "How many such things the folder holds",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "shortcuts": {
+            "items": {
+              "$ref": "#/components/schemas/Shortcut"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "shortcuts",
+          "left_out",
+          "left_out_total"
+        ],
+        "type": "object"
       },
       "SmartFolder": {
         "properties": {
@@ -3745,10 +3815,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/Shortcut"
-                  },
-                  "type": "array"
+                  "$ref": "#/components/schemas/Shortcuts"
                 }
               }
             },
@@ -3758,7 +3825,7 @@
             "$ref": "#/components/responses/Error"
           }
         },
-        "summary": "List the shortcuts in a folder: mounts and links that open elsewhere (single-user mode)",
+        "summary": "List the shortcuts in a folder (mounts and links that open elsewhere) and what it holds that isn't shown (single-user mode)",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.read",
         "x-thirtyfile-stability": "beta"

@@ -592,14 +592,33 @@ mod tests {
         link(home.clone(), "home");
         link(base.join("outside"), "outside");
         link(base.join("missing"), "broken");
+        // Neither a file nor a folder, and a name that can't be shown
+        let fifo = std::ffi::CString::new(home.join("pipe").to_string_lossy().as_bytes()).unwrap();
+        // SAFETY: a NUL-terminated path
+        assert_eq!(unsafe { libc::mkfifo(fifo.as_ptr(), 0o600) }, 0);
+        crate::testutil::write_old(&home.join("two\nlines.txt"), b"x");
         let env = crate::testutil::single_user_env(&home).await;
         let app = crate::app::routes::router(env.st.clone());
         let (_, me) = call(&app, Method::GET, "/api/auth/me", &[], None).await;
         let root = me["root_id"].as_str().unwrap().to_string();
         let drive = env.drive_of(&root).await;
         crate::folders::scan(&env.st, &drive).await.unwrap();
-        let (status, found) = call(&app, Method::GET, &format!("/api/nodes/{root}/shortcuts"), &[], None).await;
-        assert_eq!(status, StatusCode::OK, "{found}");
+        let (status, body) = call(&app, Method::GET, &format!("/api/nodes/{root}/shortcuts"), &[], None).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        // What leads elsewhere, or nowhere, isn't a shortcut: it is named as left out, so the folder doesn't look emptier
+        // than it is
+        assert_eq!(
+            body["left_out"],
+            serde_json::json!([
+                { "name": "broken", "reason": "link" },
+                { "name": "outside", "reason": "link" },
+                { "name": "pipe", "reason": "other" },
+                { "name": "two\u{fffd}lines.txt", "reason": "name" },
+            ]),
+            "{body}"
+        );
+        assert_eq!(body["left_out_total"], 4);
+        let found = &body["shortcuts"];
         let names: Vec<&str> = found.as_array().unwrap().iter().filter_map(|s| s["name"].as_str()).collect();
         assert_eq!(names, ["app", "home", "notes.txt"], "{found}");
         let (app_id, _) = env.node_at(&drive, "projects/app").await.unwrap();

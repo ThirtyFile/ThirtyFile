@@ -275,7 +275,10 @@ function Column({
   const windows = useFolderWindows(folder?.id, sort.key, sort.order, enabled && !open && !!folder, p.hideHidden);
   const items = windows.list;
   // Its shortcuts (single-user mode) at the top, as in the open folder's column (explorer/state): once it is all there
-  const shortcuts = useShortcuts(folder?.id, enabled && !open);
+  const found = useShortcuts(folder?.id, enabled && !open);
+  const shortcuts = found?.shortcuts;
+  /** The folder holds what isn't shown (single-user mode): it isn't said to be empty */
+  const leftOut = (open ? p.leftOut?.left_out_total : found?.left_out_total) ?? 0;
   const lead = useMemo(
     () => (items.complete ? (shortcuts ?? []).filter((sc) => !(p.hideHidden && sc.name.startsWith("."))).map((sc) => shortcutItem(sc, folder?.id)) : []),
     [items.complete, shortcuts, p.hideHidden, folder?.id],
@@ -305,7 +308,7 @@ function Column({
   // Named after its folder, but not a list: a list box may hold only its items, not a message
   const empty = (
     <div role="group" aria-label={label} className="px-3 py-4 text-xs text-muted-foreground">
-      {p.hideHidden ? t("No items to display.") : t("This folder is empty.")}
+      {p.hideHidden || leftOut > 0 ? t("No items to display.") : t("This folder is empty.")}
     </div>
   );
   let body: ReactNode;

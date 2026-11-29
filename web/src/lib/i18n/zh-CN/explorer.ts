@@ -6,6 +6,12 @@ export default {
   "Show status bar": "显示状态栏",
   "Show hidden files": "显示隐藏文件",
   "Shortcuts": "快捷方式",
+  "links to places outside the folders shown": "指向所显示文件夹以外位置的链接",
+  "disks mounted here that aren't shown": "挂载在这里、但没有显示的磁盘",
+  "names that can't be shown": "无法显示的名称",
+  "items that are neither files nor folders": "既不是文件也不是文件夹的项目",
+  "{n} item here isn't shown|{n} items here aren't shown": "这里有 {n} 个项目没有显示",
+  "{n} item here isn't shown: {reasons}|{n} items here aren't shown: {reasons}": "这里有 {n} 个项目没有显示：{reasons}",
   "A disk or folder mounted here": "挂载在这里的磁盘或文件夹",
   "A link to another place": "指向其他位置的链接",
 

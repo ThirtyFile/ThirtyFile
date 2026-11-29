@@ -6,6 +6,12 @@ export default {
   "Show status bar": "顯示狀態列",
   "Show hidden files": "顯示隱藏檔案",
   "Shortcuts": "捷徑",
+  "links to places outside the folders shown": "連到所顯示資料夾以外位置的連結",
+  "disks mounted here that aren't shown": "掛載在這裡、但沒有顯示的磁碟",
+  "names that can't be shown": "無法顯示的名稱",
+  "items that are neither files nor folders": "不是檔案也不是資料夾的項目",
+  "{n} item here isn't shown|{n} items here aren't shown": "這裡有 {n} 個項目沒有顯示",
+  "{n} item here isn't shown: {reasons}|{n} items here aren't shown: {reasons}": "這裡有 {n} 個項目沒有顯示：{reasons}",
   "A disk or folder mounted here": "掛載在這裡的磁碟或資料夾",
   "A link to another place": "連到其他位置的連結",
 
