@@ -214,17 +214,6 @@ async fn head_is_the_get_operation_and_the_spec_needs_a_sign_in() {
 
 // ───────────── server/openapi.json ─────────────
 
-/// Names as they are written in the document
-fn permission(p: Permission) -> &'static str {
-    match p {
-        Permission::Any => "any",
-        Permission::FilesRead => "files.read",
-        Permission::FilesWrite => "files.write",
-        Permission::FilesTrash => "files.trash",
-        Permission::FilesPurge => "files.purge",
-    }
-}
-
 fn parameter(place: &str, name: &str, required: bool, schema: Value) -> Value {
     json!({ "name": name, "in": place, "required": required, "schema": schema })
 }
@@ -246,7 +235,7 @@ fn operation(o: &Operation, d: Description) -> Value {
     if o.kind == Kind::Command {
         out.insert("x-thirtyfile-command".into(), o.id.replace('.', " ").into());
     }
-    out.insert("x-thirtyfile-permission".into(), permission(o.permission).into());
+    out.insert("x-thirtyfile-permission".into(), o.permission.name().into());
     out.insert(
         "x-thirtyfile-level".into(),
         match o.level {
@@ -345,7 +334,7 @@ fn document() -> Value {
         "info": {
             "title": "ThirtyFile API",
             "version": "0.0.0",
-            "description": "The operations a token (an app password) may call. Everything marked beta may still change."
+            "description": "The operations a token may call: an app password or an API token. An API token needs the operation's x-thirtyfile-permission, and never calls one whose x-thirtyfile-level is approval. Everything marked beta may still change."
         },
         "security": [{ "token": [] }],
         "paths": paths,

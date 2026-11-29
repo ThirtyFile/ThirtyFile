@@ -1242,4 +1242,13 @@ export default {
   "At most {n} webhooks": "最多 {n} 个 webhook",
   "Webhook not found": "找不到该 webhook",
   "not sent within a day": "一天内未能发出",
+  "Choose what the API token may do: read files, also change them, or also move them to the trash": "请选择 API 令牌可以做什么：读取文件、同时更改文件，或再加上移到回收站",
+  "Give the API token a name of at most 60 characters": "请为 API 令牌命名，最多 60 个字符",
+  "An API token can be valid for 1 to 365 days": "API 令牌的有效期为 1 到 365 天",
+  "You can have at most 50 API tokens. Remove one you no longer use first.": "最多只能有 50 个 API 令牌。请先移除不再使用的令牌。",
+  "API token not found": "找不到该 API 令牌",
+  "This API token needs the permission {permission}": "此 API 令牌需要 {permission} 权限",
+  "Wrong or expired API token": "API 令牌错误或已过期",
+  "An API token can't do this: do it in the browser": "API 令牌无法执行此操作，请在浏览器中进行",
+  "An API token can't share": "API 令牌不能分享",
 } satisfies Record<string, string>;

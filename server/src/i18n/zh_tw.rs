@@ -73,6 +73,8 @@ pub(super) const TEXTS: &[(Text, &str)] = &[
     ),
     (AppPasswordReadOnly, "只能讀取檔案"),
     (AppPasswordReadWrite, "可讀取及變更檔案"),
+    (ApiTokenSubject, "你的帳號建立了 API 權杖「{name}」"),
+    (ApiTokenBody, "你的帳號剛建立了 API 權杖「{name}」，來源位址 {ip}。\n\n如果不是你建立的，請在帳號選單的「API 權杖」中移除它，並變更你的密碼。\n"),
     // New sign-in method
     (SignInMethodSubject, "你的帳號連結了 {provider} 帳號"),
     (

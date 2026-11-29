@@ -9,6 +9,7 @@ use super::{Crumb, DRIVE_COLS, Drive, NODE_COLS, Node, get_drive, get_node, reso
 use crate::{
     auth::User,
     error::{AppError, AppResult},
+    operations::Permission,
     util::now,
 };
 
@@ -97,6 +98,19 @@ pub enum Need {
 
 /// Effective capability = role ∩ the user account's own permissions
 pub fn allows(user: &User, role: Role, need: Need) -> AppResult<()> {
+    // An API token narrows what its account may do. An operation is checked for the token's permission before it runs;
+    // this holds for what an operation does besides, such as replacing an item, which moves one to the trash
+    if let Some(token) = &user.api_token {
+        let needed = match need {
+            Need::Read => Permission::FilesRead,
+            Need::Add | Need::Write | Need::Move => Permission::FilesWrite,
+            Need::Delete => Permission::FilesTrash,
+            Need::Share => return Err(AppError::forbidden("An API token can't share")),
+        };
+        if !token.permits(needed) {
+            return Err(crate::auth::api_tokens::lacks(needed));
+        }
+    }
     let ok = match need {
         Need::Read => true,
         Need::Add => role >= Role::Contributor && (user.can_write || user.is_admin()),
@@ -465,7 +479,8 @@ impl<'tx, 'db> TrashAccess<'tx, 'db> {
             || actor.protocol_key.is_some()
             || actor.sftp_credential.is_some()
             || actor.ftp_credential.is_some()
-            || actor.activity_source.is_some();
+            // (an API token names itself in the log but, like an app password, is checked when the request signs in)
+            || (actor.activity_source.is_some() && actor.api_token.is_none());
         Ok(Self { tx, actor, scoped })
     }
 

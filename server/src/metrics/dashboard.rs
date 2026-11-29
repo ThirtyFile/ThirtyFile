@@ -22,7 +22,7 @@ pub const STEP: i64 = 300;
 /// How long figures are kept
 const KEEP: i64 = 8 * 86400;
 /// The sign-in events that count as a failed sign-in
-const FAILED: [&str; 7] = ["bad_password", "unknown_user", "locked", "2fa_failed", "app_password_failed", "ftp_failed", "password_off"];
+const FAILED: [&str; 8] = ["bad_password", "unknown_user", "locked", "2fa_failed", "app_password_failed", "api_token_failed", "ftp_failed", "password_off"];
 
 /// How the figures of a series become one when the page asks for a week (30 minutes at a time)
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -248,7 +248,7 @@ pub async fn get(State(st): State<AppState>, _: Admin, Query(q): Query<Span>) ->
             .fetch_all(&st.db)
             .await?;
     let failed: Vec<(i64, String, String, String)> = sqlx::query_as(
-        "SELECT at, event, username, ip FROM login_log WHERE event IN ('bad_password', 'unknown_user', 'locked', '2fa_failed', 'app_password_failed', 'ftp_failed', 'password_off') ORDER BY id DESC LIMIT 5",
+        "SELECT at, event, username, ip FROM login_log WHERE event IN ('bad_password', 'unknown_user', 'locked', '2fa_failed', 'app_password_failed', 'api_token_failed', 'ftp_failed', 'password_off') ORDER BY id DESC LIMIT 5",
     )
     .fetch_all(&st.db)
     .await?;

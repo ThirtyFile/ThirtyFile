@@ -126,6 +126,8 @@ async fn api_shapes_match_the_recorded_ones() {
     record("SftpKey", &call(&app, &me, Method::POST, "/api/auth/sftp-keys", Some(json!({ "name": "Laptop", "public_key": public, "password": password }))).await);
     let app_password = json!({ "name": "Backup", "scope": "read", "password": password });
     record("NewAppPassword", &call(&app, &me, Method::POST, "/api/auth/app-passwords", Some(app_password)).await);
+    let api_token = json!({ "name": "Agent", "permissions": ["files.read"], "password": password });
+    record("NewApiToken", &call(&app, &me, Method::POST, "/api/auth/api-tokens", Some(api_token)).await);
     record("AppPassword", &call(&app, &me, Method::GET, "/api/auth/app-passwords", None).await[0]);
 
     // Administrator alerts: the settings with their secret kept, what is wrong now and the latest messages

@@ -12,6 +12,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { ROLE_LABEL } from "@/lib/drives";
 import { t, tServer } from "@/lib/i18n";
 import { errorMessage, formatDateTime } from "@/lib/utils";
+import { apiTokenAccess } from "@/lib/apiTokens";
 
 /** How often a review can be asked for, in days (0: never) */
 const EVERY = [0, 30, 90, 180, 365];
@@ -173,7 +174,7 @@ export function AccessReviewPage() {
                       ))}
                     </ul>
                   )}
-                  {(p.app_passwords.length > 0 || p.ssh_keys.length > 0) && (
+                  {(p.app_passwords.length > 0 || p.api_tokens.length > 0 || p.ssh_keys.length > 0) && (
                     <p className="text-muted-foreground">
                       {[
                         ...p.app_passwords.map((a) =>
@@ -182,6 +183,9 @@ export function AccessReviewPage() {
                             access: a.scope === "read" ? t("Read files only") : t("Read and change files"),
                             time: until(a.last_used_at),
                           }),
+                        ),
+                        ...p.api_tokens.map((a) =>
+                          t("API token “{name}” ({access}), last used {time}", { name: a.name, access: apiTokenAccess(a.permissions), time: until(a.last_used_at) }),
                         ),
                         ...p.ssh_keys.map((k) => t("SSH key “{name}”, last used {time}", { name: k.name, time: until(k.last_used_at) })),
                       ].join(" · ")}
@@ -366,6 +370,7 @@ const PEOPLE_CSV: CsvColumn<PersonRow>[] = [
   { header: t("Through"), value: ({ x }) => (x ? (x.via === "direct" ? t("Directly") : x.via === "group" ? (x.group ?? "") : t("Everyone")) : "") },
   { header: t("Until"), value: ({ x }) => time(x?.expires_at ?? null) },
   { header: t("App passwords"), value: ({ p }) => p.app_passwords.map((a) => a.name).join(", ") },
+  { header: t("API tokens"), value: ({ p }) => p.api_tokens.map((a) => a.name).join(", ") },
   { header: t("SSH keys"), value: ({ p }) => p.ssh_keys.map((k) => k.name).join(", ") },
 ];
 const ENDING_CSV: CsvColumn<AccessReview["expiring"][number]>[] = [

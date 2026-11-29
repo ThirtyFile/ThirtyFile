@@ -99,13 +99,13 @@
         <h2 id="users">使用者</h2>
         <p>開啟<strong>控制台 › 使用者</strong>。要查詢使用者，在右上角搜尋框輸入部分使用者名稱、顯示名稱或電子郵件位址。</p>
         <ul>
-          <li>使用使用者名稱和初始密碼<strong>建立</strong>帳號。使用者首次登入時，必須先選擇自己的密碼，才能繼續其他操作；管理員為其設定新密碼後也一樣。設定新密碼還會讓所有裝置登出，並移除應用程式密碼、密碼重設連結和<a href="sign-in.html#link">關聯的登入方式</a>。</li>
+          <li>使用使用者名稱和初始密碼<strong>建立</strong>帳號。使用者首次登入時，必須先選擇自己的密碼，才能繼續其他操作；管理員為其設定新密碼後也一樣。設定新密碼還會讓所有裝置登出，並移除應用程式密碼、API 權杖、密碼重設連結和<a href="sign-in.html#link">關聯的登入方式</a>。</li>
           <li><strong>角色</strong>：管理員可以開啟控制台，一般使用者不能。</li>
           <li><strong>權限</strong>：<strong>編輯</strong>（含上傳）、<strong>刪除</strong>和<strong>分享</strong>。<strong>分享</strong>包括分享連結、<strong>共用給…</strong>和管理空間成員，個人空間也適用。沒有這些權限的帳號只能檢視。清單的<strong>權限</strong>列使用相同名稱。</li>
           <li><strong>空間大小</strong>：使用者允許儲存的資料量。<code>0</code> 表示不限制。</li>
           <li><strong>建立「我的檔案」</strong>：決定是否給使用者<a href="#personal">個人空間</a>及其儲存位置。兩項初始值都採用<strong>控制台 › 一般</strong>設定。</li>
-          <li><strong>停用</strong>帳號可阻止登入，不刪除檔案。其<a href="account.html#app-passwords">應用程式密碼</a>也會失效。</li>
-          <li><strong>重設兩步驟驗證</strong>適用於遺失手機和復原碼的使用者。與重設密碼一樣，會讓所有裝置登出，並移除<a href="account.html#app-passwords">應用程式密碼</a>。名稱旁的盾牌表示已開啟兩步驟驗證。</li>
+          <li><strong>停用</strong>帳號可阻止登入，不刪除檔案。其<a href="account.html#app-passwords">應用程式密碼</a>和 <a href="account.html#api-tokens">API 權杖</a>也會失效。</li>
+          <li><strong>重設兩步驟驗證</strong>適用於遺失手機和復原碼的使用者。與重設密碼一樣，會讓所有裝置登出，並移除<a href="account.html#app-passwords">應用程式密碼</a>和 <a href="account.html#api-tokens">API 權杖</a>。名稱旁的盾牌表示已開啟兩步驟驗證。</li>
           <li><strong>裝置</strong>列出使用者已登入的瀏覽器。可讓單一裝置登出，或透過<strong>登出所有裝置</strong>讓全部登出。操作會記錄在活動紀錄和該使用者的登入紀錄中。</li>
         </ul>
         <p>設定新密碼、變更角色、重設兩步驟驗證和建立管理員會讓別人能使用帳號；<strong>控制台 › 電子郵件</strong>和<strong>控制台 › 單一登入</strong>的設定則決定重設密碼的郵件寄到哪裡、誰能登入。所以這些操作都會先要求輸入你自己的密碼，有開啟兩步驟驗證時還要輸入驗證碼。若你使用單一登入，請在登入後 10 分鐘內進行。</p>
@@ -237,7 +237,7 @@ def genuine(secret: str, headers, body: bytes) -> bool:
         <ul>
           <li><strong>空間與資料夾：</strong>每個團隊空間與公司空間的成員及其角色、空間內單獨分享的資料夾，以及受限資料夾與其中有存取權的人。個人空間只顯示數量：每個人分享了多少項目，從不顯示名稱。</li>
           <li><strong>有結束日期的存取權</strong>，最快到期的排在最前。</li>
-          <li><strong>人員：</strong>每個帳號（或只顯示訪客）經由授權可存取的每個空間與資料夾，包含直接授權、透過群組或「所有人」，以及角色與結束日期；還有其應用程式密碼與 SSH 金鑰及上次使用時間。</li>
+          <li><strong>人員：</strong>每個帳號（或只顯示訪客）經由授權可存取的每個空間與資料夾，包含直接授權、透過群組或「所有人」，以及角色與結束日期；還有其應用程式密碼、API 權杖與 SSH 金鑰及上次使用時間。</li>
           <li><strong>外部存取：</strong>分享連結（建立者、期限、是否有密碼、上次開啟時間）、S3 金鑰與 FTP 接收資料夾。</li>
         </ul>
         <p>已結束的項目不會列出。管理員本身的存取權也不會列出：管理員不需授權即可管理團隊與公司空間。每個部分都能匯出 CSV，按<strong>列印</strong>可列印整頁。在<strong>定期審查</strong>中選擇間隔（每 30、90、180 或 365 天），到期時會通知管理員；完成後按<strong>標記為已審查</strong>，此動作會記錄在活動紀錄中，下次審查從此時起算。</p>

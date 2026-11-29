@@ -7,7 +7,8 @@
 //!   files" administrators) is almost full. Told once, and again only after the space had room again
 //! - `access_expiring`: access given to them ends within three days. Not told when the access was given with that
 //!   short an expiry in the first place: the `shared` notification already said when it ends
-//! - `app_password`: an app password was made for their account (so one made by someone else doesn't go unnoticed)
+//! - `app_password`: an app password or an API token was made for their account (so one made by someone else doesn't go
+//!   unnoticed)
 //! - `sign_in_method`: a Microsoft, Google, GitHub or other account was linked to theirs, and can now sign in to it
 //! - `link_upload`: files arrived through a share link they made that accepts files. Files through the same link
 //!   within an hour count up the unread notification instead of adding one (and send no further email)
@@ -543,8 +544,12 @@ fn link_upload_text(d: &Value, name: &str, lang: Lang) -> (String, String) {
     (tr(lang, Text::LinkUploadSubject, &vars), tr(lang, Text::LinkUploadBody, &vars))
 }
 
-/// An app password was created for the account
+/// An app password or an API token was created for the account
 fn app_password_text(d: &Value, lang: Lang) -> (String, String) {
+    if d["api_token"].as_bool() == Some(true) {
+        let vars = [("name", d["name"].as_str().unwrap_or_default()), ("ip", d["ip"].as_str().unwrap_or_default())];
+        return (tr(lang, Text::ApiTokenSubject, &vars), tr(lang, Text::ApiTokenBody, &vars));
+    }
     let read_only = d["scope"].as_str() == Some("read");
     let access = tr(lang, if read_only { Text::AppPasswordReadOnly } else { Text::AppPasswordReadWrite }, &[]);
     let vars = [("name", d["name"].as_str().unwrap_or_default()), ("access", &access), ("ip", d["ip"].as_str().unwrap_or_default())];

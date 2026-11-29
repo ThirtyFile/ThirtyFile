@@ -1242,4 +1242,13 @@ export default {
   "At most {n} webhooks": "最多 {n} 個 webhook",
   "Webhook not found": "找不到這個 webhook",
   "not sent within a day": "一天內未能送出",
+  "Choose what the API token may do: read files, also change them, or also move them to the trash": "請選擇 API 權杖可以做什麼：讀取檔案、同時變更檔案，或再加上移到垃圾桶",
+  "Give the API token a name of at most 60 characters": "請為 API 權杖命名，最多 60 個字元",
+  "An API token can be valid for 1 to 365 days": "API 權杖的有效期間為 1 到 365 天",
+  "You can have at most 50 API tokens. Remove one you no longer use first.": "最多只能有 50 個 API 權杖。請先移除不再使用的權杖。",
+  "API token not found": "找不到這個 API 權杖",
+  "This API token needs the permission {permission}": "此 API 權杖需要 {permission} 權限",
+  "Wrong or expired API token": "API 權杖錯誤或已過期",
+  "An API token can't do this: do it in the browser": "API 權杖無法執行這個操作，請在瀏覽器中進行",
+  "An API token can't share": "API 權杖不能分享",
 } satisfies Record<string, string>;

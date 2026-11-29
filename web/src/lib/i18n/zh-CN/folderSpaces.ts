@@ -14,7 +14,6 @@ export default {
   "For your security, accounts can only be linked within 10 minutes of signing in.": "为了安全，只能在登录后 10 分钟内关联账号。",
   "Code from your app, or a recovery code": "验证器应用中的验证码或恢复码",
   "New app password": "新的应用密码",
-  "An app password is created for your account": "你的账号创建了应用密码",
   "An app password “{name}” was created for your account": "你的账号创建了应用密码“{name}”",
   "From {ip}. If you didn't create it, remove it under App passwords and change your password.": "来源地址 {ip}。如果不是你创建的，请在“应用密码”中移除它，并修改你的密码。",
   "New sign-in method": "新的登录方式",

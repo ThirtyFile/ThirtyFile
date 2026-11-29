@@ -2238,7 +2238,7 @@
     }
   },
   "info": {
-    "description": "The operations a token (an app password) may call. Everything marked beta may still change.",
+    "description": "The operations a token may call: an app password or an API token. An API token needs the operation's x-thirtyfile-permission, and never calls one whose x-thirtyfile-level is approval. Everything marked beta may still change.",
     "title": "ThirtyFile API",
     "version": "0.0.0"
   },

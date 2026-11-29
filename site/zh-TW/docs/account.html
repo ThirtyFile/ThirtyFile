@@ -87,6 +87,7 @@
             <li><a href="#passkeys">密碼金鑰</a></li>
             <li><a href="#devices">已登入裝置</a></li>
             <li><a href="#app-passwords">應用程式密碼</a></li>
+            <li><a href="#api-tokens">API 權杖</a></li>
             <li><a href="#language">語言</a></li>
             <li><a href="#style">介面風格</a></li>
             <li><a href="#history">登入紀錄</a></li>
@@ -147,11 +148,27 @@ curl -u "amy:tfa_…" -o report.pdf "https://drive.example.com/api/files/&lt;fil
           <li><strong>錯誤</strong>以 JSON 回傳：<code>{"error": "…"}</code>，訊息為英文，有時另附給程式用的 <code>"code"</code>（例如 <code>upload_discarded</code>）。</li>
           <li><strong>狀態碼</strong>：<code>400</code> 無法照要求進行（名稱無效，或超過上限，例如 50 組應用程式密碼）；<code>401</code> 未登入，或應用程式密碼無效；<code>403</code> 看得到項目，但不能對它這樣做；<code>404</code> 不存在，或不是你看得到的（沒有存取權的項目一律回「找不到」，不透露它是否存在）；<code>409</code> 衝突（名稱已被使用、期間有變動）；<code>413</code> 超過上限或空間大小；<code>429</code> 同時太多，請稍後再試；<code>507</code> 伺服器磁碟空間不足。</li>
           <li><strong>清單</strong>：資料夾的項目以陣列回傳。加上 <code>?limit=</code> 時改為分頁，回傳 <code>{"items": […], "next": "…"}</code>：把 <code>next</code> 當作 <code>?after=</code> 取下一頁，直到沒有 <code>next</code>。</li>
-          <li><strong>API 說明</strong>：<code>GET /api/spec</code> 以 OpenAPI 文件列出應用程式密碼可以呼叫的操作，以及參數和回應。目前仍是 beta：操作和欄位可能變動。</li>
+          <li><strong>API 說明</strong>：<code>GET /api/spec</code> 以 OpenAPI 文件列出應用程式密碼或 API 權杖可以呼叫的操作，以及參數和回應。目前仍是 beta：操作和欄位可能變動。</li>
         </ul>
         <p>應用程式密碼也能讓檔案在檔案總管、Finder 或相容的手機檔案 App 中顯示為磁碟機：參閱<a href="webdav.html">連線為網路磁碟機</a>。</p>
         <p>應用程式密碼僅用於檔案操作：瀏覽、搜尋、下載、上傳，以及整理檔案與資料夾。不能修改帳號密碼、建立應用程式密碼、關聯登入方式、建立分享連結或使用控制台，也不會取得 cookie。唯讀應用程式密碼會被拒絕執行任何更改操作。</p>
-        <div class="note">修改密碼、管理員重設密碼或重設兩步驟驗證，都會移除所有應用程式密碼；之後需重新建立。讓裝置登出不會影響應用程式密碼，請主動移除不再信任的密碼。帳號被停用或刪除後，應用程式密碼隨即失效。錯誤的應用程式密碼與錯誤的登入密碼共用同一限制：同一位址失敗 30 次後，必須等待 15 分鐘。</div>
+        <div class="note">修改密碼、管理員重設密碼或重設兩步驟驗證，都會移除所有應用程式密碼和 API 權杖；之後需重新建立。讓裝置登出不會影響應用程式密碼，請主動移除不再信任的密碼。帳號被停用或刪除後，應用程式密碼隨即失效。錯誤的應用程式密碼與錯誤的登入密碼共用同一限制：同一位址失敗 30 次後，必須等待 15 分鐘。</div>
+
+        <h2 id="api-tokens">API 權杖</h2>
+        <p>呼叫 API 的程式和 AI Agent 可以改用 <strong>API 權杖</strong>，而不是應用程式密碼。它能做的事更少，而且一定會到期。在帳號選單的 <strong>API 權杖</strong>中建立。</p>
+        <ul>
+          <li>填寫<strong>名稱</strong>，選擇<strong>存取權</strong>和<strong>到期時間</strong>：7、30、90 或 365 天後。和應用程式密碼一樣，建立時要再輸入一次密碼，並會收到通知。</li>
+          <li><strong>只能讀取檔案</strong>：瀏覽、搜尋和下載。</li>
+          <li><strong>可讀取及變更檔案</strong>：另可上傳、建立、重新命名、搬移、複製、製作和解壓縮 ZIP 檔、修改 PDF 檔和標籤。它不能把任何東西移到垃圾桶，所以無法取代同名項目，也不能把項目搬到其他空間。</li>
+          <li><strong>讀取、變更，以及移到垃圾桶和還原</strong>：再加上這些。</li>
+          <li>任何 API 權杖都不能永久刪除內容、清空垃圾桶、分享、變更你的帳號或使用控制台，能做的事也永遠不超過你的帳號當下的權限。</li>
+          <li><a href="logs.html">活動紀錄</a>會寫明變更是透過哪個權杖做的，讓你分得出哪些是程式做的、哪些是你做的。</li>
+          <li><strong>移除</strong>後，使用它的程式立即停止運作。修改或重設密碼會移除所有 API 權杖，和應用程式密碼相同。</li>
+        </ul>
+        <p>用 <code>Authorization</code> 標頭傳送。它只能用於 API：<a href="webdav.html">WebDAV</a> 和 <a href="protocols.html">SFTP</a> 使用應用程式密碼。</p>
+        <pre><code>curl -H "Authorization: Bearer tft_…" https://drive.example.com/api/auth/me</code></pre>
+        <p>超出權杖權限的要求會回 <code>403</code> 和代碼 <code>token_permission</code>；只有本人能做的操作則是 <code>approval_required</code>。</p>
+
         <h2 id="language">語言</h2>
         <p>帳號選單中的<strong>語言</strong>決定 ThirtyFile 的顯示語言。選擇會隨帳號儲存，因此在其他電腦和手機登入後也會使用同一語言。尚未選擇時，使用管理員設定的預設語言或瀏覽器語言。登入頁和分享連結使用瀏覽器語言，或頁面底部清單中選擇的語言。</p>
         <h2 id="style">介面風格</h2>

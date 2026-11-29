@@ -119,6 +119,8 @@ texts! {
     AppPasswordBody = "The app password “{name}” ({access}) was just created for your account, from {ip}.\n\nIf you didn't create it, remove it under App passwords in the account menu and change your password.\n",
     AppPasswordReadOnly = "read files only",
     AppPasswordReadWrite = "read and change files",
+    ApiTokenSubject = "An API token “{name}” was created for your account",
+    ApiTokenBody = "The API token “{name}” was just created for your account, from {ip}.\n\nIf you didn't create it, remove it under API tokens in the account menu and change your password.\n",
 
     // ───── New sign-in method ─────
     SignInMethodSubject = "A {provider} account was linked to your account",
