@@ -78,13 +78,14 @@
       </nav>
       <main id="content" class="article">
 <h1>AI エージェント</h1>
-<p class="lead">コマンドを実行できる AI エージェントは、<a href="cli.html"><code>tfile</code></a> でファイルを扱えます。何をしてよいかはあなたが選び、何をしたかも確認できます。</p>
+<p class="lead">AI エージェントは、<a href="cli.html"><code>tfile</code></a> のコマンドを実行するか <a href="#mcp">MCP</a> を通して、ファイルを扱えます。何をしてよいかはあなたが選び、何をしたかも確認できます。</p>
         <details class="guide-toc">
           <summary>このページの内容</summary>
           <ol>
             <li><a href="#token">専用のトークンを渡す</a></li>
             <li><a href="#setup">設定する</a></li>
             <li><a href="#tell">使い方を伝える</a></li>
+            <li><a href="#mcp">MCP サーバーとしてつなぐ</a></li>
             <li><a href="#protection">守りになる仕組み</a></li>
             <li><a href="#instructions">ファイルに隠された指示</a></li>
           </ol>
@@ -94,7 +95,7 @@
   <li>エージェントごとに <a href="account.html#api-tokens">API トークン</a>を作り、どれかわかる名前を付けます。</li>
   <li>作業に必要な最小の権限にします。まず<strong>ファイルの読み取りのみ</strong>から始めます。</li>
   <li>有効期間は短くし、作業が終わったら削除します。</li>
-  <li>トークンを特定のフォルダーに限定することはまだできません。一部のファイルだけを扱わせるには、別のアカウントを作ってそのフォルダーだけを共有し、そのアカウントでトークンを作ります。</li>
+  <li>一部のファイルだけを扱わせるには、トークンを作るときに 1 つのフォルダーに限定します（<strong>フォルダー</strong>）。そのフォルダーの外は見ることも変更することもできなくなります。</li>
 </ul>
 <h2 id="setup">設定する</h2>
 <p>エージェントの実行環境にアドレスとトークンを渡します。ディスクには何も保存されません。</p><pre><code>export THIRTYFILE_URL=https://drive.example.com
@@ -104,6 +105,22 @@ tfile auth activate assistant .</code></pre><div class="note">トークンをチ
 <p>プロジェクトには <a href="https://github.com/ThirtyFile/ThirtyFile/blob/main/skills/tfile/SKILL.md"><code>tfile</code> のスキルファイル</a>があります。エージェントのスキルフォルダーに置くか、指示に次の一文を加えます。</p><pre><code>Use the tfile command for files in ThirtyFile. Find commands with `tfile cli search`, describe them with `tfile schema`, and show changes with --dry-run first.</code></pre><p>あとはエージェントが自分で調べます。</p><pre><code>tfile cli search "move files into a folder"
 tfile schema files move
 tfile files move --help</code></pre>
+<h2 id="mcp">MCP サーバーとしてつなぐ</h2>
+<p>Claude Code、Claude Desktop、Codex、Cursor など MCP（Model Context Protocol）に対応した AI ツールは、<code>tfile mcp</code> を起動し、コマンドを実行せずにファイルを扱えます。ほかの <code>tfile</code> コマンドと同じく、使用中のプロファイルを使います。先に上の手順で設定してください。</p>
+<p>Claude Code では次のようにします。</p><pre><code>claude mcp add thirtyfile -- tfile mcp</code></pre><p>ほかの多くのツールは、次の形式の設定ファイルを使います。<code>--profile</code> で既定以外のプロファイルを選べます。</p><pre><code>{
+  "mcpServers": {
+    "thirtyfile": {
+      "command": "tfile",
+      "args": ["mcp", "--profile", "assistant"]
+    }
+  }
+}</code></pre><p>ツールは 3 つです。</p>
+<ul>
+  <li><strong>search</strong> は、作業に合う操作と、それぞれに必要なものを探します。</li>
+  <li><strong>read</strong> は、読み取るだけの操作を実行します。一覧、検索、項目の詳細、1 MB までのファイルの中身です。それより大きいファイルは <code>tfile files download</code> でダウンロードします。</li>
+  <li><strong>execute</strong> は、変更を伴う操作を実行します。フォルダーの作成、小さなファイルのアップロード、名前の変更、移動、ごみ箱への移動です。</li>
+</ul>
+<p>読み取りと変更は別のツールなので、AI ツールに <strong>read</strong> は自由に使わせ、<strong>execute</strong> のたびに確認させることができます。MCP では、ごみ箱への移動も、コマンドラインの <code>--force</code> のように改めて確認されることはありません。エージェントを制限するのは、下で説明するトークンの権限です。</p>
 <h2 id="protection">守りになる仕組み</h2>
 <ul>
   <li>エージェントが何を要求しても、サーバーは毎回トークンとアカウントの権限で確認します。</li>

@@ -248,6 +248,27 @@ async fn send(client: &Client, file: &Entry, folder: &str, batch: &str, on_confl
     }
 }
 
+/// A small file held in memory, sent in one part (`tfile mcp`); the answer is the id of the file it became.
+/// `on_conflict` is keep or replace: the server keeps both unless told to replace
+pub async fn put(client: &Client, folder: &str, name: &str, bytes: Vec<u8>, on_conflict: &str) -> Result<String> {
+    let mut create = Request { method: "POST".into(), ..Request::get("/api/uploads") };
+    tus(&mut create);
+    create.headers.push(("upload-length".into(), bytes.len().to_string()));
+    create.headers.push(("upload-metadata".into(), metadata(&[("filename", name), ("parentId", folder), ("onConflict", on_conflict)])));
+    let answer = client.send(&create).await?;
+    // (an empty file is there at once)
+    if let Some(id) = header(&answer, "x-node-id") {
+        return Ok(id);
+    }
+    let location =
+        header(&answer, "location").filter(|l| l.starts_with("/api/uploads/")).ok_or_else(|| Error::failed("The server didn't say where to send the file"))?;
+    let mut part = Request { method: "PATCH".into(), body: Body::Bytes(bytes, "application/offset+octet-stream".into()), ..Request::get(location) };
+    tus(&mut part);
+    part.headers.push(("upload-offset".into(), "0".into()));
+    let answer = client.send(&part).await?;
+    header(&answer, "x-node-id").ok_or_else(|| Error::failed("The server didn't take the whole file"))
+}
+
 /// `files upload <file or folder>... <folder>`
 pub async fn upload(context: &Context, matches: &ArgMatches) -> Result<()> {
     let mut arguments = run::texts(matches, "arguments");

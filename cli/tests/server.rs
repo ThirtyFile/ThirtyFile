@@ -146,6 +146,27 @@ impl Tfile {
     fn run(&self, arguments: &[&str]) -> Run {
         self.run_with("", arguments)
     }
+
+    /// `tfile mcp` sent these messages, a line each, until stdin closes: its answers, every line of stdout one message
+    fn mcp(&self, messages: &[Value]) -> Vec<Value> {
+        let input: String = messages.iter().map(|m| format!("{m}\n")).collect();
+        let done = self.run_with(&input, &["mcp"]);
+        assert_eq!(done.code, 0, "tfile mcp: {}", done.err);
+        done.out.lines().map(|l| serde_json::from_str(l).unwrap_or_else(|_| panic!("not a JSON-RPC message on stdout: {l:?}"))).collect()
+    }
+}
+
+/// A `tools/call` request
+fn call(id: u64, tool: &str, arguments: Value) -> Value {
+    json!({ "jsonrpc": "2.0", "id": id, "method": "tools/call", "params": { "name": tool, "arguments": arguments } })
+}
+
+/// The answer to request `id`, as (whether the tool failed, the JSON of its text)
+#[track_caller]
+fn tool_result(answers: &[Value], id: u64) -> (bool, Value) {
+    let answer = answers.iter().find(|a| a["id"] == id).unwrap_or_else(|| panic!("no answer to {id}: {answers:?}"));
+    let text = answer["result"]["content"][0]["text"].as_str().unwrap_or_else(|| panic!("no result: {answer}"));
+    (answer["result"]["isError"] == true, serde_json::from_str(text).unwrap_or_else(|_| panic!("not JSON: {text}")))
 }
 
 fn names(list: &Value) -> Vec<&str> {
@@ -401,6 +422,90 @@ async fn signing_in_is_approved_in_the_browser() {
     assert_eq!(t.run(&["auth", "logout", "--quiet"]).ok()["revoked"], true);
     let me = http.get(format!("{}/api/auth/me", server.address)).bearer_auth(&token).send().await.unwrap();
     assert_eq!(me.status(), reqwest::StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn ai_tools_work_with_files_over_mcp() {
+    let server = start().await;
+    let here = server.folder.join("work");
+    std::fs::create_dir_all(&here).unwrap();
+    // Found as a command; before sign-in, search works and the rest says why not
+    let nobody = Tfile { config: server.folder.join("empty"), here: here.clone(), env: Vec::new() };
+    assert_eq!(nobody.run(&["cli", "search", "mcp"]).ok()[0]["command"], "tfile mcp");
+    assert!(nobody.run(&["mcp", "--help"]).out.contains("search, read and execute"));
+    let answers = nobody.mcp(&[call(1, "search", json!({ "query": "list a folder" })), call(2, "read", json!({ "operation": "files.list" }))]);
+    assert!(!tool_result(&answers, 1).0);
+    let (failed, error) = tool_result(&answers, 2);
+    assert_eq!((failed, error["error"]["code"].as_str()), (true, Some("not_signed_in")));
+
+    let t = Tfile {
+        config: server.folder.join("config"),
+        here: here.clone(),
+        env: vec![("THIRTYFILE_URL", server.address.clone()), ("THIRTYFILE_TOKEN", token(&server, &["files.read", "files.write", "files.trash"]).await)],
+    };
+    // A file larger than a call returns
+    std::fs::write(here.join("large.txt"), vec![b'a'; 1024 * 1024 + 1]).unwrap();
+    t.run(&["files", "upload", "large.txt", "."]).ok();
+
+    let answers = t.mcp(&[
+        json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": { "protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": { "name": "test", "version": "1" } } }),
+        json!({ "jsonrpc": "2.0", "method": "notifications/initialized" }),
+        json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/list" }),
+        call(3, "search", json!({ "query": "create a folder" })),
+        call(4, "execute", json!({ "operation": "files.folders.create", "arguments": { "path": "Docs" } })),
+        call(5, "execute", json!({ "operation": "files.upload", "arguments": { "path": "Docs/note.txt", "text": "hello from MCP\n" } })),
+        call(6, "read", json!({ "operation": "files.list", "arguments": { "id": "Docs" } })),
+        call(7, "read", json!({ "operation": "files.download", "arguments": { "id": "Docs/note.txt" } })),
+        call(8, "read", json!({ "operation": "files.download", "arguments": { "id": "large.txt" } })),
+        call(9, "execute", json!({ "operation": "files.upload", "arguments": { "path": "Docs/bytes.bin", "base64": "AAEC/w==" } })),
+        call(10, "read", json!({ "operation": "files.download", "arguments": { "id": "Docs/bytes.bin" } })),
+        call(11, "execute", json!({ "operation": "files.upload", "arguments": { "path": "Docs/note.txt", "text": "again" } })),
+        call(12, "read", json!({ "operation": "files.trash", "arguments": { "ids": ["Docs/note.txt"] } })),
+        call(13, "execute", json!({ "operation": "files.trash", "arguments": { "ids": ["Docs/note.txt"] } })),
+        call(14, "read", json!({ "operation": "trash.list" })),
+        call(15, "execute", json!({ "operation": "trash.empty" })),
+        call(16, "read", json!({ "operation": "files.get", "arguments": { "id": "Nowhere" } })),
+        call(17, "read", json!({ "operation": "files.list", "arguments": { "limit": 1, "all": true } })),
+        json!({ "jsonrpc": "2.0", "id": 18, "method": "resources/list" }),
+    ]);
+    // Every request is answered, the notification isn't
+    assert_eq!(answers.len(), 18, "{answers:?}");
+    assert_eq!(answers[0]["result"]["protocolVersion"], "2025-06-18");
+    let tools: Vec<&str> = answers[1]["result"]["tools"].as_array().unwrap().iter().map(|t| t["name"].as_str().unwrap()).collect();
+    assert_eq!(tools, ["search", "read", "execute"]);
+    assert_eq!(tool_result(&answers, 3).1["operations"][0]["operation"], "files.folders.create");
+    let (failed, folder) = tool_result(&answers, 4);
+    assert!(!failed, "{folder}");
+    assert_eq!(folder["name"], "Docs");
+    let (failed, uploaded) = tool_result(&answers, 5);
+    assert_eq!((failed, uploaded["bytes"].as_u64()), (false, Some(15)), "{uploaded}");
+    assert_eq!(names(&tool_result(&answers, 6).1), ["note.txt"]);
+    let (_, read) = tool_result(&answers, 7);
+    assert_eq!((read["encoding"].as_str(), read["content"].as_str()), (Some("utf-8"), Some("hello from MCP\n")));
+    let (failed, large) = tool_result(&answers, 8);
+    assert!(failed);
+    assert_eq!(large["error"]["code"], "too_large");
+    assert!(large["error"]["message"].as_str().unwrap().contains("tfile files download"), "{large}");
+    assert!(!tool_result(&answers, 9).0);
+    let (_, bytes) = tool_result(&answers, 10);
+    assert_eq!((bytes["encoding"].as_str(), bytes["content"].as_str(), bytes["bytes"].as_u64()), (Some("base64"), Some("AAEC/w=="), Some(4)));
+    // A taken name, a change asked of read, and taking away without being asked again
+    assert_eq!(tool_result(&answers, 11).1["error"]["code"], "conflict");
+    assert_eq!(tool_result(&answers, 12).1["error"]["code"], "not_read_only");
+    let (failed, trashed) = tool_result(&answers, 13);
+    assert!(!failed, "{trashed}");
+    assert_eq!(names(&tool_result(&answers, 14).1), ["note.txt"]);
+    // What needs a person's approval is refused to tokens, as on the command line
+    assert_eq!(tool_result(&answers, 15).1["error"]["code"], "approval_required");
+    assert_eq!(tool_result(&answers, 16).1["error"]["code"], "not_found");
+    let listed = tool_result(&answers, 17).1;
+    let mut all = names(&listed);
+    all.sort();
+    assert_eq!(all, ["Docs", "large.txt"]);
+    let unknown = answers.iter().find(|a| a["id"] == 18).unwrap();
+    assert_eq!(unknown["error"]["code"], -32601);
+    // The changes are there for the command line too
+    assert_eq!(names(&t.run(&["files", "list", "Docs"]).ok()), ["bytes.bin"]);
 }
 
 /// Sets how much the administrator's own space may hold (0: no limit)

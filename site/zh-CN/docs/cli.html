@@ -144,6 +144,7 @@ tfile files text get Reports/q3.docx</code></pre><ul>
   <li>使用限定在一个文件夹的令牌时，相对路径从该文件夹开始（<code>tfile files list .</code> 列出它的内容），找不到文件夹以外的任何东西。</li>
   <li><code>files download</code> 下载文件夹时会保存为 ZIP 文件。</li>
   <li><code>files upload</code> 可以上传文件和文件夹。文件夹会连同里面的内容一起上传（链接和空文件夹除外）。连接中断时会自动续传；命令中途停止时，再运行一次同样的命令即可，已送达的部分不会重复上传。只要文件没有改动，一周内都能这样续传。</li>
+  <li><code>tfile mcp</code> 让 AI 工具通过 MCP 处理你的文件：请见 <a href="agents.html#mcp">AI Agent</a>。</li>
   <li>命令来自服务器的 API 说明，登录时保存。服务器更新后，运行 <code>tfile auth whoami</code> 获取新命令。</li>
 </ul>
 <h3 id="completion">按 Tab 键补全</h3>

@@ -9,7 +9,7 @@ use serde_json::Value;
 const BUILT_IN: &str = include_str!("../../server/openapi.json");
 
 /// Commands written by hand: a server's description can't replace them
-pub const OWN: [&str; 5] = ["auth", "cli", "schema", "version", "help"];
+pub const OWN: [&str; 6] = ["auth", "cli", "schema", "version", "help", "mcp"];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Kind {
@@ -40,6 +40,8 @@ pub struct Field {
 
 #[derive(Debug, Clone)]
 pub struct Operation {
+    /// Its id in the description: `files.move`
+    pub id: String,
     /// The words of the command: `["files", "move"]`
     pub command: Vec<String>,
     pub method: String,
@@ -170,6 +172,7 @@ fn operation(document: &Value, path: &str, method: &str, described: &Value) -> O
     let arguments = &described["x-thirtyfile-arguments"];
     let new_item = arguments["newItem"]["folder"].as_str().zip(arguments["newItem"]["name"].as_str()).map(|(f, n)| (f.to_string(), n.to_string()));
     Some(Operation {
+        id: described["operationId"].as_str().map(str::to_string).unwrap_or_else(|| command.join(".")),
         command,
         method: method.to_uppercase(),
         path: path.to_string(),
@@ -216,6 +219,11 @@ impl Spec {
     pub fn find(&self, words: &[String]) -> Option<&Operation> {
         self.operations.iter().find(|o| o.command == words)
     }
+
+    /// The operation with this id: `files.move`
+    pub fn by_id(&self, id: &str) -> Option<&Operation> {
+        self.operations.iter().find(|o| o.id == id)
+    }
 }
 
 /// Where a profile's description is kept, below the configuration folder
@@ -253,6 +261,7 @@ mod tests {
         assert!(!op(&spec, "jobs get").job, "asking for a task shows it as it is");
         assert_eq!(op(&spec, "files folders create").new_item, Some(("parent_id".into(), "name".into())));
         assert_eq!(op(&spec, "trash empty").level, "approval");
+        assert_eq!(spec.by_id("files.folders.create").map(|o| o.command.join(" ")).as_deref(), Some("files folders create"));
         for words in ["files move", "files copy", "trash restore"] {
             assert!(op(&spec, words).checks_conflicts, "{words}");
         }
