@@ -526,6 +526,7 @@ pub async fn admin_list(State(st): State<AppState>, Admin(user): Admin) -> AppRe
 // ───────────── Access (space members / folder sharing) ─────────────
 
 #[derive(Serialize, sqlx::FromRow)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct GrantInfo {
     id: i64,
     node_id: String,
@@ -552,6 +553,7 @@ const GRANT_COLS: &str = "g.id, g.node_id, g.principal_type, g.principal_id,
     g.expires_at, COALESCE((SELECT username FROM users WHERE id = g.granted_by), '') AS granted_by_name, g.created_at";
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct AccessInfo {
     node: Node,
     drive: crate::nodes::DriveBrief,
@@ -599,6 +601,7 @@ pub async fn access(State(st): State<AppState>, user: User, Path(id): Path<Strin
     let mut c = st.db.acquire().await?;
     let id = tree::resolve_alias(&user, &id)?;
     let mut node = tree::get_node(&mut c, id).await?.filter(|n| n.trashed_at.is_none()).ok_or_else(|| AppError::not_found("Item not found"))?;
+    tree::token_folder_allows(&mut c, &user, &node, tree::Need::Read).await?;
     let drive = tree::get_drive(&mut c, node.drive()).await?.ok_or_else(|| AppError::not_found("Space not found"))?;
     let (can_manage, my_role) = can_manage_node(&mut c, &user, &node, &drive).await?;
     if my_role.is_none() && !can_manage {
@@ -649,10 +652,19 @@ pub async fn access(State(st): State<AppState>, user: User, Path(id): Path<Strin
             node.parent_id = None;
         }
     }
-    Ok(Json(AccessInfo { node, drive: drive.into(), is_drive_root, my_role, can_manage, can_restrict, share_own_groups, guest_max_days, direct, inherited }))
+    let mut drive = crate::nodes::DriveBrief::from(drive);
+    // A token limited to a folder sees nothing above it: the folder stands in for the top of its space (#752)
+    if let Some(folder) = user.api_token.as_ref().and_then(|t| t.folder.clone()) {
+        if node.id == folder {
+            node.parent_id = None;
+        }
+        drive.root_id = folder;
+    }
+    Ok(Json(AccessInfo { node, drive, is_drive_root, my_role, can_manage, can_restrict, share_own_groups, guest_max_days, direct, inherited }))
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct GrantReq {
     principal_type: String,
     #[serde(default)]
@@ -672,6 +684,7 @@ pub async fn grant(State(st): State<AppState>, user: User, Path(id): Path<String
     let user = crate::auth::current_user(&mut tx, &user).await?;
     let id = tree::resolve_alias(&user, &id)?;
     let node = tree::get_node(&mut tx, id).await?.filter(|n| n.trashed_at.is_none()).ok_or_else(|| AppError::not_found("Item not found"))?;
+    tree::token_folder_allows(&mut tx, &user, &node, tree::Need::Share).await?;
     let drive = tree::get_drive(&mut tx, node.drive()).await?.ok_or_else(|| AppError::not_found("Space not found"))?;
     let (can_manage, my_role) = can_manage_node(&mut tx, &user, &node, &drive).await?;
     if !can_manage {
@@ -746,6 +759,7 @@ pub async fn revoke(State(st): State<AppState>, user: User, Path(grant_id): Path
             .await?
             .ok_or_else(|| AppError::not_found("Access entry not found"))?;
     let node = tree::get_node(&mut tx, &node_id).await?.ok_or_else(|| AppError::not_found("Item not found"))?;
+    tree::token_folder_allows(&mut tx, &user, &node, tree::Need::Share).await.map_err(|_| AppError::not_found("Access entry not found"))?;
     let drive = tree::get_drive(&mut tx, node.drive()).await?.ok_or_else(|| AppError::not_found("Space not found"))?;
     // Users can leave items others shared with them
     let leaving = principal_type == PrincipalType::User && principal_id == user.id && role != Role::Owner;
@@ -792,6 +806,7 @@ fn role_label(r: Role) -> &'static str {
 // ───────────── Directory (choosing who to grant access) ─────────────
 
 #[derive(Serialize, sqlx::FromRow)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Principal {
     principal_type: PrincipalType,
     principal_id: i64,
@@ -801,6 +816,7 @@ pub struct Principal {
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct DirectoryQuery {
     #[serde(default)]
     q: String,

@@ -14,6 +14,7 @@ use axum::{
 use serde::{Deserialize, Serialize};
 
 #[derive(Default, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct ListQuery {
     pub node_id: Option<String>,
     /// Part of the receive folder's name, its device username, its creator's or its folder's name
@@ -24,6 +25,7 @@ pub struct ListQuery {
     pub limit: Option<u32>,
 }
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct FolderInfo {
     #[serde(flatten)]
     pub folder: Folder,
@@ -32,6 +34,7 @@ pub struct FolderInfo {
     pub active: bool,
 }
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct List {
     pub can_publish: bool,
     pub folders: Vec<FolderInfo>,
@@ -96,6 +99,7 @@ pub async fn list(State(st): State<AppState>, user: User, Query(q): Query<ListQu
     Ok(Json(out))
 }
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Change {
     pub name: String,
     pub enabled: bool,
@@ -200,6 +204,7 @@ async fn managed(conn: &mut sqlx::SqliteConnection, user: &User, id: &str) -> Ap
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Edit {
     #[serde(flatten)]
     pub change: Change,
@@ -239,6 +244,7 @@ pub async fn update(State(st): State<AppState>, user: User, Path(id): Path<Strin
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Confirm {
     pub password: Option<String>,
     pub code: Option<String>,

@@ -41,6 +41,7 @@ use crate::{
 };
 
 #[derive(Debug, Serialize, sqlx::FromRow)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct ShareInfo {
     id: String,
     node_id: String,
@@ -215,6 +216,7 @@ fn note_access(st: &AppState, share_id: &str, view: bool) {
 }
 
 #[derive(Deserialize, Default)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct ListQuery {
     /// The links on one item: every one the caller may manage (the share dialog and the details pane)
     node_id: Option<String>,
@@ -250,8 +252,15 @@ pub async fn list(State(st): State<AppState>, user: User, Query(q): Query<ListQu
         (None, None | Some("mine")) => (false, Vec::new(), Vec::new()),
         _ => return Err(AppError::bad_request("Invalid scope")),
     };
+    // A token limited to a folder lists the links of one item in it (#752)
+    if user.api_token.as_ref().is_some_and(|t| t.folder.is_some()) {
+        let Some(id) = &q.node_id else { return Err(crate::auth::api_tokens::outside_folder()) };
+        let node = tree::get_node(&mut c, id).await?.ok_or_else(|| AppError::not_found("Item not found"))?;
+        tree::token_folder_allows(&mut c, &user, &node, tree::Need::Read).await?;
+    }
     // Only links on items the person can see: managing a space doesn't reach into its restricted folders
-    let visible = if user.is_admin() { "1".to_string() } else { tree::visible_sql(&user, "n.id") };
+    let limited = user.api_token.as_ref().is_some_and(|t| t.folder.is_some());
+    let visible = if user.is_admin() && !limited { "1".to_string() } else { tree::visible_sql(&user, "n.id") };
     let sql = format!(
         "SELECT {SHARE_COLS} FROM {SHARE_FROM}
          WHERE n.trashed_at IS NULL AND ({visible})
@@ -286,9 +295,11 @@ async fn locate(conn: &mut SqliteConnection, user: &User, rows: &mut [ShareInfo]
     let paths = tree::paths_of(conn, &parents).await?;
     let drives: Vec<&str> = rows.iter().filter_map(|s| s.drive_id.as_deref()).collect::<std::collections::HashSet<_>>().into_iter().collect();
     let restricted = tree::restricted_drives(conn, &drives).await?;
+    // A token limited to a folder sees locations from that folder down (#752)
+    let limited = user.api_token.as_ref().is_some_and(|t| t.folder.is_some());
     for s in rows {
         let path = s.parent_id.as_ref().and_then(|p| paths.get(p)).map_or(&[][..], Vec::as_slice);
-        let start = if s.drive_id.as_deref().is_some_and(|d| restricted.contains(d)) { tree::visible_path_start(conn, user, path).await? } else { 0 };
+        let start = if limited || s.drive_id.as_deref().is_some_and(|d| restricted.contains(d)) { tree::visible_path_start(conn, user, path).await? } else { 0 };
         s.location_partial = start > 0;
         s.location_path = path[start..].iter().map(|c| c.name.clone()).collect();
         // The folder itself is the viewer's to open unless every folder of the path is hidden from them
@@ -328,6 +339,7 @@ async fn share_info(conn: &mut SqliteConnection, user: &User, id: &str) -> AppRe
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct CreateReq {
     node_id: String,
     password: Option<String>,
@@ -468,6 +480,7 @@ fn present<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Resul
 }
 
 #[derive(Deserialize, Default)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct UpdateReq {
     /// A new password; "" removes the password
     password: Option<String>,
@@ -489,6 +502,7 @@ async fn manageable_share(st: &AppState, conn: &mut SqliteConnection, user: &Use
         sqlx::query_as("SELECT owner_id, password_hash, node_id FROM shares WHERE id = ?").bind(&id).fetch_optional(&mut *conn).await?;
     let (creator, hash, node_id) = row.ok_or_else(not_found)?;
     let node = tree::get_node(conn, &node_id).await?.ok_or_else(not_found)?;
+    tree::token_folder_allows(conn, user, &node, tree::Need::Read).await.map_err(|_| not_found())?;
     let manage = manage(conn, user, creator, &node).await?.ok_or_else(not_found)?;
     Ok((id, hash, node, manage))
 }

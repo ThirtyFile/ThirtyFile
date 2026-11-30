@@ -566,6 +566,17 @@ fn approval_text(d: &Value, base_url: &str, lang: Lang) -> (String, String) {
     let summary = match d["operation"].as_str() {
         Some("trash.delete") => tr(lang, Text::ApprovalTrashDelete, &[]),
         Some("trash.empty") => tr(lang, Text::ApprovalTrashEmpty, &[]),
+        Some("shares.create") => tr(lang, Text::ApprovalShareCreate, &[]),
+        Some("shares.update") => tr(lang, Text::ApprovalShareUpdate, &[]),
+        Some("access.create") => tr(lang, Text::ApprovalAccessCreate, &[]),
+        Some("access.delete") => tr(lang, Text::ApprovalAccessDelete, &[]),
+        Some("access.restriction.update") => tr(lang, Text::ApprovalRestriction, &[]),
+        Some("buckets.update") => tr(lang, Text::ApprovalBucketUpdate, &[]),
+        Some("buckets.delete") => tr(lang, Text::ApprovalBucketDelete, &[]),
+        Some("buckets.keys.revoke") => tr(lang, Text::ApprovalKeyRevoke, &[]),
+        Some("buckets.keys.delete") => tr(lang, Text::ApprovalKeyDelete, &[]),
+        Some("ftp-folders.update") => tr(lang, Text::ApprovalFtpUpdate, &[]),
+        Some("ftp-folders.delete") => tr(lang, Text::ApprovalFtpDelete, &[]),
         _ => d["summary"].as_str().unwrap_or_default().to_string(),
     };
     let vars = [("name", d["name"].as_str().unwrap_or_default()), ("summary", summary.as_str()), ("link", link.as_str())];

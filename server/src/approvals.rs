@@ -163,7 +163,34 @@ async fn keep(st: &AppState, operation: &'static Operation, req: Request) -> App
     let original = parts.extensions.get::<axum::extract::OriginalUri>().map(|o| o.0.clone()).unwrap_or_else(|| parts.uri.clone());
     let uri = original.path_and_query().map(|p| p.as_str().to_string()).unwrap_or_else(|| original.path().to_string());
     let mut conn = st.db.acquire().await?;
-    let targets = targets(&mut conn, &named_ids(operation, original.path(), &parsed)).await?;
+    let mut ids = named_ids(operation, original.path(), &parsed);
+    // A share link and an access entry are named by their own ids: what counts is the item they are on
+    let behind = match operation.id {
+        "shares.update" | "shares.delete" => Some("SELECT node_id FROM shares WHERE id = ?"),
+        "access.delete" => Some("SELECT node_id FROM grants WHERE id = ?"),
+        _ => None,
+    };
+    if let Some(sql) = behind {
+        let mut items = Vec::new();
+        for id in &ids {
+            if let Some((node,)) = sqlx::query_as::<_, (String,)>(sql).bind(id).fetch_optional(&mut *conn).await? {
+                items.push(node);
+            }
+        }
+        ids.extend(items);
+    }
+    let targets = targets(&mut conn, &ids).await?;
+    // A token limited to a folder asks only about what is in it (#752): anything else isn't there for it
+    if token.folder.is_some() {
+        let named_nodes = targets.len();
+        for t in &targets {
+            let node = tree::get_node(&mut conn, &t.id).await?.ok_or_else(|| AppError::not_found("Item not found"))?;
+            tree::token_folder_allows(&mut conn, &user, &node, tree::Need::Read).await?;
+        }
+        if named_nodes == 0 && !ids.is_empty() {
+            return Err(AppError::not_found("Item not found"));
+        }
+    }
     let trash = if operation.id == "trash.empty" { Some(crate::nodes::emptying(&mut conn, &user).await?) } else { None };
     drop(conn);
     let token_name = user.activity_source.clone().unwrap_or_default().trim_start_matches("API token ").to_string();

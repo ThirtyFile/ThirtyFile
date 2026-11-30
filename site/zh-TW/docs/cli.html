@@ -165,7 +165,7 @@ tfile complete powershell | Out-String | Invoke-Expression</code></pre>
   <li>耗時的工作會追蹤到完成。<code>--no-wait</code> 立即返回，之後用 <code>tfile jobs wait</code> 追蹤。</li>
 </ul><pre><code>tfile files move Reports/q3.pdf Archive --dry-run
 tfile files upload q3.pdf Reports --on-conflict keep
-tfile files content update Reports/notes.txt notes.txt --if-version 1790000000</code></pre><p>API 權杖不能分享或使用控制台。有此權限的權杖要永久刪除或清空垃圾桶時，會等你在瀏覽器中核准：tfile 顯示網址並等到你核准或拒絕，再顯示結果。<code>--no-wait</code> 會立即顯示核准要求，之後可用 <code>tfile approvals wait &lt;id&gt;</code> 追蹤。<code>--force</code> 不會略過核准。</p>
+tfile files content update Reports/notes.txt notes.txt --if-version 1790000000</code></pre><p>API 權杖不能使用控制台。有此權限的權杖要分享（<code>tfile shares</code>、<code>access</code>、<code>buckets</code>、<code>ftp-folders</code>）、永久刪除或清空垃圾桶時，會等你在瀏覽器中核准：tfile 顯示網址並等到你核准或拒絕，再顯示結果。<code>--no-wait</code> 會立即顯示核准要求，之後可用 <code>tfile approvals wait &lt;id&gt;</code> 追蹤。<code>--force</code> 不會略過核准。</p>
 <h2 id="output">輸出和結束碼</h2>
 <p>結果以 JSON 寫到標準輸出，訊息和錯誤寫到標準錯誤。清單的格式是 <code>{"items": […], "next": …}</code>，每頁 50 筆。搜尋也一頁一頁回傳。</p><pre><code>tfile files list Reports --limit 20
 tfile files list Reports --limit 20 --cursor "…"

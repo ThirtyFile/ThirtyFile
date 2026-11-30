@@ -124,6 +124,17 @@ texts! {
     ApprovalSubject = "The API token “{name}” asks for your approval",
     ApprovalTrashDelete = "delete items in the trash for good",
     ApprovalTrashEmpty = "empty the trash",
+    ApprovalShareCreate = "make a share link",
+    ApprovalShareUpdate = "change a share link",
+    ApprovalAccessCreate = "give a person or group access to an item",
+    ApprovalAccessDelete = "take away access",
+    ApprovalRestriction = "restrict a folder, or lift the restriction",
+    ApprovalBucketUpdate = "turn an S3 bucket on or off",
+    ApprovalBucketDelete = "remove an S3 bucket",
+    ApprovalKeyRevoke = "turn an access key of an S3 bucket on or off",
+    ApprovalKeyDelete = "remove an access key of an S3 bucket",
+    ApprovalFtpUpdate = "change an FTP receive folder",
+    ApprovalFtpDelete = "remove an FTP receive folder",
     ApprovalBody = "The API token “{name}” asks to: {summary}.\n\nOpen {link} within ten minutes to see what it would change, and approve or refuse. If you don't know this request, refuse it and remove the token under API tokens in the account menu.\n",
 
     // ───── New sign-in method ─────

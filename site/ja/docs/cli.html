@@ -165,7 +165,7 @@ tfile complete powershell | Out-String | Invoke-Expression</code></pre>
   <li>時間のかかる処理は終わるまで追います。<code>--no-wait</code> ですぐ戻り、後から <code>tfile jobs wait</code> で追えます。</li>
 </ul><pre><code>tfile files move Reports/q3.pdf Archive --dry-run
 tfile files upload q3.pdf Reports --on-conflict keep
-tfile files content update Reports/notes.txt notes.txt --if-version 1790000000</code></pre><p>API トークンでは、共有とコントロールパネルの利用はできません。その権限を持つトークンでの完全な削除とごみ箱を空にする操作は、ブラウザーでのあなたの承認を待ちます。tfile はアドレスを表示し、承認か拒否まで待ってから結果を表示します。<code>--no-wait</code> では承認をすぐに表示し、<code>tfile approvals wait &lt;id&gt;</code> で後から追えます。<code>--force</code> でも承認は省略されません。</p>
+tfile files content update Reports/notes.txt notes.txt --if-version 1790000000</code></pre><p>API トークンでは、コントロールパネルの利用はできません。その権限を持つトークンでの共有（<code>tfile shares</code>、<code>access</code>、<code>buckets</code>、<code>ftp-folders</code>）、完全な削除、ごみ箱を空にする操作は、ブラウザーでのあなたの承認を待ちます。tfile はアドレスを表示し、承認か拒否まで待ってから結果を表示します。<code>--no-wait</code> では承認をすぐに表示し、<code>tfile approvals wait &lt;id&gt;</code> で後から追えます。<code>--force</code> でも承認は省略されません。</p>
 <h2 id="output">出力と終了コード</h2>
 <p>結果は JSON で標準出力に、メッセージとエラーは標準エラーに出力します。一覧は <code>{"items": […], "next": …}</code> で 1 ページ 50 件です。検索も 1 ページずつ返します。</p><pre><code>tfile files list Reports --limit 20
 tfile files list Reports --limit 20 --cursor "…"

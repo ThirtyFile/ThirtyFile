@@ -43,7 +43,7 @@ pub struct DriveBrief {
     id: String,
     name: String,
     kind: tree::SpaceKind,
-    root_id: String,
+    pub(crate) root_id: String,
     /// Who may make share links of its items
     link_makers: tree::LinkMakers,
 }

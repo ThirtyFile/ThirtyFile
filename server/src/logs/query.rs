@@ -101,6 +101,7 @@ pub(crate) fn page<T: Serialize>(items: Vec<T>, limit: i64, id: fn(&T) -> i64) -
 // ───────────── Activity log queries ─────────────
 
 #[derive(Serialize, sqlx::FromRow, Debug)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct ActivityRow {
     pub(crate) id: i64,
     pub(super) at: i64,
@@ -116,6 +117,7 @@ pub struct ActivityRow {
 }
 
 #[derive(Deserialize, Default)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct ActivityQuery {
     pub(crate) drive_id: Option<String>,
     /// Username (partial match)
@@ -201,6 +203,7 @@ pub struct AccessRow {
 }
 
 #[derive(Deserialize, Default)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct AccessQuery {
     pub(crate) share_id: Option<String>,
     /// Sharer's username (partial match, for administrators)

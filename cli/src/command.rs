@@ -99,6 +99,17 @@ fn generated(op: &Operation) -> Command {
 /// What a group of commands is about, for the help
 fn group_about(words: &str) -> &'static str {
     match words {
+        "access" => "Who has access to items",
+        "access restriction" => "Restricted folders",
+        "activity" => "The activity log of spaces you manage",
+        "buckets" => "Folders published as S3 buckets",
+        "buckets keys" => "Access keys of S3 buckets",
+        "buckets options" => "How S3 buckets are reached",
+        "directory" => "People and groups access can be given to",
+        "ftp-folders" => "FTP receive folders",
+        "ftp-folders options" => "How FTP receive folders are reached",
+        "shares" => "Share links",
+        "shares access-log" => "Who opened share links",
         "auth" => "Sign in, and manage profiles",
         "cli" => "Find commands",
         "files" => "Files and folders",
