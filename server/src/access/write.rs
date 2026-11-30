@@ -221,7 +221,7 @@ async fn store_file(
             _ => {}
         }
         let (created, written) = match existing {
-            Some(_) if create_only => return Err(AppError::conflict(format!("\"{name}\" already exists"))),
+            Some(_) if create_only => return Err(AppError::name_taken(format!("\"{name}\" already exists"))),
             Some(n) if n.is_folder() => return Err(AppError::new(StatusCode::METHOD_NOT_ALLOWED, "A folder has this name")),
             Some(n) => {
                 if scope.is_some() && n.name != name {

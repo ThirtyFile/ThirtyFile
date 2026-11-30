@@ -384,6 +384,10 @@ pub async fn operation(context: &Context, op: &Operation, matches: &ArgMatches) 
             if let (Some(items), Value::Array(more)) = (answer["items"].as_array_mut(), more) {
                 items.extend(more);
             }
+            // What a page says about its own items (a search's snippets, by item) goes with them
+            if let (Some(all), Value::Object(more)) = (answer["snippets"].as_object_mut(), page["snippets"].take()) {
+                all.extend(more);
+            }
             answer["next"] = page["next"].take();
         }
     }
@@ -449,7 +453,8 @@ mod tests {
         assert_eq!(moving["body"]["resolutions"]["a"], "keep");
 
         let search = made(&["files", "search", "q3 report", "--ext", "pdf", "--min-size", "5", "--in", "id:f"]).await.unwrap();
-        assert_eq!(search["query"], json!({ "q": "q3 report", "ext": "pdf", "min_size": "5", "in": "f" }));
+        // A search comes a page at a time, as a list does
+        assert_eq!(search["query"], json!({ "q": "q3 report", "ext": "pdf", "min_size": "5", "in": "f", "limit": "50" }));
 
         let listing = made(&["files", "list"]).await.unwrap();
         assert_eq!(listing["path"], "/api/nodes/<id of /Team>/children");

@@ -12,8 +12,21 @@ async fn turn_on(env: &testutil::TestEnv) {
 
 /// What a search returns for `user`: the names found, and the snippets by name
 async fn look(env: &testutil::TestEnv, user: &crate::auth::User, term: &str, content: Option<bool>) -> (Vec<String>, Vec<(String, Vec<String>)>) {
-    let q =
-        SearchQuery { q: term.into(), within: None, kind: None, ext: None, from: None, to: None, min_size: None, max_size: None, owner: None, tags: None, content };
+    let q = SearchQuery {
+        q: term.into(),
+        within: None,
+        kind: None,
+        ext: None,
+        from: None,
+        to: None,
+        min_size: None,
+        max_size: None,
+        owner: None,
+        tags: None,
+        content,
+        limit: None,
+        after: None,
+    };
     let Json(r) = search(State(env.st.clone()), user.clone(), Query(q)).await.unwrap();
     let mut names: Vec<String> = r.items.iter().map(|l| l.node.name.clone()).collect();
     names.sort();
@@ -129,4 +142,72 @@ async fn a_smart_folder_can_look_inside_files_and_goes_back_to_names_when_that_i
     let admin = env.admin().await;
     let _ = contentsearch::save(State(env.st.clone()), Admin(admin), Json(contentsearch::Config::default())).await.unwrap();
     assert_eq!(list().await, ["milkshake-recipe.txt"]);
+}
+
+#[tokio::test]
+async fn the_text_read_from_a_file_can_be_asked_for_while_search_inside_files_is_on() {
+    let env = testutil::env().await;
+    let amy = env.user("amy", true).await;
+    let bob = env.user("bob", true).await;
+    let text = |id: &str, user: &crate::auth::User| {
+        let (st, user, id) = (env.st.clone(), user.clone(), id.to_string());
+        async move { contentsearch::file_text(State(st), user, Path(id)).await.map(|Json(t)| serde_json::to_value(t).unwrap()) }
+    };
+    let minutes = env.stored_file(&amy, amy.root(), "Minutes.txt", b"We agreed   that the\nrenovation starts in May.").await;
+    let photo = env.stored_file(&amy, amy.root(), "photo.jpg", b"not text").await;
+    // Off: refused with a code a program can tell
+    let off = text(&minutes, &amy).await.unwrap_err();
+    assert_eq!((off.status, off.code), (axum::http::StatusCode::CONFLICT, Some("content_search_off")));
+    turn_on(&env).await;
+    assert_eq!(text(&minutes, &amy).await.unwrap()["state"], "pending", "not read yet");
+    contentsearch::read_everything(&env.st).await;
+    let read = text(&minutes, &amy).await.unwrap();
+    assert_eq!(read["state"], "read");
+    assert_eq!(read["text"], "We agreed that the renovation starts in May.");
+    assert_eq!(read["truncated"], false);
+    let skipped = text(&photo, &amy).await.unwrap();
+    assert_eq!(skipped["state"], "skipped");
+    assert!(skipped["note"].as_str().is_some() && skipped.get("text").is_none(), "{skipped}");
+    // Only for someone who can open the file, and only for files
+    assert!(text(&minutes, &bob).await.is_err());
+    assert!(text(amy.root(), &amy).await.is_err());
+}
+
+#[tokio::test]
+async fn a_search_comes_a_page_at_a_time_when_asked_to() {
+    let env = testutil::env().await;
+    let amy = env.user("amy", true).await;
+    for i in 0..5 {
+        env.stored_file(&amy, amy.root(), &format!("report-{i}.txt"), b"x").await;
+    }
+    let page = |after: Option<String>| {
+        let (st, amy) = (env.st.clone(), amy.clone());
+        let q = SearchQuery {
+            q: "report".into(),
+            within: None,
+            kind: None,
+            ext: None,
+            from: None,
+            to: None,
+            min_size: None,
+            max_size: None,
+            owner: None,
+            tags: None,
+            content: None,
+            limit: Some(2),
+            after,
+        };
+        async move { search(State(st), amy, Query(q)).await.unwrap().0 }
+    };
+    let mut seen = Vec::new();
+    let mut after = None;
+    for _ in 0..3 {
+        let r = page(after).await;
+        assert!(!r.truncated);
+        seen.extend(r.items.into_iter().map(|l| l.node.name));
+        after = r.next;
+    }
+    assert!(after.is_none(), "three pages of two hold all five");
+    seen.sort();
+    assert_eq!(seen, (0..5).map(|i| format!("report-{i}.txt")).collect::<Vec<_>>());
 }

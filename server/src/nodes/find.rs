@@ -17,7 +17,7 @@ use crate::{
     util::now,
 };
 
-use super::{Arg, Held, ListQuery, Located, MAX_BATCH, bind_all, locate, not_root, order_clause, run_held};
+use super::{Arg, Held, ListQuery, Listing, Located, MAX_BATCH, bind_all, list_held, locate, not_root, order_clause, run_held};
 
 #[derive(Deserialize)]
 #[cfg_attr(test, derive(schemars::JsonSchema))]
@@ -43,6 +43,11 @@ pub struct SearchQuery {
     pub(super) tags: Option<String>,
     /// Look inside files too (when an administrator turned that on)
     pub(super) content: Option<bool>,
+    /// Results per page (at most 5000), newest first with folders first; without it, at most 300 come at once
+    /// (`truncated` says whether there were more)
+    pub(super) limit: Option<i64>,
+    /// The `next` of the previous page
+    pub(super) after: Option<String>,
 }
 
 impl SearchQuery {
@@ -65,6 +70,9 @@ pub struct SearchResult {
     /// For items found by what is inside them: the text around the match, as pieces (the odd ones are the match), by
     /// item. Only for the items returned.
     pub(super) snippets: HashMap<String, Vec<String>>,
+    /// Asked a page at a time (`limit`): where the next page starts, none after the last
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) next: Option<String>,
 }
 
 /// Extensions as a search takes them (comma separated, with or without the dot): lowercase, without the dot
@@ -224,7 +232,7 @@ pub async fn search(State(st): State<AppState>, user: User, Query(q): Query<Sear
     check_terms(term, &exts)?;
     let tags = q.tag_ids()?;
     if term.is_empty() && tags.is_empty() {
-        return Ok(Json(SearchResult { items: Vec::new(), truncated: false, snippets: HashMap::new() }));
+        return Ok(Json(SearchResult { items: Vec::new(), truncated: false, snippets: HashMap::new(), next: None }));
     }
     let mut c = st.db.acquire().await?;
     crate::tags::check_own(&mut c, &user, &tags).await?;
@@ -251,15 +259,29 @@ pub async fn search(State(st): State<AppState>, user: User, Query(q): Query<Sear
     };
     let held = criteria.held(drives, folders);
     drop(c);
-    let mut nodes: Vec<Node> = run_held(&st, held, |mut c, held| async move {
-        let Held { condition, mut args, .. } = held;
-        let sql = format!("SELECT {NODE_COLS} FROM nodes n WHERE {condition} ORDER BY (n.kind = 'folder') DESC, n.updated_at DESC LIMIT ?{}", args.len() + 1);
-        args.push(Arg::Int(SEARCH_LIMIT + 1));
-        Ok(bind_all(sqlx::query_as(sqlx::AssertSqlSafe(sql.as_str())), args).fetch_all(&mut *c).await?)
-    })
-    .await?;
-    let truncated = nodes.len() as i64 > SEARCH_LIMIT;
-    nodes.truncate(SEARCH_LIMIT as usize);
+    let (nodes, truncated, next) = match q.limit {
+        // A page at a time, in the order of the whole list (folders first, the newest first), as a folder is listed
+        Some(limit) => {
+            let list = ListQuery { sort: Some("updated".into()), order: Some("desc".into()), limit: Some(limit), after: q.after.clone(), ..Default::default() };
+            match run_held(&st, held, move |mut c, held| async move { list_held(&mut c, &held, "", &list).await }).await? {
+                Listing::Page { items, next, .. } => (items, false, next),
+                Listing::All(items) => (items, false, None),
+            }
+        }
+        None => {
+            let mut nodes: Vec<Node> = run_held(&st, held, |mut c, held| async move {
+                let Held { condition, mut args, .. } = held;
+                let sql =
+                    format!("SELECT {NODE_COLS} FROM nodes n WHERE {condition} ORDER BY (n.kind = 'folder') DESC, n.updated_at DESC LIMIT ?{}", args.len() + 1);
+                args.push(Arg::Int(SEARCH_LIMIT + 1));
+                Ok(bind_all(sqlx::query_as(sqlx::AssertSqlSafe(sql.as_str())), args).fetch_all(&mut *c).await?)
+            })
+            .await?;
+            let truncated = nodes.len() as i64 > SEARCH_LIMIT;
+            nodes.truncate(SEARCH_LIMIT as usize);
+            (nodes, truncated, None)
+        }
+    };
     // Only for items that are returned: what the person can't open is not in `nodes`
     let snippets = if content {
         let ids: Vec<String> = nodes.iter().filter(|n| n.kind == "file").map(|n| n.id.clone()).collect();
@@ -267,7 +289,7 @@ pub async fn search(State(st): State<AppState>, user: User, Query(q): Query<Sear
     } else {
         HashMap::new()
     };
-    Ok(Json(SearchResult { items: locate(&st, &user, nodes).await?, truncated, snippets }))
+    Ok(Json(SearchResult { items: locate(&st, &user, nodes).await?, truncated, snippets, next }))
 }
 
 #[derive(Deserialize)]
@@ -279,7 +301,7 @@ pub struct FavoriteReq {
 
 pub async fn set_favorite(State(st): State<AppState>, user: User, Json(req): Json<FavoriteReq>) -> AppResult<Json<Value>> {
     if req.ids.is_empty() || req.ids.len() > MAX_BATCH {
-        return Err(AppError::bad_request("Select 1 to 1000 items"));
+        return Err(AppError::too_many_items("Select 1 to 1000 items"));
     }
     // Checked before taking the write lock, which every other change waits for: a check is a few queries per item
     let mut ids = Vec::new();
@@ -344,7 +366,7 @@ pub async fn tagged(State(st): State<AppState>, user: User, Path(tag): Path<i64>
     drop(c);
     let truncated = nodes.len() as i64 > TAGGED_LIMIT;
     nodes.truncate(TAGGED_LIMIT as usize);
-    Ok(Json(SearchResult { items: locate(&st, &user, nodes).await?, truncated, snippets: HashMap::new() }))
+    Ok(Json(SearchResult { items: locate(&st, &user, nodes).await?, truncated, snippets: HashMap::new(), next: None }))
 }
 
 /// Files listed in Recent

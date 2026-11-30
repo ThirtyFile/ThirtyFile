@@ -15,6 +15,7 @@ mod extract;
 mod indexer;
 mod pdf;
 mod search;
+mod text;
 mod zipread;
 
 #[cfg(test)]
@@ -27,6 +28,7 @@ use serde::{Deserialize, Serialize};
 
 pub use indexer::spawn;
 pub use search::{enabled, match_expr, snippets};
+pub use text::file_text;
 
 use crate::{
     auth::Admin,

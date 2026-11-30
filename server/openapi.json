@@ -585,6 +585,36 @@
         ],
         "type": "object"
       },
+      "FileText": {
+        "properties": {
+          "note": {
+            "description": "Why it wasn't read",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "state": {
+            "$ref": "#/components/schemas/TextState"
+          },
+          "text": {
+            "description": "The text read from the file, with its spaces squashed (only when `state` is `read`)",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "truncated": {
+            "description": "The text was cut at the most that is kept of a file (3 MB)",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "state",
+          "truncated"
+        ],
+        "type": "object"
+      },
       "FindReq": {
         "properties": {
           "aliases": {
@@ -1684,6 +1714,13 @@
             },
             "type": "array"
           },
+          "next": {
+            "description": "Asked a page at a time (`limit`): where the next page starts, none after the last",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "snippets": {
             "additionalProperties": {
               "items": {
@@ -2260,6 +2297,31 @@
           }
         },
         "type": "object"
+      },
+      "TextState": {
+        "description": "Where a file's text is",
+        "oneOf": [
+          {
+            "const": "read",
+            "description": "Read: `text` holds it",
+            "type": "string"
+          },
+          {
+            "const": "pending",
+            "description": "Not read yet, or being read again since its content changed",
+            "type": "string"
+          },
+          {
+            "const": "skipped",
+            "description": "Not read: a kind of file that isn't, or too large (`note` says which)",
+            "type": "string"
+          },
+          {
+            "const": "failed",
+            "description": "Reading it failed (`note`)",
+            "type": "string"
+          }
+        ]
       },
       "UserRole": {
         "description": "What an account may do (`users.role`)",
@@ -2921,6 +2983,51 @@
         "x-thirtyfile-command": "files content update",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.write",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/files/{id}/text": {
+      "get": {
+        "operationId": "files.text.get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileText"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Get the text read from a file for search inside files",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [
+            "id"
+          ],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "files text get",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "files.read",
         "x-thirtyfile-stability": "beta"
       }
     },
@@ -4010,6 +4117,18 @@
         "parameters": [
           {
             "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "description": "The `next` of the previous page",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
             "name": "content",
             "required": false,
             "schema": {
@@ -4065,6 +4184,19 @@
               "description": "\"folder\" or \"file\"",
               "type": [
                 "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "description": "Results per page (at most 5000), newest first with folders first; without it, at most 300 come at once\n(`truncated` says whether there were more)",
+              "format": "int64",
+              "type": [
+                "integer",
                 "null"
               ]
             }

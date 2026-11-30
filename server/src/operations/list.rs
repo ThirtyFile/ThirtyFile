@@ -2,7 +2,7 @@
 
 use super::{Cli, Header, Kind, Level, Operation, Permission};
 #[cfg(test)]
-use crate::{archive, downloads, drives, files, jobs, nodes, paths, pdf, signin, tags, thumbnails, upload, versions};
+use crate::{archive, contentsearch, downloads, drives, files, jobs, nodes, paths, pdf, signin, tags, thumbnails, upload, versions};
 
 /// An operation's arguments on a command line: the positional ones, and which fields name items
 const fn args(positional: &'static [&'static str], items: &'static [&'static str]) -> Cli {
@@ -87,6 +87,7 @@ pub const OPERATIONS: &[Operation] = &[
     op!(GET "/download/{link}" => downloads::download_by_link, "files.downloads.follow", Support, FilesRead, "Download from such an address", file: true),
     // ───── Versions ─────
     op!(GET "/files/{id}/versions" => versions::list, "files.versions.list", Command, FilesRead, "List the earlier versions of a file", cli: args(&["id"], &["id"])),
+    op!(GET "/files/{id}/text" => contentsearch::file_text, "files.text.get", Command, FilesRead, "Get the text read from a file for search inside files", cli: args(&["id"], &["id"])),
     op!(GET "/files/{id}/versions/{version}/content" => versions::content, "files.versions.download", Command, FilesRead, "Download an earlier version", file: true, cli: args(&["id", "version"], &["id"])),
     op!(POST "/files/{id}/versions/{version}/restore" => versions::restore, "files.versions.restore", Command, FilesWrite, "Make an earlier version the current one", cli: args(&["id", "version"], &["id"])),
     // ───── ZIP and PDF files ─────

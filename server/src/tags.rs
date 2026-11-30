@@ -183,7 +183,7 @@ pub struct ApplyReq {
 /// removed.
 pub async fn apply(State(st): State<AppState>, user: User, Json(req): Json<ApplyReq>) -> AppResult<Json<Value>> {
     if req.ids.is_empty() || req.ids.len() > MAX_ITEMS {
-        return Err(AppError::bad_request("Select 1 to 1000 items"));
+        return Err(AppError::too_many_items("Select 1 to 1000 items"));
     }
     if req.add.len() + req.remove.len() > MAX_CHANGED {
         return Err(AppError::bad_request(format!("Change at most {MAX_CHANGED} tags at once")));

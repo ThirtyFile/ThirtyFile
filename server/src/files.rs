@@ -338,6 +338,7 @@ pub async fn save_content(State(st): State<AppState>, user: User, Path(id): Path
 /// Someone else saved the file since it was opened in the editor
 fn edit_conflict() -> AppError {
     AppError::new(StatusCode::CONFLICT, "Someone else changed this file while you were editing it. Reload the latest version and edit again.")
+        .with_code("version_conflict")
 }
 
 /// Gives the file `before` the saved content (content.rs). A file of a folder space changed on the server since it was

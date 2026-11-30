@@ -128,7 +128,7 @@ fn space_root_at(drive: &str, root: Option<&str>) -> AppResult<Pinned> {
     #[cfg(test)]
     testing::disk_call(drive);
     let root = root.ok_or_else(|| gone_or_disk_error(io::ErrorKind::NotFound.into()))?;
-    let not_mounted = || AppError::new(StatusCode::SERVICE_UNAVAILABLE, crate::storage::NOT_MOUNTED);
+    let not_mounted = || AppError::new(StatusCode::SERVICE_UNAVAILABLE, crate::storage::NOT_MOUNTED).with_code("storage_unavailable");
     let pinned = Pinned::root(Path::new(root)).map_err(|e| match e.kind() {
         io::ErrorKind::NotFound | io::ErrorKind::NotADirectory => not_mounted(),
         _ => gone_or_disk_error(e),
@@ -154,13 +154,13 @@ pub fn check_name(name: &str) -> AppResult<()> {
 /// A disk error as people see it
 pub fn disk_error(e: io::Error) -> AppError {
     match e.kind() {
-        io::ErrorKind::AlreadyExists => AppError::conflict("An item with the same name already exists"),
+        io::ErrorKind::AlreadyExists => AppError::name_taken("An item with the same name already exists"),
         io::ErrorKind::NotFound => AppError::not_found("The item is no longer in the folder on the server"),
         io::ErrorKind::PermissionDenied => AppError::forbidden("ThirtyFile isn't allowed to change this in the folder on the server"),
         io::ErrorKind::StorageFull => AppError::new(StatusCode::INSUFFICIENT_STORAGE, "The disk of the folder on the server is full"),
         // A disk or a single file mounted there (the mount can't be replaced, renamed or written to)
         io::ErrorKind::ResourceBusy | io::ErrorKind::ReadOnlyFilesystem | io::ErrorKind::CrossesDevices => {
-            AppError::conflict("This is mounted in the folder on the server and can't be changed from here")
+            AppError::conflict("This is mounted in the folder on the server and can't be changed from here").with_code("mounted")
         }
         _ => AppError::new(StatusCode::INTERNAL_SERVER_ERROR, format!("Couldn't change the folder on the server: {e}")),
     }
@@ -210,7 +210,7 @@ fn stuck(drive: &str) -> bool {
 }
 
 fn not_answering() -> AppError {
-    AppError::new(StatusCode::SERVICE_UNAVAILABLE, "The disk of the folder on the server doesn't answer. Try again later.")
+    AppError::new(StatusCode::SERVICE_UNAVAILABLE, "The disk of the folder on the server doesn't answer. Try again later.").with_code("storage_unavailable")
 }
 
 /// Runs a disk step of the folder space `drive` on a blocking thread, giving up after `wait`. The async worker (one,
