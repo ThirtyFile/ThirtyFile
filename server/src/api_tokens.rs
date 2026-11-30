@@ -46,6 +46,11 @@ pub struct ApiTokenInfo {
     expires_at: i64,
     last_used_at: Option<i64>,
     last_ip: String,
+    /// The folder it is limited to (#752); None for the whole account
+    folder_id: Option<String>,
+    /// That folder's path as the account names it (`["My files", "Reports"]`); empty when it is gone or out of reach
+    #[sqlx(skip)]
+    folder_path: Vec<String>,
 }
 
 /// Permissions are stored in one text, separated by spaces, and answered as a list
@@ -53,11 +58,24 @@ pub fn as_list<S: Serializer>(permissions: &str, serializer: S) -> Result<S::Ok,
     serializer.collect_seq(permissions.split_whitespace())
 }
 
-const COLS: &str = "id, name, permissions, created_at, expires_at, last_used_at, last_ip";
+const COLS: &str = "id, name, permissions, created_at, expires_at, last_used_at, last_ip, folder_id";
+
+/// Fills in where the folders of tokens limited to one are
+async fn with_paths(st: &AppState, user: &User, mut tokens: Vec<ApiTokenInfo>) -> AppResult<Vec<ApiTokenInfo>> {
+    let mut conn = st.db.acquire().await?;
+    for token in &mut tokens {
+        let Some(folder) = &token.folder_id else { continue };
+        if let Ok(node) = crate::tree::folder_for(&mut conn, user, folder, crate::tree::Need::Read).await {
+            token.folder_path = crate::paths::location_of(&mut conn, user, &node).await?.unwrap_or_default();
+        }
+    }
+    Ok(tokens)
+}
 
 pub async fn list(State(st): State<AppState>, user: User) -> AppResult<Json<Vec<ApiTokenInfo>>> {
     let sql = format!("SELECT {COLS} FROM api_tokens WHERE user_id = ? ORDER BY created_at DESC, id");
-    Ok(Json(sqlx::query_as(sqlx::AssertSqlSafe(sql.as_str())).bind(user.id).fetch_all(&st.db).await?))
+    let tokens = sqlx::query_as(sqlx::AssertSqlSafe(sql.as_str())).bind(user.id).fetch_all(&st.db).await?;
+    Ok(Json(with_paths(&st, &user, tokens).await?))
 }
 
 #[derive(Deserialize)]
@@ -68,6 +86,9 @@ pub struct CreateReq {
     /// Days until it stops working (30 when left out)
     #[serde(default)]
     expires_days: Option<i64>,
+    /// A folder it is limited to: it reaches nothing outside it (the whole account when left out)
+    #[serde(default)]
+    folder_id: Option<String>,
     /// The account's current password (accounts that have one)
     #[serde(default)]
     password: Option<String>,
@@ -112,6 +133,9 @@ pub async fn create(
     if !(1..=MAX_DAYS).contains(&days) {
         return Err(AppError::bad_request("An API token can be valid for 1 to 365 days"));
     }
+    if let Some(folder) = &req.folder_id {
+        crate::tree::folder_for(&mut *st.db.acquire().await?, &user, folder, crate::tree::Need::Read).await?;
+    }
     confirm_identity(&st, &user, req.password, req.code.as_deref(), "Sign out and sign in again, then create the API token within 10 minutes").await?;
     let ip = client_ip(&st, addr, &headers);
     let id = random_token(ID_LEN);
@@ -123,7 +147,7 @@ pub async fn create(
         if count >= MAX_PER_USER {
             return Err(AppError::bad_request("You can have at most 50 API tokens. Remove one you no longer use first."));
         }
-        sqlx::query("INSERT INTO api_tokens (id, user_id, name, token_hash, permissions, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
+        sqlx::query("INSERT INTO api_tokens (id, user_id, name, token_hash, permissions, created_at, expires_at, folder_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
             .bind(&id)
             .bind(user.id)
             .bind(name)
@@ -131,6 +155,7 @@ pub async fn create(
             .bind(&permissions)
             .bind(ts)
             .bind(ts + days * 86400)
+            .bind(&req.folder_id)
             .execute(&st.db)
             .await?;
     }
@@ -144,6 +169,7 @@ pub async fn create(
     crate::notify::send_later(&st, emails);
     let sql = format!("SELECT {COLS} FROM api_tokens WHERE id = ?");
     let row: ApiTokenInfo = sqlx::query_as(sqlx::AssertSqlSafe(sql.as_str())).bind(&id).fetch_one(&st.db).await?;
+    let row = with_paths(&st, &user, vec![row]).await?.remove(0);
     Ok(Json(json!({ "token": token, "api_token": row })))
 }
 
@@ -165,5 +191,7 @@ pub async fn delete(
     Ok(Json(json!({ "ok": true })))
 }
 
+#[cfg(test)]
+mod folder_tests;
 #[cfg(test)]
 mod tests;

@@ -60,7 +60,8 @@ export const authApi = {
   createAppPassword: (req: { name: string; scope: "read" | "write"; expires_days?: number; password?: string; code?: string }) => post<NewAppPassword>("/auth/app-passwords", req),
   deleteAppPassword: (id: string) => request("DELETE", `/auth/app-passwords/${encodeURIComponent(id)}`),
   apiTokens: () => get<ApiToken[]>("/auth/api-tokens"),
-  createApiToken: (req: { name: string; permissions: ApiPermission[]; expires_days: number; password?: string; code?: string }) => post<NewApiToken>("/auth/api-tokens", req),
+  createApiToken: (req: { name: string; permissions: ApiPermission[]; expires_days: number; folder_id?: string; password?: string; code?: string }) =>
+    post<NewApiToken>("/auth/api-tokens", req),
   deleteApiToken: (id: string) => request("DELETE", `/auth/api-tokens/${encodeURIComponent(id)}`),
   ssoProviders: () => get<SsoProvider[]>("/auth/sso/providers"),
   /** Start a third-party login (full-page redirect); link = link to the currently signed-in account */

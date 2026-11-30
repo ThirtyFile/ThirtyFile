@@ -285,7 +285,7 @@ async fn check_in_share(conn: &mut sqlx::SqliteConnection, share: &ShareUpload, 
 
 /// An upload of this person, or of this share link: a signed-in person can't continue a visitor's upload and the other way round
 async fn load(st: &AppState, up: &Uploader, id: &str) -> AppResult<Upload> {
-    sqlx::query_as(
+    let upload: Upload = sqlx::query_as(
         "SELECT id, owner_id, parent_id, rel_path, name, size, offset, drive_id, batch, node_id, on_conflict, hash_state, hashed FROM uploads
          WHERE id = ?1 AND ((?3 IS NULL AND share_id IS NULL AND owner_id = ?2) OR (share_id = ?3 AND visitor = ?4))",
     )
@@ -295,7 +295,14 @@ async fn load(st: &AppState, up: &Uploader, id: &str) -> AppResult<Upload> {
     .bind(up.visitor_key())
     .fetch_optional(&st.db)
     .await?
-    .ok_or_else(|| AppError::not_found("The upload doesn't exist or has expired"))
+    .ok_or_else(|| AppError::not_found("The upload doesn't exist or has expired"))?;
+    // A token limited to a folder goes on only with uploads into it (#752)
+    if let Some(folder) = up.user.api_token.as_ref().and_then(|t| t.folder.as_deref())
+        && !crate::access::inside(&mut *st.db.acquire().await?, folder, &upload.parent_id).await?
+    {
+        return Err(AppError::not_found("The upload doesn't exist or has expired"));
+    }
+    Ok(upload)
 }
 
 pub async fn head(State(st): State<AppState>, user: User, Path(id): Path<String>) -> AppResult<Response> {

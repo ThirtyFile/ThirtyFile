@@ -100,7 +100,9 @@ pub async fn get(State(st): State<AppState>, user: User, Path(id): Path<String>)
     let (mut node, role) = tree::node_with_role(&mut c, &user, &id).await?;
     let drive = tree::get_drive(&mut c, node.drive()).await?.ok_or_else(|| AppError::not_found("Space not found"))?;
     let (path, via_share) = visible_path(&mut c, &user, &node).await?;
-    let location = paths::location_of(&mut c, &user, &node).await?;
+    let token_folder = user.api_token.as_ref().and_then(|t| t.folder.clone());
+    // (paths name what is above the folder of a token limited to one: it is named from its folder instead, auth.me)
+    let location = if token_folder.is_some() { None } else { paths::location_of(&mut c, &user, &node).await? };
     tree::mark_own(&mut c, user.id, [&mut node]).await?;
     let is_root = node.parent_id.is_none();
     // A folder space is offline with its location (a disk that may not be mounted); a folder an administrator chose
@@ -130,7 +132,12 @@ pub async fn get(State(st): State<AppState>, user: User, Path(id): Path<String>)
         node.parent_id = None;
     }
     let mounted_in = crate::single_user::mounts::mounted_in(&st, &mut c, &drive).await?;
-    Ok(Json(NodeInfo { node, path, is_root, drive: drive.into(), role, via_share, location, offline, read_only, moving, mounted_in }))
+    let mut drive = DriveBrief::from(drive);
+    if let Some(folder) = token_folder {
+        // The space's top is out of reach: the folder stands in for it
+        drive.root_id = folder;
+    }
+    Ok(Json(NodeInfo { node, path, is_root, drive, role, via_share, location, offline, read_only, moving, mounted_in }))
 }
 
 #[derive(Deserialize)]
@@ -234,6 +241,8 @@ async fn locate(st: &AppState, user: &User, mut nodes: Vec<Node>) -> AppResult<V
     let paths = tree::paths_of(&mut c, &parent_ids).await?;
     let listed: Vec<&str> = nodes.iter().map(|n| n.drive()).collect::<HashSet<_>>().into_iter().collect();
     let restricted_drives = tree::restricted_drives(&mut c, &listed).await?;
+    // A token limited to a folder sees locations from that folder down, as if it were shared with it (#752)
+    let limited = user.api_token.as_ref().is_some_and(|t| t.folder.is_some());
     let mut visible_starts: HashMap<String, usize> = HashMap::new();
     let mut out = Vec::with_capacity(nodes.len());
     for mut node in nodes {
@@ -241,7 +250,7 @@ async fn locate(st: &AppState, user: &User, mut nodes: Vec<Node>) -> AppResult<V
             Some(p) => paths.get(p).cloned().unwrap_or_default(),
             None => Vec::new(),
         };
-        let hidden_start = if restricted_drives.contains(node.drive()) {
+        let hidden_start = if limited || restricted_drives.contains(node.drive()) {
             match node.parent_id.as_ref() {
                 Some(parent) if visible_starts.contains_key(parent) => visible_starts[parent],
                 Some(parent) => {

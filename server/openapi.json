@@ -625,6 +625,14 @@
             "description": "Names of the top level as the browser shows them in its language (e.g. \"我的檔案\") → the name used here\n(\"My files\"); used when the first segment isn't a name at the top level itself",
             "type": "object"
           },
+          "from": {
+            "default": null,
+            "description": "A folder the path starts in: the path is then relative to it (`.` and `..` stay inside it). An API token limited\nto a folder names what is in it this way (auth.me says which)",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "path": {
             "type": "string"
           }
@@ -1150,6 +1158,17 @@
           "style": {
             "description": "The interface style they chose: `auto`, `windows` or `mac` (style.rs)",
             "type": "string"
+          },
+          "token_folder": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TokenFolder"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The folder the API token of the request is limited to (#752): where its paths start. The account's own\nfolders (`root_id`, `shared_root`) are left out then, as everything else outside it"
           },
           "trash_days": {
             "description": "Days before trashed items are deleted for good (0 = kept until the trash is emptied)",
@@ -2322,6 +2341,21 @@
             "type": "string"
           }
         ]
+      },
+      "TokenFolder": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object"
       },
       "UserRole": {
         "description": "What an account may do (`users.role`)",

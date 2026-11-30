@@ -18,6 +18,8 @@ pub struct Client {
     http: reqwest::Client,
     pub server: String,
     token: Option<String>,
+    /// The folder the API token is limited to, once asked (`token_folder`)
+    folder: std::sync::OnceLock<Option<String>>,
 }
 
 /// A request to send, or to show with `--dry-run`
@@ -81,7 +83,7 @@ impl Client {
             (None, Some(profile)) if connection.keyring => Some(crate::keyring::get(profile)?),
             (token, _) => token.clone(),
         };
-        Ok(Client { http, server: connection.server.clone(), token })
+        Ok(Client { http, server: connection.server.clone(), token, folder: std::sync::OnceLock::new() })
     }
 
     /// What it signs in with: an API token, an app password, or nothing (single-user mode)
@@ -91,6 +93,22 @@ impl Client {
             Some(_) => "app_password",
             None => "none",
         }
+    }
+
+    /// The folder the API token is limited to, where relative paths start; None for the whole account. Asked once
+    pub async fn token_folder(&self) -> Result<Option<String>> {
+        if let Some(folder) = self.folder.get() {
+            return Ok(folder.clone());
+        }
+        // Only an API token can be limited to a folder
+        let folder = match &self.token {
+            Some(token) if token.starts_with("tft_") => {
+                let me = self.json(&Request::get("/api/auth/me")).await?;
+                me["token_folder"]["id"].as_str().map(str::to_string)
+            }
+            _ => None,
+        };
+        Ok(self.folder.get_or_init(|| folder).clone())
     }
 
     /// Sends a request and gives the answer of a success; anything else is the command's error

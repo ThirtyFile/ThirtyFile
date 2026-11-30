@@ -132,4 +132,11 @@ export default {
   "An app password or API token is created for your account": "你的帳號建立了應用程式密碼或 API 權杖",
   "An API token “{name}” was created for your account": "你的帳號建立了 API 權杖「{name}」",
   "From {ip}. If you didn't create it, remove it under API tokens and change your password.": "來源位址 {ip}。如果不是你建立的，請在「API 權杖」中移除它並變更密碼。",
+  "Only in {path}": "僅限 {path}",
+  "Its folder is gone: it no longer works": "它的資料夾已不存在：此權杖無法再使用",
+  "Whole account": "整個帳號",
+  "The token reaches only this folder and what is in it, and can't rename, move or delete the folder itself.": "此權杖只能存取這個資料夾和其中的內容，且不能重新命名、移動或刪除這個資料夾本身。",
+  "Limit the token to one folder: it then can't see or change anything outside it.": "將權杖限定在一個資料夾：它就無法看到或變更資料夾以外的任何內容。",
+  "Limit the API token to a folder": "將 API 權杖限定在資料夾",
+  "Choose this folder": "選擇這個資料夾",
 } satisfies Record<string, string>;

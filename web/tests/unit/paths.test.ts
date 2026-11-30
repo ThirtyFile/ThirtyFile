@@ -84,3 +84,12 @@ describe("urlOf and appLink", () => {
     expect(appLink("My files", origin)).toBeNull();
   });
 });
+
+describe("shownPath", () => {
+  test("shows the system's name at the top in the UI language, and other names as they are", async () => {
+    const zh = await load("zh-TW");
+    expect(zh.shownPath(["My files", "Reports"])).toEqual([ZH["My files"], "Reports"]);
+    expect(zh.shownPath(["Team", "My files"])).toEqual(["Team", "My files"]);
+    expect(zh.shownPath([])).toEqual([]);
+  });
+});

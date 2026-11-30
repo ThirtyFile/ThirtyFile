@@ -1249,6 +1249,8 @@ export default {
   "You can have at most 50 API tokens. Remove one you no longer use first.": "最多只能有 50 個 API 權杖。請先移除不再使用的權杖。",
   "API token not found": "找不到這個 API 權杖",
   "This API token needs the permission {permission}": "此 API 權杖需要 {permission} 權限",
+  "This API token is limited to a folder: it can't do this": "此 API 權杖僅限於一個資料夾，無法執行此操作",
+  "The folder this API token is limited to is gone, or the account can no longer open it": "此 API 權杖所限定的資料夾已不存在，或帳號已無法開啟它",
   "Wrong or expired API token": "API 權杖錯誤或已過期",
   "An API token can't do this: do it in the browser": "API 權杖無法執行這個操作，請在瀏覽器中進行",
   "An API token can't share": "API 權杖不能分享",

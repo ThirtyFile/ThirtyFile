@@ -361,7 +361,7 @@ pub async fn delete(State(st): State<AppState>, Admin(me): Admin, Path(id): Path
         return Err(AppError::bad_request("You can't delete your own account"));
     }
     let row = get_row(&st, id).await?;
-    let pending = crate::jobs::reserve(&st, me.id, "delete_user", crate::jobs::Limit::Changes)?;
+    let pending = crate::jobs::reserve(&st, &me, "delete_user", crate::jobs::Limit::Changes)?;
     let job = pending.run(crate::jobs::wait(), move |t| async move { delete_user(&st, &me, id, &row.username, &q, &t).await.map(|()| Default::default()) }).await?;
     Ok(Json(job))
 }

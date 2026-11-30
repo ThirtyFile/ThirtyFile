@@ -77,10 +77,15 @@ async fn sign_in(server: &Server) -> String {
 
 /// An API token of the administrator, made as the web interface makes one
 async fn token(server: &Server, permissions: &[&str]) -> String {
+    token_in(server, permissions, None).await
+}
+
+/// `token`, limited to a folder when one is named
+async fn token_in(server: &Server, permissions: &[&str], folder: Option<&str>) -> String {
     let http = reqwest::Client::new();
     let post = |path: &str, body: Value| http.post(format!("{}{path}", server.address)).header("content-type", "application/json").body(body.to_string());
     let cookie = sign_in(server).await;
-    let body = json!({ "name": "tfile test", "permissions": permissions, "password": server.password });
+    let body = json!({ "name": "tfile test", "permissions": permissions, "password": server.password, "folder_id": folder });
     let made = post("/api/auth/api-tokens", body).header("cookie", cookie).send().await.unwrap();
     assert!(made.status().is_success(), "{}", made.status());
     let made: Value = serde_json::from_slice(&made.bytes().await.unwrap()).unwrap();
@@ -275,6 +280,40 @@ async fn files_are_worked_with_from_the_command_line() {
     t.run(&["auth", "logout", "--quiet"]).ok();
     t.run(&["files", "list"]).fails(3, "not_signed_in");
     assert!(!std::fs::read_to_string(t.config.join("config.json")).unwrap().contains(&full));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_token_limited_to_a_folder_starts_its_paths_there() {
+    let server = start().await;
+    let here = server.folder.join("work");
+    std::fs::create_dir_all(&here).unwrap();
+    std::fs::write(here.join("note.txt"), "agent").unwrap();
+    let all = ["files.read", "files.write"];
+    let full = Tfile {
+        config: server.folder.join("full"),
+        here: here.clone(),
+        env: vec![("THIRTYFILE_URL", server.address.clone()), ("THIRTYFILE_TOKEN", token(&server, &all).await)],
+    };
+    let agent = full.run(&["files", "folders", "create", "Agent"]).ok()["id"].as_str().unwrap().to_string();
+    full.run(&["files", "folders", "create", "Secret"]).ok();
+    full.run(&["files", "upload", "note.txt", "Secret"]).ok();
+    let limited = token_in(&server, &all, Some(&agent)).await;
+    let t =
+        Tfile { config: server.folder.join("limited"), here: here.clone(), env: vec![("THIRTYFILE_URL", server.address.clone()), ("THIRTYFILE_TOKEN", limited)] };
+
+    // Relative paths start in the folder
+    t.run(&["files", "upload", "note.txt", "."]).ok();
+    t.run(&["files", "folders", "create", "Drafts"]).ok();
+    assert_eq!(names(&t.run(&["files", "list", "."]).ok()), ["Drafts", "note.txt"]);
+    assert_eq!(t.run(&["files", "download", "note.txt", "-o", "-"]).out, "agent");
+    assert_eq!(names(&full.run(&["files", "list", "Agent"]).ok()), ["Drafts", "note.txt"]);
+    // Nothing outside it is found, by path or in a search
+    t.run(&["files", "list", "/My files/Secret"]).fails(4, "not_found");
+    t.run(&["files", "list", "../Secret"]).fails(4, "not_found");
+    assert_eq!(names(&t.run(&["files", "search", "note"]).ok()), ["note.txt"]);
+    assert_eq!(t.run(&["spaces", "list"]).ok()["items"], json!([]));
+    // The folder itself stays where it is, with its name
+    t.run(&["files", "rename", ".", "Other"]).fails(5, "token_folder");
 }
 
 #[tokio::test(flavor = "multi_thread")]

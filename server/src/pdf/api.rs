@@ -164,7 +164,7 @@ pub async fn pages(State(st): State<AppState>, user: User, Json(req): Json<Pages
         tree::folder_for(&mut *st.db.acquire().await?, &user, &parent, Need::Add).await?;
     }
     let name = if version { None } else { Some(file_name(req.name.as_deref(), &format!("{} (pages).pdf", stem(&node)))?) };
-    let job = jobs::start(&st, user.id, "pdf_pages", Limit::Pdf)?;
+    let job = jobs::start(&st, &user, "pdf_pages", Limit::Pdf)?;
     let tracker = Tracker::of(&st, &job);
     jobs::spawn(&st, &job, run_pages(st.clone(), user, tracker, node, req, name));
     Ok(Json(job))
@@ -217,7 +217,7 @@ pub async fn split(State(st): State<AppState>, user: User, Json(req): Json<Split
     let node = pdf_node(&st, &user, &req.id, Need::Read).await?;
     let parent = node.parent_id.clone().unwrap_or_default();
     tree::folder_for(&mut *st.db.acquire().await?, &user, &parent, Need::Add).await?;
-    let job = jobs::start(&st, user.id, "pdf_split", Limit::Pdf)?;
+    let job = jobs::start(&st, &user, "pdf_split", Limit::Pdf)?;
     let tracker = Tracker::of(&st, &job);
     jobs::spawn(&st, &job, run_split(st.clone(), user, tracker, node, req));
     Ok(Json(job))
@@ -289,7 +289,7 @@ pub async fn combine_files(State(st): State<AppState>, user: User, Json(req): Js
     let folder = nodes[0].parent_id.clone().unwrap_or_default();
     tree::folder_for(&mut *st.db.acquire().await?, &user, &folder, Need::Add).await?;
     let name = file_name(req.name.as_deref(), "Combined.pdf")?;
-    let job = jobs::start(&st, user.id, "pdf_combine", Limit::Pdf)?;
+    let job = jobs::start(&st, &user, "pdf_combine", Limit::Pdf)?;
     let tracker = Tracker::of(&st, &job);
     jobs::spawn(&st, &job, run_combine(st.clone(), user, tracker, nodes, folder, name));
     Ok(Json(job))

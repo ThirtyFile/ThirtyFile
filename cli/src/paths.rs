@@ -1,4 +1,5 @@
-//! How items are named: `id:<id>`, an absolute path (`/My files/Reports`), or a path relative to a space.
+//! How items are named: `id:<id>`, an absolute path (`/My files/Reports`), or a path relative to a space. With an API
+//! token limited to a folder, relative paths start in that folder instead.
 
 use serde_json::{Value, json};
 
@@ -37,11 +38,22 @@ pub fn item(text: &str, space: &str) -> Result<Item> {
 
 /// The id of the item a person named
 pub async fn id(client: &Client, text: &str, space: &str) -> Result<String> {
-    let path = match item(text, space)? {
+    let mut path = match item(text, space)? {
         Item::Id(id) => return Ok(id),
         Item::Path(path) => path,
     };
-    let found = client.json(&Request::post("/api/nodes/find", json!({ "path": path }))).await.map_err(|mut e| {
+    let mut body = json!({ "path": path });
+    if !text.starts_with(['/', '\\'])
+        && let Some(folder) = client.token_folder().await?
+    {
+        let relative = text.trim_start_matches("./");
+        if relative == "." {
+            return Ok(folder);
+        }
+        path = relative.to_string();
+        body = json!({ "from": folder, "path": relative });
+    }
+    let found = client.json(&Request::post("/api/nodes/find", body)).await.map_err(|mut e| {
         if e.exit == Exit::NotFound {
             e.message = format!("Nothing was found at \"{path}\"");
         }

@@ -296,18 +296,18 @@ async fn sign_in_events_follow_what_happens() {
 async fn tasks_are_counted_when_they_end_and_while_they_run() {
     let env = testutil::env().await;
     let amy = env.user("amy", false).await;
-    let done = crate::jobs::start(&env.st, amy.id, "scan", crate::jobs::Limit::Changes).unwrap();
+    let done = crate::jobs::start(&env.st, &amy, "scan", crate::jobs::Limit::Changes).unwrap();
     crate::jobs::spawn(&env.st, &done, async { Ok(Default::default()) });
     assert_eq!(crate::jobs::wait_for(&env.st, &done.id).await.state, "done");
-    let failed = crate::jobs::start(&env.st, amy.id, "scan", crate::jobs::Limit::Changes).unwrap();
+    let failed = crate::jobs::start(&env.st, &amy, "scan", crate::jobs::Limit::Changes).unwrap();
     crate::jobs::spawn(&env.st, &failed, async { Err(crate::error::AppError::conflict("An item with the same name already exists")) });
     assert_eq!(crate::jobs::wait_for(&env.st, &failed.id).await.state, "failed");
-    let panicked = crate::jobs::start(&env.st, amy.id, "move", crate::jobs::Limit::Changes).unwrap();
+    let panicked = crate::jobs::start(&env.st, &amy, "move", crate::jobs::Limit::Changes).unwrap();
     crate::jobs::spawn(&env.st, &panicked, async { panic!("a bug") });
     crate::jobs::wait_for(&env.st, &panicked.id).await;
     // One still running
     let (go, wait) = tokio::sync::oneshot::channel::<()>();
-    let running = crate::jobs::start(&env.st, amy.id, "copy", crate::jobs::Limit::Changes).unwrap();
+    let running = crate::jobs::start(&env.st, &amy, "copy", crate::jobs::Limit::Changes).unwrap();
     crate::jobs::spawn(&env.st, &running, async move {
         let _ = wait.await;
         Ok(Default::default())

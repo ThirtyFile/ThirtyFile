@@ -209,7 +209,7 @@ pub async fn compress(State(st): State<AppState>, user: User, Json(req): Json<Co
         }
         (roots, dest)
     };
-    let job = jobs::start(&st, user.id, "compress", Limit::Archive)?;
+    let job = jobs::start(&st, &user, "compress", Limit::Archive)?;
     let offset = -req.tz.unwrap_or(0).clamp(-14 * 60, 14 * 60) * 60;
     jobs::spawn(&st, &job, run_compress(st.clone(), user, Tracker::of(&st, &job), roots, dest.id, offset));
     Ok(Json(job))
@@ -372,7 +372,7 @@ pub async fn extract(State(st): State<AppState>, user: User, Json(req): Json<Ext
         let (_, now) = Source::resolve(&st, &zip).await?.describe(zip.size as u64).await?;
         browse::same_version(req.version.as_deref().unwrap_or_default(), &now)?;
     }
-    let job = jobs::start(&st, user.id, "extract", Limit::Archive)?;
+    let job = jobs::start(&st, &user, "extract", Limit::Archive)?;
     jobs::spawn(&st, &job, run_extract(st.clone(), user, Tracker::of(&st, &job), zip, parent.id, req.paths));
     Ok(Json(job))
 }

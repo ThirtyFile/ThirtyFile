@@ -166,6 +166,10 @@ async fn drive_infos(
 
 /// Spaces I can access
 pub async fn list(State(st): State<AppState>, user: User) -> AppResult<Json<Vec<DriveInfo>>> {
+    // A token limited to a folder has no space to open: only its folder (auth.me says which)
+    if user.api_token.as_ref().is_some_and(|t| t.folder.is_some()) {
+        return Ok(Json(Vec::new()));
+    }
     let mut c = st.db.acquire().await?;
     let drives = tree::user_drives(&mut c, &user).await?.into_iter().map(|(d, role)| (d, Some(role))).collect();
     Ok(Json(drive_infos(&st, &mut c, drives, None, &user).await?))

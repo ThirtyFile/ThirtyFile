@@ -141,6 +141,7 @@ tfile trash list
 tfile trash restore id:4f2c…
 tfile files text get Reports/q3.docx</code></pre><ul>
   <li><code>files text get</code> 回傳為檔案內搜尋從文件讀出的文字（需管理員開啟檔案內搜尋），代理不必下載、開啟檔案就能讀取內容。</li>
+  <li>使用限定在一個資料夾的權杖時，相對路徑從該資料夾開始（<code>tfile files list .</code> 列出它的內容），找不到資料夾以外的任何東西。</li>
   <li><code>files download</code> 下載資料夾時會存成 ZIP 檔。</li>
   <li><code>files upload</code> 可以上傳檔案和資料夾。資料夾會連同裡面的內容一起上傳（連結和空資料夾除外）。連線中斷時會自動續傳；指令中途停下時，再執行一次同樣的指令即可，已送達的部分不會重複上傳。只要檔案沒有變動，一週內都能這樣續傳。</li>
   <li>指令來自伺服器的 API 說明，登入時儲存。伺服器更新後，執行 <code>tfile auth whoami</code> 取得新指令。</li>
@@ -193,6 +194,8 @@ tfile files list Reports --all</code></pre><p>錯誤的格式是 <code>{"error":
               <tr><td><code>storage_unavailable</code></td><td><code>7</code></td><td>磁碟或儲存服務沒有回應</td></tr>
               <tr><td><code>read_only</code></td><td><code>5</code></td><td>空間是唯讀的</td></tr>
               <tr><td><code>token_permission</code></td><td><code>5</code></td><td>API 權杖缺少權限</td></tr>
+              <tr><td><code>token_folder</code></td><td><code>5</code></td><td>權杖限定在一個資料夾：超出範圍，或是資料夾本身</td></tr>
+              <tr><td><code>token_folder_gone</code></td><td><code>3</code></td><td>權杖的資料夾已不存在，或帳號已無法開啟它</td></tr>
               <tr><td><code>too_many_items</code></td><td><code>2</code></td><td>超過一次請求能處理的項目數</td></tr>
               <tr><td><code>content_search_off</code></td><td><code>6</code></td><td>檔案內搜尋已關閉</td></tr>
             </tbody>

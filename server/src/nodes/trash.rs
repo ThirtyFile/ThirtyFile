@@ -156,6 +156,8 @@ pub(super) async fn trash_root(conn: &mut SqliteConnection, user: &User, id: &st
         return Err(not_found());
     }
     trash_role(conn, user, &node).await?.ok_or_else(not_found)?;
+    // A token limited to a folder (#752) reaches only what was in it
+    tree::token_folder_allows(conn, user, &node, Need::Read).await.map_err(|_| not_found())?;
     tree::allows_on(conn, user, need, &node).await?;
     tree::require_subtree(conn, user, &node, need).await?;
     if node.space_read_only {
@@ -182,6 +184,7 @@ pub(super) async fn trash_root(conn: &mut SqliteConnection, user: &User, id: &st
         }
     };
     let dest_role = trash_role(conn, user, &dest).await?.ok_or_else(|| AppError::forbidden("You don't have permission on the folder this item belongs to"))?;
+    tree::token_folder_allows(conn, user, &dest, Need::Add).await?;
     // Restoring adds to it (folders on the way made again included)
     tree::allows(user, dest_role, if need == Need::Read { Need::Read } else { Need::Add })?;
     Ok((node, Place { folder: dest.id, missing }))
@@ -437,7 +440,7 @@ pub async fn finish_merges(st: &AppState, user: &User, merging: Vec<Merging>, pr
 }
 
 pub async fn restore(State(st): State<AppState>, user: User, Json(req): Json<BatchReq>) -> AppResult<Json<Job>> {
-    let pending = jobs::reserve(&st, user.id, "restore", Limit::Changes)?;
+    let pending = jobs::reserve(&st, &user, "restore", Limit::Changes)?;
     let merging = restore_items(&st, &user, &req).await?;
     // A folder merged into one of its name may hold many items: the page follows the rest as a job
     let job = pending.run(jobs::wait(), move |t| async move { finish_merges(&st, &user, merging, &t).await.map(|()| Outcome::default()) }).await?;
@@ -513,7 +516,7 @@ pub async fn restore_items(st: &AppState, user: &User, req: &BatchReq) -> AppRes
 /// Deletes items in the trash for good. They leave the trash at once; deleting a large folder takes a while, so it runs
 /// as a job the page follows, a batch per transaction (tree/changes.rs)
 pub async fn delete_forever(State(st): State<AppState>, user: User, Json(req): Json<BatchReq>) -> AppResult<Json<Job>> {
-    let pending = jobs::reserve(&st, user.id, "delete", Limit::Changes)?;
+    let pending = jobs::reserve(&st, &user, "delete", Limit::Changes)?;
     let rows = {
         let _w = st.write_lock.lock().await;
         let mut tx = crate::db::begin_write(&st.db).await?;
@@ -612,7 +615,7 @@ pub async fn empty_trash_preview(State(st): State<AppState>, user: User) -> AppR
 /// Empty trash: spaces where I'm a manager (or owner). Everything leaves the trash at once, and is deleted as a job
 /// the page follows; its result is how many items were in the trash (`deleted`)
 pub async fn empty_trash(State(st): State<AppState>, user: User) -> AppResult<Json<Job>> {
-    let pending = jobs::reserve(&st, user.id, "empty_trash", Limit::Changes)?;
+    let pending = jobs::reserve(&st, &user, "empty_trash", Limit::Changes)?;
     let rows = {
         let _w = st.write_lock.lock().await;
         let mut tx = crate::db::begin_write(&st.db).await?;

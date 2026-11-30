@@ -141,6 +141,7 @@ tfile trash list
 tfile trash restore id:4f2c…
 tfile files text get Reports/q3.docx</code></pre><ul>
   <li><code>files text get</code> 返回为文件内搜索从文档读出的文字（需管理员开启文件内搜索），代理不用下载、打开文件就能读取内容。</li>
+  <li>使用限定在一个文件夹的令牌时，相对路径从该文件夹开始（<code>tfile files list .</code> 列出它的内容），找不到文件夹以外的任何东西。</li>
   <li><code>files download</code> 下载文件夹时会保存为 ZIP 文件。</li>
   <li><code>files upload</code> 可以上传文件和文件夹。文件夹会连同里面的内容一起上传（链接和空文件夹除外）。连接中断时会自动续传；命令中途停止时，再运行一次同样的命令即可，已送达的部分不会重复上传。只要文件没有改动，一周内都能这样续传。</li>
   <li>命令来自服务器的 API 说明，登录时保存。服务器更新后，运行 <code>tfile auth whoami</code> 获取新命令。</li>
@@ -193,6 +194,8 @@ tfile files list Reports --all</code></pre><p>错误格式为 <code>{"error": {"
               <tr><td><code>storage_unavailable</code></td><td><code>7</code></td><td>磁盘或存储服务没有响应</td></tr>
               <tr><td><code>read_only</code></td><td><code>5</code></td><td>空间是只读的</td></tr>
               <tr><td><code>token_permission</code></td><td><code>5</code></td><td>API 令牌缺少权限</td></tr>
+              <tr><td><code>token_folder</code></td><td><code>5</code></td><td>令牌限定在一个文件夹：超出范围，或是文件夹本身</td></tr>
+              <tr><td><code>token_folder_gone</code></td><td><code>3</code></td><td>令牌的文件夹已不存在，或账号已无法打开它</td></tr>
               <tr><td><code>too_many_items</code></td><td><code>2</code></td><td>超过一次请求能处理的项目数</td></tr>
               <tr><td><code>content_search_off</code></td><td><code>6</code></td><td>文件内搜索已关闭</td></tr>
             </tbody>
