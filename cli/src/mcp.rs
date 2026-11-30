@@ -82,7 +82,9 @@ fn tools() -> Value {
             "name": "read",
             "title": "Read from ThirtyFile",
             "description": format!("Run a ThirtyFile operation that only reads (\"tool\": \"read\" in search): list a folder, search, get an item, \
-    read a file. {ITEMS} Lists come a page at a time: pass the answer's next as cursor, or all: true. files.download returns a file's \
+    read a file; with the permissions for them, sharing and the Control panel. {ITEMS} Lists come a page at a time: pass the answer's next \
+    as cursor, or all: true. What shows inside backups or storage locations waits for the user's approval in the browser, as execute \
+    describes. files.download returns a file's \
     content up to {} MB, as text, or as base64 when it isn't text; download a larger file with the command line: \
     tfile files download <item> --output <file>. Operations that change something are refused here: use execute. {DATA}", CONTENT_LIMIT >> 20),
             "inputSchema": run_schema("files.list, files.search, files.get, files.download, ..."),
@@ -105,10 +107,12 @@ fn tools() -> Value {
     ])
 }
 
-/// Whether `read` runs an operation: one an API token that only reads may run (`files.read`), or one any token may
-/// run (`any`) that only asks (GET). Anything that takes something away is never one
+/// Whether `read` runs an operation: one a permission to read covers (`files.read`, `shares.read`, `admin.read`), or
+/// one any token may run (`any`) that only asks (GET). Anything that takes something away is never one
 pub fn reads_only(op: &Operation) -> bool {
-    !op.destructive && (op.permission == "files.read" || (op.permission == "any" && matches!(op.method.as_str(), "GET" | "HEAD")))
+    !op.destructive
+        && (matches!(op.permission.as_str(), "files.read" | "shares.read" | "admin.read")
+            || (op.permission == "any" && matches!(op.method.as_str(), "GET" | "HEAD")))
 }
 
 fn kind_name(kind: &Kind) -> String {
@@ -180,7 +184,7 @@ fn described(op: &Operation) -> Value {
         "arguments": arguments,
     });
     if op.level == "approval" {
-        out["note"] = "API tokens are refused this: it needs a person's approval in the browser".into();
+        out["note"] = "It waits for the user's approval in the browser: the answer is the approval and its url; follow it with approvals.get".into();
     }
     out
 }
@@ -627,10 +631,11 @@ mod tests {
     #[test]
     fn only_what_changes_nothing_is_read() {
         let spec = Spec::built_in();
-        for id in ["files.list", "files.search", "files.get", "files.download", "files.usage", "trash.list", "jobs.get"] {
+        for id in ["files.list", "files.search", "files.get", "files.download", "files.usage", "trash.list", "jobs.get", "shares.list", "users.list", "settings.get"]
+        {
             assert!(reads_only(spec.by_id(id).unwrap()), "{id}");
         }
-        for id in ["files.trash", "files.folders.create", "files.upload", "trash.empty", "tags.delete", "files.move"] {
+        for id in ["files.trash", "files.folders.create", "files.upload", "trash.empty", "tags.delete", "files.move", "shares.create", "shares.delete"] {
             assert!(!reads_only(spec.by_id(id).unwrap()), "{id}");
         }
     }

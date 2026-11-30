@@ -423,6 +423,20 @@ pub async fn operation(context: &Context, op: &Operation, matches: &ArgMatches) 
 
 /// Runs an operation: the items are looked up, the request is made, then shown (a dry run) or confirmed and sent; a
 /// long task is followed and pages are gathered. The command line and `tfile mcp` both come here
+/// A page of a list answered as a plain list (the accounts of the Control panel), as the other lists are: its items,
+/// and where it goes on, after the last item's id when the page is full (`limit`: the page size asked for, when the
+/// list takes `after`)
+fn as_page(answer: Value, limit: Option<usize>) -> Value {
+    let Value::Array(items) = answer else { return answer };
+    let full = limit.is_some_and(|l| items.len() == l);
+    let next = items.last().filter(|_| full).and_then(|last| match &last["id"] {
+        Value::Number(n) => Some(n.to_string()),
+        Value::String(s) => Some(s.clone()),
+        _ => None,
+    });
+    json!({ "items": items, "next": next })
+}
+
 pub async fn perform(context: &Context, op: &Operation, mut asked: Asked, options: &Options) -> Result<Outcome> {
     let dry = options.dry_run;
     find_items(op, context, &mut asked.values, dry).await?;
@@ -461,12 +475,22 @@ pub async fn perform(context: &Context, op: &Operation, mut asked: Asked, option
     if op.job && answer.get("approval").is_none() {
         answer = follow(context, options, answer).await?;
     }
+    // (a list that comes in pages as a plain list goes on after its last item)
+    let limit = request.query.iter().find(|(k, _)| k == "limit").and_then(|(_, v)| v.parse::<usize>().ok()).filter(|_| op.field("after").is_some());
+    if limit.is_some() && op.command.last().is_some_and(|w| w == "list") {
+        answer = as_page(answer, limit);
+    }
     if options.all {
         // Every further page, added to the first
         while let Some(next) = answer["next"].as_str().map(str::to_string) {
             request.query.retain(|(k, _)| k != "after");
-            request.query.push(("after".into(), next));
-            let mut page = client.json(&request).await?;
+            request.query.push(("after".into(), next.clone()));
+            let mut page = as_page(client.json(&request).await?, limit);
+            // (a list that doesn't take pages after all answers the same one again: the first was all of it)
+            if page["next"].as_str() == Some(next.as_str()) {
+                answer["next"] = Value::Null;
+                break;
+            }
             let more = page["items"].take();
             if let (Some(items), Value::Array(more)) = (answer["items"].as_array_mut(), more) {
                 items.extend(more);

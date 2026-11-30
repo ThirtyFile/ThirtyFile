@@ -616,6 +616,110 @@ async fn sharing_is_seen_directly_and_made_with_an_approval() {
     r.run(&["shares", "list"]).fails(5, "token_permission");
 }
 
+/// A new account made by the administrator, who signed in and chose their own password: (its session cookie, that password)
+async fn account(server: &Server, name: &str, role: &str) -> (String, String) {
+    let http = reqwest::Client::new();
+    let admin = sign_in(server).await;
+    let first = format!("first-{}", server.password);
+    let body = json!({ "username": name, "password": first, "role": role, "my_password": server.password });
+    let made = http.post(format!("{}/api/admin/users", server.address)).header("cookie", &admin).header("content-type", "application/json").body(body.to_string());
+    let made = made.send().await.unwrap();
+    assert!(made.status().is_success(), "{}", made.status());
+    let login = |password: String| {
+        let http = http.clone();
+        let body = json!({ "username": name, "password": password }).to_string();
+        let url = format!("{}/api/auth/login", server.address);
+        async move {
+            let signed = http.post(url).header("content-type", "application/json").body(body).send().await.unwrap();
+            assert!(signed.status().is_success(), "{}", signed.status());
+            signed.headers()["set-cookie"].to_str().unwrap().split(';').next().unwrap().to_string()
+        }
+    };
+    let cookie = login(first.clone()).await;
+    let own = format!("own-{}", server.password);
+    let changed = http
+        .put(format!("{}/api/auth/password", server.address))
+        .header("cookie", &cookie)
+        .header("content-type", "application/json")
+        .body(json!({ "current": first, "new": own }).to_string())
+        .send()
+        .await
+        .unwrap();
+    assert!(changed.status().is_success(), "{}", changed.status());
+    let cookie = login(own.clone()).await;
+    (cookie, own)
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_administrator_reads_the_control_panel_with_a_token_for_it() {
+    let server = start().await;
+    let here = server.folder.join("work");
+    std::fs::create_dir_all(&here).unwrap();
+    let view = token(&server, &["files.read", "admin.read"]).await;
+    let t = Tfile { config: server.folder.join("config"), here: here.clone(), env: vec![("THIRTYFILE_URL", server.address.clone()), ("THIRTYFILE_TOKEN", view)] };
+    let users = t.run(&["users", "list"]).ok();
+    assert!(users["items"].as_array().unwrap().iter().any(|u| u["username"] == "admin"), "{users}");
+    assert!(t.run(&["settings", "get"]).ok().is_object());
+    let email = t.run(&["settings", "email", "get"]).ok();
+    assert!(email.get("password").is_none() && email["has_password"] == false, "{email}");
+    assert!(t.run(&["storage", "list"]).ok()["items"].as_array().is_some_and(|l| !l.is_empty()));
+    // Over MCP too, with the read tool
+    let answers = t.mcp(&[call(2, "read", json!({ "operation": "users.list" }))]);
+    let (failed, listed) = tool_result(&answers, 2);
+    assert!(!failed && listed.to_string().contains("\"admin\""), "{listed}");
+    // A token without the permission is refused
+    let files = token(&server, &["files.read"]).await;
+    let f = Tfile { config: server.folder.join("files"), here: here.clone(), env: vec![("THIRTYFILE_URL", server.address.clone()), ("THIRTYFILE_TOKEN", files)] };
+    f.run(&["users", "list"]).fails(5, "token_permission");
+
+    // Someone who isn't an administrator can't make such a token
+    let http = reqwest::Client::new();
+    let ask = |cookie: String, password: String| {
+        let http = http.clone();
+        let url = format!("{}/api/auth/api-tokens", server.address);
+        async move {
+            let body = json!({ "name": "Agent", "permissions": ["files.read", "admin.read"], "password": password });
+            http.post(url).header("cookie", cookie).header("content-type", "application/json").body(body.to_string()).send().await.unwrap()
+        }
+    };
+    let (cookie, password) = account(&server, "amy", "user").await;
+    let refused = ask(cookie, password).await;
+    assert_eq!(refused.status(), 403);
+    let refused: Value = serde_json::from_slice(&refused.bytes().await.unwrap()).unwrap();
+    assert_eq!(refused["code"], "token_admin_only", "{refused}");
+
+    // An administrator's token stops working once they are no longer one
+    let (cookie, password) = account(&server, "ops", "admin").await;
+    let made = ask(cookie, password).await;
+    assert!(made.status().is_success(), "{}", made.status());
+    let made: Value = serde_json::from_slice(&made.bytes().await.unwrap()).unwrap();
+    let ops = Tfile {
+        config: server.folder.join("ops"),
+        here,
+        env: vec![("THIRTYFILE_URL", server.address.clone()), ("THIRTYFILE_TOKEN", made["token"].as_str().unwrap().to_string())],
+    };
+    assert!(ops.run(&["users", "list"]).ok()["items"].as_array().unwrap().iter().any(|u| u["username"] == "ops"));
+    // (one at a time: the list goes on after the last account)
+    let first = t.run(&["users", "list", "--limit", "1"]).ok();
+    assert_eq!(first["items"].as_array().unwrap().len(), 1, "{first}");
+    assert!(first["next"].is_string(), "{first}");
+    let users = t.run(&["users", "list", "--limit", "1", "--all"]).ok();
+    assert_eq!(users["items"].as_array().unwrap().len(), 3, "{users}");
+    let ops_id = users["items"].as_array().unwrap().iter().find(|u| u["username"] == "ops").unwrap()["id"].as_i64().unwrap();
+    let admin = sign_in(&server).await;
+    let demoted = http
+        .patch(format!("{}/api/admin/users/{ops_id}", server.address))
+        .header("cookie", &admin)
+        .header("content-type", "application/json")
+        .body(json!({ "role": "user", "my_password": server.password }).to_string())
+        .send()
+        .await
+        .unwrap();
+    assert!(demoted.status().is_success(), "{}", demoted.status());
+    ops.run(&["users", "list"]).fails(3, "token_not_admin");
+    ops.run(&["spaces", "list"]).fails(3, "token_not_admin");
+}
+
 /// Sets how much the administrator's own space may hold (0: no limit)
 async fn set_quota(server: &Server, bytes: i64) {
     let http = reqwest::Client::new();

@@ -71,7 +71,7 @@ fn generated(op: &Operation) -> Command {
     let usage: Vec<String> = arguments(op).iter().map(|(name, many)| written(op, name, *many)).collect();
     let mut about = op.summary.clone();
     if op.level == "approval" {
-        about.push_str(" (tokens are refused: do it in the browser)");
+        about.push_str(" (an API token waits for your approval in the browser)");
     }
     let mut command = Command::new(name).about(about).override_usage(format!("{} {} [OPTIONS]", op.typed(), usage.join(" ")));
     if !usage.is_empty() {
@@ -132,6 +132,43 @@ fn group_about(words: &str) -> &'static str {
         "tags" => "Your tags",
         "tags items" => "The items with a tag",
         "trash" => "What was moved to the trash",
+        // Reading the Control panel (administrators, with admin.read)
+        "access-review" => "Who can open what, and what is shared (administrators)",
+        "alerts" => "Alerts to administrators",
+        "backups" => "Backups of the spaces (administrators)",
+        "backups database" => "Copies of the database",
+        "backups policies" => "Backup schedules",
+        "backups snapshots" => "What backups hold",
+        "content-search" => "Searching inside files (administrators)",
+        "dashboard" => "The server's status (administrators)",
+        "groups" => "Groups of accounts (administrators)",
+        "holds" => "Legal holds (administrators)",
+        "holds items" => "What legal holds keep",
+        "logs" => "Sign-ins and errors (administrators)",
+        "logs archive" => "Archives of old log entries",
+        "logs errors" => "The errors the server recorded",
+        "logs settings" => "How long logs are kept",
+        "logs sign-ins" => "Sign-ins",
+        "moves" => "Moves of spaces between storage locations (administrators)",
+        "replicas" => "Replicas of the spaces (administrators)",
+        "settings" => "The site settings (administrators)",
+        "settings directory" => "The directory (LDAP) accounts come from",
+        "settings email" => "The email server",
+        "settings ftp" => "The FTP service",
+        "settings monitoring" => "Monitoring",
+        "settings s3" => "The S3 service",
+        "settings sftp" => "The SFTP service",
+        "settings sso" => "Single sign-on",
+        "spaces all" => "Every space on the server (administrators)",
+        "storage" => "Storage locations (administrators)",
+        "storage objects" => "What a storage location keeps",
+        "storage spaces" => "The spaces kept on a storage location",
+        "storage unused" => "Stored objects nothing uses",
+        "usage" => "How much storage is used (administrators)",
+        "usage history" => "Storage use over time",
+        "users" => "Accounts (administrators)",
+        "users sessions" => "The devices an account is signed in on",
+        "webhooks" => "File webhooks (administrators)",
         _ => "",
     }
 }
