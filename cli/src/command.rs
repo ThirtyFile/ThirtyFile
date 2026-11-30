@@ -169,6 +169,19 @@ fn group_about(words: &str) -> &'static str {
         "users" => "Accounts (administrators)",
         "users sessions" => "The devices an account is signed in on",
         "webhooks" => "File webhooks (administrators)",
+        // Changing the Control panel (administrators, with admin.users, admin.spaces, admin.storage or admin.settings)
+        "access-review reminder" => "Reminders to review access",
+        "backups copies" => "One-time copies of a storage location",
+        "backups jobs" => "Backups running now",
+        "backups sets" => "Backups and their snapshots",
+        "branding" => "The site's name, colours and sign-in page (administrators)",
+        "branding background" => "The background of the sign-in page",
+        "branding logo" => "The logo",
+        "moves settings" => "How many moves run at the same time",
+        "replicas jobs" => "Replica copies running now",
+        "storage default" => "The storage location new spaces go to",
+        "usage thresholds" => "When storage use raises an alert",
+        "users personal-space" => "An account's My files",
         _ => "",
     }
 }

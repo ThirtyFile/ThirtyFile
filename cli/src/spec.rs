@@ -62,6 +62,8 @@ pub struct Operation {
     pub items: Vec<String>,
     pub new_item: Option<(String, String)>,
     pub destructive: bool,
+    /// Fields only a person sends, in the web interface: (field, why). A token sending one is refused
+    pub browser_only_fields: Vec<(String, String)>,
     /// `/nodes/conflicts` tells beforehand which names are taken: asked unless told what to do about them, because the
     /// server itself would keep both for some changes
     pub checks_conflicts: bool,
@@ -78,8 +80,29 @@ impl Operation {
     }
 }
 
+/// What only a person does in the web interface: described so that a search can say where to do it, never run
+#[derive(Debug, Clone)]
+pub struct BrowserOnly {
+    pub id: String,
+    /// The words a command would have
+    pub command: Vec<String>,
+    pub method: String,
+    pub path: String,
+    pub summary: String,
+    pub reason: String,
+}
+
+impl BrowserOnly {
+    /// What a search, a description and a refusal say of it
+    pub fn told(&self) -> String {
+        format!("browser only: {}, do it in the web interface", self.reason)
+    }
+}
+
 pub struct Spec {
     pub operations: Vec<Operation>,
+    /// What only a person does in the web interface (`x-thirtyfile-browser-only`)
+    pub browser_only: Vec<BrowserOnly>,
     /// The whole document, for `schema`
     pub document: Value,
 }
@@ -188,6 +211,12 @@ fn operation(document: &Value, path: &str, method: &str, described: &Value) -> O
         items: texts(&arguments["items"]),
         new_item,
         destructive: arguments["destructive"] == true,
+        browser_only_fields: described["x-thirtyfile-browser-only-fields"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|f| Some((f["field"].as_str()?.to_string(), f["reason"].as_str().unwrap_or_default().to_string())))
+            .collect(),
         checks_conflicts: described["x-thirtyfile-preview"] == "files.conflicts",
     })
 }
@@ -203,8 +232,27 @@ impl Spec {
         }
         operations.sort_by(|a, b| a.command.cmp(&b.command));
         operations.dedup_by(|a, b| a.command == b.command);
+        let text = |v: &Value, key: &str| v[key].as_str().unwrap_or_default().to_string();
+        let browser_only = document["x-thirtyfile-browser-only"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|b| {
+                let command: Vec<String> = b["command"].as_str()?.split(' ').map(str::to_string).collect();
+                // (named like a command, but never one: one that is a command is left out)
+                let plain_words = command.iter().all(|w| plain(w, '-')) && !operations.iter().any(|o| o.command == command);
+                plain_words.then(|| BrowserOnly {
+                    id: text(b, "id"),
+                    command,
+                    method: text(b, "method"),
+                    path: text(b, "path"),
+                    summary: text(b, "summary"),
+                    reason: text(b, "reason"),
+                })
+            })
+            .collect();
         // A server without argument details (or with nothing to offer) isn't one whose description commands come from
-        (!operations.is_empty()).then_some(Spec { operations, document })
+        (!operations.is_empty()).then_some(Spec { operations, browser_only, document })
     }
 
     pub fn built_in() -> Spec {
@@ -223,6 +271,11 @@ impl Spec {
     /// The operation with this id: `files.move`
     pub fn by_id(&self, id: &str) -> Option<&Operation> {
         self.operations.iter().find(|o| o.id == id)
+    }
+
+    /// What only a person does in the browser, by its words or its id
+    pub fn browser_only(&self, words: &[String]) -> Option<&BrowserOnly> {
+        self.browser_only.iter().find(|b| b.command == words || (words.len() == 1 && b.id == words[0]))
     }
 }
 
@@ -265,6 +318,12 @@ mod tests {
         for words in ["files move", "files copy", "trash restore"] {
             assert!(op(&spec, words).checks_conflicts, "{words}");
         }
+        // What only a person does in the browser is described, never a command; so are the fields only it sends
+        let email = spec.browser_only(&["settings".into(), "email".into(), "update".into()]).unwrap();
+        assert_eq!((email.method.as_str(), email.path.as_str()), ("PUT", "/api/admin/email"));
+        assert!(email.told().starts_with("browser only: ") && email.told().ends_with(", do it in the web interface"));
+        assert!(spec.find(&email.command).is_none());
+        assert!(op(&spec, "users create").browser_only_fields.iter().any(|(field, _)| field == "password"));
     }
 
     #[test]

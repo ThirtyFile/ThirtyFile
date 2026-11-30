@@ -60,7 +60,14 @@ async fn start(arguments: Vec<String>) -> Result<()> {
             let _ = write!(std::io::stdout(), "{}", e.render());
             return Ok(());
         }
-        Err(e) => return Err(Error::usage(e.render().to_string().trim().trim_start_matches("error: ").to_string())),
+        Err(e) => {
+            // What only a person does in the web interface isn't a command: it says so, and where to do it
+            let typed: Vec<String> = arguments.iter().skip(1).filter(|a| !a.starts_with('-')).cloned().collect();
+            if let Some(b) = spec.browser_only.iter().find(|b| typed.windows(b.command.len()).any(|w| w == b.command.as_slice())) {
+                return Err(Error::new(error::Exit::Forbidden, "browser_only", b.told()));
+            }
+            return Err(Error::usage(e.render().to_string().trim().trim_start_matches("error: ").to_string()));
+        }
     };
     let mut words: Vec<String> = Vec::new();
     let mut leaf: &ArgMatches = &matches;

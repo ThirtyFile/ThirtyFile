@@ -39,19 +39,37 @@ fn words(text: &str) -> Vec<String> {
         .collect()
 }
 
-/// At most five commands for a task, the likeliest first
+/// At most five commands for a task, the likeliest first. What only a person does in the web interface is found too, and
+/// says so: it is no command
 pub fn search(spec: &Spec, task: &str) -> Value {
     let mut all = command::own_summaries();
     all.extend(spec.operations.iter().map(|o| (o.command.join(" "), o.summary.clone())));
+    all.extend(spec.browser_only.iter().map(|b| (b.command.join(" "), b.summary.clone())));
     all.sort();
     all.dedup_by(|a, b| a.0 == b.0);
-    ranked(all, task).into_iter().take(5).map(|(command, summary)| json!({ "command": format!("tfile {command}"), "summary": summary })).collect()
+    ranked(all, task)
+        .into_iter()
+        .take(5)
+        .map(|(command, summary)| {
+            let words: Vec<String> = command.split(' ').map(str::to_string).collect();
+            match spec.browser_only(&words).filter(|_| spec.find(&words).is_none()) {
+                Some(b) => json!({ "command": format!("tfile {command}"), "summary": summary, "browser_only": b.told() }),
+                None => json!({ "command": format!("tfile {command}"), "summary": summary }),
+            }
+        })
+        .collect()
 }
 
 /// The operations of the description for a task, the likeliest first (`tfile mcp`'s search)
 pub fn operations<'a>(spec: &'a Spec, task: &str) -> Vec<&'a crate::spec::Operation> {
     let all = spec.operations.iter().map(|o| (o.command.join(" "), o.summary.clone())).collect();
     ranked(all, task).into_iter().filter_map(|(command, _)| spec.operations.iter().find(|o| o.command.join(" ") == command)).collect()
+}
+
+/// What only a person does in the web interface that has to do with a task, the likeliest first
+pub fn browser_only<'a>(spec: &'a Spec, task: &str) -> Vec<&'a crate::spec::BrowserOnly> {
+    let all = spec.browser_only.iter().map(|b| (b.command.join(" "), b.summary.clone())).collect();
+    ranked(all, task).into_iter().filter_map(|(command, _)| spec.browser_only.iter().find(|b| b.command.join(" ") == command)).collect()
 }
 
 /// The commands, as `(words, summary)`, that have something to do with a task, the likeliest first
@@ -94,6 +112,15 @@ fn expand(document: &Value, value: &Value, depth: u8) -> Value {
 pub fn schema(spec: &Spec, command: &[String]) -> Result<Value> {
     // "files move" and files move are the same
     let words: Vec<String> = command.iter().flat_map(|w| w.split_whitespace()).filter(|w| *w != "tfile").map(str::to_string).collect();
+    if let Some(b) = spec.browser_only(&words).filter(|_| spec.find(&words).is_none()) {
+        return Ok(json!({
+            "command": format!("tfile {}", b.command.join(" ")),
+            "summary": b.summary,
+            "method": b.method,
+            "path": b.path,
+            "browser_only": b.told(),
+        }));
+    }
     let op = spec.find(&words).ok_or_else(|| {
         Error::new(
             Exit::NotFound,
@@ -104,7 +131,7 @@ pub fn schema(spec: &Spec, command: &[String]) -> Result<Value> {
     let described = &spec.document["paths"][&op.path][op.method.to_lowercase()];
     let arguments: Vec<String> = command::arguments(op).into_iter().map(|(name, many)| if many { format!("{name}...") } else { name }).collect();
     let flags: Map<String, Value> = op.fields.iter().map(|f| (f.name.clone(), command::flag(&f.name).into())).collect();
-    Ok(json!({
+    let mut out = json!({
         "command": op.typed(),
         "summary": op.summary,
         "method": op.method,
@@ -118,7 +145,13 @@ pub fn schema(spec: &Spec, command: &[String]) -> Result<Value> {
         "parameters": expand(&spec.document, &described["parameters"], 0),
         "request_body": expand(&spec.document, &described["requestBody"], 0),
         "response": expand(&spec.document, &described["responses"]["200"], 0),
-    }))
+    });
+    if !op.browser_only_fields.is_empty() {
+        let fields: Map<String, Value> =
+            op.browser_only_fields.iter().map(|(field, reason)| (field.clone(), format!("browser only: {reason}, do it in the web interface").into())).collect();
+        out["browser_only_fields"] = fields.into();
+    }
+    Ok(out)
 }
 
 #[cfg(test)]
@@ -152,5 +185,19 @@ mod tests {
         assert!(out["request_body"]["content"]["application/json"]["schema"]["properties"]["ids"].is_object(), "{out}");
         assert_eq!(schema(&Spec::built_in(), &["files move".to_string()]).unwrap()["command"], "tfile files move");
         assert_eq!(schema(&Spec::built_in(), &["nothing".to_string()]).unwrap_err().exit, Exit::NotFound);
+    }
+
+    #[test]
+    fn what_only_the_browser_does_is_found_and_described_as_such() {
+        let found = search(&Spec::built_in(), "change the email server settings");
+        let email = found.as_array().unwrap().iter().find(|f| f["command"] == "tfile settings email update").cloned().unwrap_or_default();
+        assert!(email["browser_only"].as_str().unwrap_or_default().starts_with("browser only: it affects sign-in"), "{found}");
+        let out = schema(&Spec::built_in(), &["settings email update".to_string()]).unwrap();
+        assert_eq!((out["method"].as_str(), out["path"].as_str()), (Some("PUT"), Some("/api/admin/email")));
+        assert!(out["browser_only"].as_str().unwrap().ends_with(", do it in the web interface"), "{out}");
+        // A command with fields only the browser sends says which
+        let out = schema(&Spec::built_in(), &["users".to_string(), "create".to_string()]).unwrap();
+        assert!(out["browser_only_fields"]["password"].as_str().unwrap().starts_with("browser only: "), "{out}");
+        assert_eq!(out["level"], "approval");
     }
 }
