@@ -31,7 +31,7 @@ async fn send(app: &Router, token: &str, method: &str, uri: &str, body: Option<V
 
 async fn trashed(env: &TestEnv, user: &User, name: &str) -> String {
     let id = env.upload(user, user.root(), name, b"old").await;
-    crate::nodes::trash(State(env.st.clone()), user.clone(), Json(serde_json::from_value(json!({ "ids": [id] })).unwrap())).await.unwrap();
+    let _ = crate::nodes::trash(State(env.st.clone()), user.clone(), Json(serde_json::from_value(json!({ "ids": [id] })).unwrap())).await.unwrap();
     id
 }
 
@@ -113,7 +113,7 @@ async fn a_refused_changed_or_expired_approval_runs_nothing() {
 
     // Changed after it was asked for: restored from the trash meanwhile
     let changed = ask(vec![a.clone()]).await;
-    crate::nodes::restore(State(env.st.clone()), amy.clone(), Json(serde_json::from_value(json!({ "ids": [a] })).unwrap())).await.unwrap();
+    let _ = crate::nodes::restore(State(env.st.clone()), amy.clone(), Json(serde_json::from_value(json!({ "ids": [a] })).unwrap())).await.unwrap();
     let failed = answer(&env, &session, &changed, testutil::password().into()).await.unwrap();
     assert_eq!(failed.stage, Stage::Failed);
     assert!(failed.error.unwrap().contains("changed"));

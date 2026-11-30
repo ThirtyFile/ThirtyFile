@@ -170,4 +170,6 @@ export default {
   "Everything in the trash that you can delete: {n} item|Everything in the trash that you can delete: {n} items": "回收站中你能删除的所有项目：{n} 个",
   "{files} files and {folders} folders inside": "内含 {files} 个文件和 {folders} 个文件夹",
   "The API token “{name}” asks to:": "API 令牌“{name}”请求：",
+  "Delete items in the trash for good": "永久删除回收站中的项目",
+  "Empty the trash": "清空回收站",
 } satisfies Record<string, string>;

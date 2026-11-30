@@ -286,7 +286,8 @@ async fn files_are_worked_with_from_the_command_line() {
     // What is refused
     t.run(&["files", "get", "Nowhere"]).fails(4, "not_found");
     t.run(&["files", "get", "id:nothing"]).fails(4, "not_found");
-    t.run(&["trash", "empty", "--force"]).fails(5, "approval_required");
+    // (deleting for good takes files.purge, and then waits for an approval)
+    t.run(&["trash", "empty", "--force"]).fails(5, "token_permission");
     t.run(&["files", "frobnicate"]).fails(2, "usage");
 
     // The environment instead of a profile, with a token that only reads
@@ -495,8 +496,8 @@ async fn ai_tools_work_with_files_over_mcp() {
     let (failed, trashed) = tool_result(&answers, 13);
     assert!(!failed, "{trashed}");
     assert_eq!(names(&tool_result(&answers, 14).1), ["note.txt"]);
-    // What needs a person's approval is refused to tokens, as on the command line
-    assert_eq!(tool_result(&answers, 15).1["error"]["code"], "approval_required");
+    // Deleting for good needs files.purge, as on the command line
+    assert_eq!(tool_result(&answers, 15).1["error"]["code"], "token_permission");
     assert_eq!(tool_result(&answers, 16).1["error"]["code"], "not_found");
     let listed = tool_result(&answers, 17).1;
     let mut all = names(&listed);
@@ -506,6 +507,72 @@ async fn ai_tools_work_with_files_over_mcp() {
     assert_eq!(unknown["error"]["code"], -32601);
     // The changes are there for the command line too
     assert_eq!(names(&t.run(&["files", "list", "Docs"]).ok()), ["bytes.bin"]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn deleting_for_good_waits_for_an_approval_in_the_browser() {
+    let server = start().await;
+    let here = server.folder.join("work");
+    std::fs::create_dir_all(&here).unwrap();
+    std::fs::write(here.join("old.txt"), "old").unwrap();
+    let purge = token(&server, &["files.read", "files.write", "files.trash", "files.purge"]).await;
+    let t = Tfile {
+        config: server.folder.join("config"),
+        here: here.clone(),
+        env: vec![("THIRTYFILE_URL", server.address.clone()), ("THIRTYFILE_TOKEN", purge.clone())],
+    };
+    let id = t.run(&["files", "upload", "old.txt", "."]).ok()["items"][0]["id"].as_str().unwrap().to_string();
+    let by_id = format!("id:{id}");
+    t.run(&["files", "trash", &by_id, "--force"]).ok();
+
+    // Without waiting: the approval, at once
+    let asked = t.run(&["trash", "delete", &id, "--force", "--no-wait"]).ok();
+    assert_eq!(asked["approval"]["stage"], "waiting", "{asked}");
+    let first = asked["approval"]["id"].as_str().unwrap().to_string();
+
+    // Waiting: it tells where to approve, and gives the result once approved
+    let mut child = Command::new(env!("CARGO_BIN_EXE_tfile"))
+        .env("THIRTYFILE_CONFIG_DIR", server.folder.join("config"))
+        .env("THIRTYFILE_URL", &server.address)
+        .env("THIRTYFILE_TOKEN", &purge)
+        .args(["trash", "delete", &id, "--force"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut err = std::io::BufReader::new(child.stderr.take().unwrap());
+    let mut line = String::new();
+    std::io::BufRead::read_line(&mut err, &mut line).unwrap();
+    let url = line.trim().rsplit(' ').next().unwrap().to_string();
+    assert!(url.starts_with(&format!("{}/approvals/", server.address)), "{line}");
+    let second = url.rsplit('/').next().unwrap().to_string();
+
+    let http = reqwest::Client::new();
+    let cookie = sign_in(&server).await;
+    let answer = |id: String, verb: &'static str| {
+        let (http, cookie, address, password) = (http.clone(), cookie.clone(), server.address.clone(), server.password.clone());
+        async move {
+            let res = http
+                .post(format!("{address}/api/approvals/{id}/{verb}"))
+                .header("cookie", cookie)
+                .header("content-type", "application/json")
+                .body(json!({ "password": password }).to_string())
+                .send()
+                .await
+                .unwrap();
+            assert!(res.status().is_success(), "{}", res.status());
+        }
+    };
+    answer(second, "approve").await;
+    let done = child.wait_with_output().unwrap();
+    assert!(done.status.success(), "{}", String::from_utf8_lossy(&done.stdout));
+    assert!(!names(&t.run(&["trash", "list"]).ok()).contains(&"old.txt"), "deleted for good");
+
+    // The first one names an item that is gone now: approved, it fails; followed later, it says so
+    answer(first.clone(), "approve").await;
+    t.run(&["approvals", "wait", &first]).fails(1, "approval_failed");
+    assert_eq!(t.run(&["approvals", "get", &first]).ok()["stage"], "failed");
 }
 
 /// Sets how much the administrator's own space may hold (0: no limit)

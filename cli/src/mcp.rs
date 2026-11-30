@@ -96,7 +96,7 @@ fn tools() -> Value {
     search, such as moving to the trash) isn't confirmed again, unlike on the command line where it needs --force. What protects the files \
     is the token's permissions, the folder it may be limited to and the server's approvals, so run only what the user asked for. Pass \
     dry_run: true to see the request without sending it. A name that is taken is refused unless on_conflict is keep (both stay) or replace. \
-    Operations of level approval are refused to API tokens (approval_required): say so instead of looking for another way. files.upload \
+    Operations of level approval (deleting for good) wait for the user's approval in the browser: execute answers at once with the approval     and its url; tell the user, and follow it with read of approvals.get. Never ask for their password. files.upload \
     takes path (the new file's folder and name) and text or base64, up to {} MB; upload larger files with the command line: \
     tfile files upload <file> <folder>. {DATA}", CONTENT_LIMIT >> 20),
             "inputSchema": run_schema("files.folders.create, files.upload, files.move, files.trash, ..."),
@@ -243,7 +243,7 @@ fn on_conflict_of(value: &Value) -> Result<String> {
 fn asked(op: &Operation, given: &Map<String, Value>) -> Result<(Asked, Options)> {
     let mut asked = Asked::default();
     // The client's own approval prompt isn't what protects the files (see the module's comment)
-    let mut options = Options { agreed: true, ..Options::default() };
+    let mut options = Options { agreed: true, approvals_answered: true, ..Options::default() };
     let takes_body = op.fields.iter().any(|f| f.place == Place::Body);
     for (name, value) in given {
         if let Some(field) = op.field(name).filter(|f| !matches!(f.name.as_str(), "limit" | "after")) {

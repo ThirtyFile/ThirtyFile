@@ -562,7 +562,13 @@ fn app_password_text(d: &Value, lang: Lang) -> (String, String) {
 /// An API token asks its owner to approve something (approvals.rs)
 fn approval_text(d: &Value, base_url: &str, lang: Lang) -> (String, String) {
     let link = format!("{base_url}/approvals/{}", d["id"].as_str().unwrap_or_default());
-    let vars = [("name", d["name"].as_str().unwrap_or_default()), ("summary", d["summary"].as_str().unwrap_or_default()), ("link", link.as_str())];
+    // What it asks for, in the person's language where the operation has its words
+    let summary = match d["operation"].as_str() {
+        Some("trash.delete") => tr(lang, Text::ApprovalTrashDelete, &[]),
+        Some("trash.empty") => tr(lang, Text::ApprovalTrashEmpty, &[]),
+        _ => d["summary"].as_str().unwrap_or_default().to_string(),
+    };
+    let vars = [("name", d["name"].as_str().unwrap_or_default()), ("summary", summary.as_str()), ("link", link.as_str())];
     (tr(lang, Text::ApprovalSubject, &vars), tr(lang, Text::ApprovalBody, &vars))
 }
 

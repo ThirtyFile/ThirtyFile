@@ -74,6 +74,8 @@ pub(super) const TEXTS: &[(Text, &str)] = &[
     (AppPasswordReadOnly, "只能讀取檔案"),
     (AppPasswordReadWrite, "可讀取及變更檔案"),
     (ApiTokenSubject, "你的帳號建立了 API 權杖「{name}」"),
+    (ApprovalTrashDelete, "永久刪除垃圾桶中的項目"),
+    (ApprovalTrashEmpty, "清空垃圾桶"),
     (ApprovalSubject, "API 權杖「{name}」要求你核准"),
     (
         ApprovalBody,

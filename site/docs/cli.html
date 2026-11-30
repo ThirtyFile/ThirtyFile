@@ -165,7 +165,7 @@ tfile complete powershell | Out-String | Invoke-Expression</code></pre>
   <li>Long tasks are followed until they end. <code>--no-wait</code> returns at once, and <code>tfile jobs wait</code> follows one later.</li>
 </ul><pre><code>tfile files move Reports/q3.pdf Archive --dry-run
 tfile files upload q3.pdf Reports --on-conflict keep
-tfile files content update Reports/notes.txt notes.txt --if-version 1790000000</code></pre><p>API tokens can't delete anything for good, empty the trash, share, or use the Control panel.</p>
+tfile files content update Reports/notes.txt notes.txt --if-version 1790000000</code></pre><p>API tokens can't share or use the Control panel. Deleting for good and emptying the trash, with a token that has that access, wait for your approval in the browser: tfile prints the address and waits until you approve or refuse, then prints the result. <code>--no-wait</code> prints the approval at once; <code>tfile approvals wait &lt;id&gt;</code> follows it later. <code>--force</code> doesn't skip an approval.</p>
 <h2 id="output">Output and exit codes</h2>
 <p>Results are JSON on standard output; messages and errors go to standard error. A list is <code>{"items": […], "next": …}</code>, 50 items a page. A search comes a page at a time too.</p><pre><code>tfile files list Reports --limit 20
 tfile files list Reports --limit 20 --cursor "…"
@@ -197,6 +197,10 @@ tfile files list Reports --all</code></pre><p>An error is <code>{"error": {"code
               <tr><td><code>token_permission</code></td><td><code>5</code></td><td>The API token lacks the permission</td></tr>
               <tr><td><code>token_folder</code></td><td><code>5</code></td><td>The token is limited to a folder: outside it, or the folder itself</td></tr>
               <tr><td><code>token_folder_gone</code></td><td><code>3</code></td><td>The token's folder is gone, or the account can no longer open it</td></tr>
+              <tr><td><code>approval_refused</code></td><td><code>5</code></td><td>Refused in the browser: nothing changed</td></tr>
+              <tr><td><code>approval_expired</code></td><td><code>7</code></td><td>Nobody approved it within ten minutes</td></tr>
+              <tr><td><code>approval_failed</code></td><td><code>1</code></td><td>Approved, but it didn't run (something it names changed meanwhile)</td></tr>
+              <tr><td><code>too_many_approvals</code></td><td><code>7</code></td><td>Five approvals of this token are waiting already</td></tr>
               <tr><td><code>too_many_items</code></td><td><code>2</code></td><td>More items than one request takes</td></tr>
               <tr><td><code>content_search_off</code></td><td><code>6</code></td><td>Search inside files is off</td></tr>
             </tbody>

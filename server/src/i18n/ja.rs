@@ -89,6 +89,8 @@ pub(super) const TEXTS: &[(Text, &str)] = &[
     (AppPasswordReadOnly, "ファイルの読み取りのみ"),
     (AppPasswordReadWrite, "ファイルの読み取りと変更"),
     (ApiTokenSubject, "アカウントに API トークン「{name}」が作成されました"),
+    (ApprovalTrashDelete, "ごみ箱の項目を完全に削除"),
+    (ApprovalTrashEmpty, "ごみ箱を空にする"),
     (ApprovalSubject, "API トークン「{name}」が承認を求めています"),
     (
         ApprovalBody,

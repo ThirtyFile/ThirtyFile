@@ -3,6 +3,7 @@ import { tServer } from "@/lib/i18n";
 import { ROLE_LABEL } from "@/lib/drives";
 import { t } from "@/lib/i18n";
 import { formatBytes, formatDateTime } from "@/lib/utils";
+import { approvalWhat } from "@/lib/approvals";
 
 /** The kinds of notification, in the order the settings list them */
 export const NOTIFICATION_KINDS: { kind: NotificationKind; label: string; desc: string }[] = [
@@ -68,7 +69,7 @@ export function notificationText(n: AppNotification): { title: string; detail: s
     case "approval":
       return {
         title: t("The API token “{name}” asks for your approval", { name }),
-        detail: t("{what}. Open it within ten minutes to see what it would change.", { what: d.summary ?? d.operation ?? "" }),
+        detail: t("{what}. Open it within ten minutes to see what it would change.", { what: approvalWhat(d.operation, d.summary) }),
       };
     case "sign_in_method":
       return {

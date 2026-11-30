@@ -170,4 +170,6 @@ export default {
   "Everything in the trash that you can delete: {n} item|Everything in the trash that you can delete: {n} items": "ごみ箱のうち削除できるすべての項目：{n} 個",
   "{files} files and {folders} folders inside": "中に {files} 個のファイルと {folders} 個のフォルダー",
   "The API token “{name}” asks to:": "API トークン「{name}」が次を求めています：",
+  "Delete items in the trash for good": "ごみ箱の項目を完全に削除",
+  "Empty the trash": "ごみ箱を空にする",
 } satisfies Record<string, string>;

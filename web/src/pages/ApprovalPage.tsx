@@ -10,6 +10,8 @@ import { ErrorText } from "@/components/dialogs";
 import { useConfirmIdentity } from "@/components/ConfirmIdentity";
 import { t, tServer } from "@/lib/i18n";
 import { formatBytes, formatDateTime } from "@/lib/utils";
+import { approvalWhat } from "@/lib/approvals";
+import { shownPath } from "@/lib/paths";
 
 /** What an ended approval says */
 function outcome(a: Approval): { ok: boolean; title: string; detail: string } {
@@ -38,7 +40,7 @@ function Items({ a }: { a: ApprovalDetails }) {
           {i.kind === "folder" ? <FolderIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" /> : <FileIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />}
           <div className="min-w-0">
             {/* Names are data: shown as text, never as anything to follow */}
-            <div className="break-all">{i.path.join(" › ")}</div>
+            <div className="break-all">{shownPath(i.path).join(" › ")}</div>
             <div className="text-xs text-muted-foreground">
               {[i.in_trash ? t("In the trash") : "", i.kind === "folder" ? t("{files} files and {folders} folders inside", { files: i.files, folders: i.folders }) : "", formatBytes(i.bytes)]
                 .filter(Boolean)
@@ -89,7 +91,7 @@ export function ApprovalPage() {
       <form onSubmit={submit} className="grid gap-3">
         <div className="grid gap-1 rounded-lg border bg-muted/40 p-3 text-sm">
           <p>{t("The API token “{name}” asks to:", { name: a.token })}</p>
-          <p className="font-medium">{a.summary}</p>
+          <p className="font-medium">{approvalWhat(a.operation, a.summary)}</p>
           <p className="font-mono text-xs text-muted-foreground">
             {a.method} {a.path}
           </p>

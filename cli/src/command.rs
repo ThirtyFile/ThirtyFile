@@ -114,6 +114,7 @@ fn group_about(words: &str) -> &'static str {
         "files uploads" => "Uploads in progress",
         "files versions" => "Earlier versions of a file",
         "jobs" => "Long tasks",
+        "approvals" => "What waits for your approval in the browser",
         "smart-folders" => "Saved searches",
         "smart-folders items" => "What a saved search finds",
         "spaces" => "The spaces you can open",
@@ -229,6 +230,10 @@ fn own() -> Vec<(Vec<&'static str>, Command)> {
                 .arg(Arg::new("shell").value_name("SHELL").required(true).value_parser(clap::value_parser!(clap_complete::Shell))),
         ),
         (vec!["jobs", "wait"], Command::new("wait").about("Wait for a long task to end").arg(Arg::new("id").value_name("ID").required(true))),
+        (
+            vec!["approvals", "wait"],
+            Command::new("wait").about("Wait until an approval is answered in the browser, and print what it did").arg(Arg::new("id").value_name("ID").required(true)),
+        ),
         (
             vec!["files", "download"],
             Command::new("download").about("Download a file, or a folder as a ZIP file").arg(Arg::new("item").value_name("ITEM").required(true)),

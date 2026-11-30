@@ -71,6 +71,8 @@ pub(super) const TEXTS: &[(Text, &str)] = &[
     (AppPasswordReadOnly, "只能读取文件"),
     (AppPasswordReadWrite, "读取并更改文件"),
     (ApiTokenSubject, "你的账号创建了 API 令牌“{name}”"),
+    (ApprovalTrashDelete, "永久删除回收站中的项目"),
+    (ApprovalTrashEmpty, "清空回收站"),
     (ApprovalSubject, "API 令牌“{name}”请求你批准"),
     (
         ApprovalBody,

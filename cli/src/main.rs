@@ -116,6 +116,12 @@ async fn start(arguments: Vec<String>) -> Result<()> {
             run::print(&out);
             Ok(())
         }
+        ("approvals", "wait", 2) => {
+            let id = client::path_part(run::text(leaf, "id").unwrap_or_default())?;
+            let approval = context.client()?.json(&Request::get(format!("/api/approvals/{id}"))).await?;
+            run::print(&run::approved(&context, approval).await?);
+            Ok(())
+        }
         ("jobs", "wait", 2) => {
             let id = client::path_part(run::text(leaf, "id").unwrap_or_default())?;
             let job = context.client()?.json(&Request::get(format!("/api/jobs/{id}"))).await?;

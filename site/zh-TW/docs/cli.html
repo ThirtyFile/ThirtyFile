@@ -165,7 +165,7 @@ tfile complete powershell | Out-String | Invoke-Expression</code></pre>
   <li>耗時的工作會追蹤到完成。<code>--no-wait</code> 立即返回，之後用 <code>tfile jobs wait</code> 追蹤。</li>
 </ul><pre><code>tfile files move Reports/q3.pdf Archive --dry-run
 tfile files upload q3.pdf Reports --on-conflict keep
-tfile files content update Reports/notes.txt notes.txt --if-version 1790000000</code></pre><p>API 權杖不能永久刪除、清空垃圾桶、分享或使用控制台。</p>
+tfile files content update Reports/notes.txt notes.txt --if-version 1790000000</code></pre><p>API 權杖不能分享或使用控制台。有此權限的權杖要永久刪除或清空垃圾桶時，會等你在瀏覽器中核准：tfile 顯示網址並等到你核准或拒絕，再顯示結果。<code>--no-wait</code> 會立即顯示核准要求，之後可用 <code>tfile approvals wait &lt;id&gt;</code> 追蹤。<code>--force</code> 不會略過核准。</p>
 <h2 id="output">輸出和結束碼</h2>
 <p>結果以 JSON 寫到標準輸出，訊息和錯誤寫到標準錯誤。清單的格式是 <code>{"items": […], "next": …}</code>，每頁 50 筆。搜尋也一頁一頁回傳。</p><pre><code>tfile files list Reports --limit 20
 tfile files list Reports --limit 20 --cursor "…"
@@ -197,6 +197,10 @@ tfile files list Reports --all</code></pre><p>錯誤的格式是 <code>{"error":
               <tr><td><code>token_permission</code></td><td><code>5</code></td><td>API 權杖缺少權限</td></tr>
               <tr><td><code>token_folder</code></td><td><code>5</code></td><td>權杖限定在一個資料夾：超出範圍，或是資料夾本身</td></tr>
               <tr><td><code>token_folder_gone</code></td><td><code>3</code></td><td>權杖的資料夾已不存在，或帳號已無法開啟它</td></tr>
+              <tr><td><code>approval_refused</code></td><td><code>5</code></td><td>在瀏覽器中被拒絕：沒有任何變更</td></tr>
+              <tr><td><code>approval_expired</code></td><td><code>7</code></td><td>十分鐘內無人核准</td></tr>
+              <tr><td><code>approval_failed</code></td><td><code>1</code></td><td>已核准但沒有執行（它指定的項目在這期間有變動）</td></tr>
+              <tr><td><code>too_many_approvals</code></td><td><code>7</code></td><td>這個權杖已有五個核准要求在等待</td></tr>
               <tr><td><code>too_many_items</code></td><td><code>2</code></td><td>超過一次請求能處理的項目數</td></tr>
               <tr><td><code>content_search_off</code></td><td><code>6</code></td><td>檔案內搜尋已關閉</td></tr>
             </tbody>
