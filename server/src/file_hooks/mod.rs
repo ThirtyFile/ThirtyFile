@@ -263,6 +263,8 @@ pub async fn list(State(st): State<AppState>, _: Admin) -> AppResult<Json<Info>>
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "WebhookChange"))]
 pub struct Change {
     pub url: String,
     /// A new secret; left out when changing a webhook, the one saved stays

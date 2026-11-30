@@ -245,6 +245,83 @@
         ],
         "type": "object"
       },
+      "AlertsChange": {
+        "properties": {
+          "allow_private": {
+            "default": false,
+            "description": "Allow a webhook on the private network or this computer",
+            "type": "boolean"
+          },
+          "backups": {
+            "default": true,
+            "description": "A backup or replica policy that fails or is overdue",
+            "type": "boolean"
+          },
+          "certificate": {
+            "default": true,
+            "description": "An FTPS certificate that ends within 14 days",
+            "type": "boolean"
+          },
+          "cooldown_minutes": {
+            "default": 30,
+            "description": "Minutes before a problem that comes back is told again",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "data_disk": {
+            "default": true,
+            "description": "The disk of the data folder nearly full",
+            "type": "boolean"
+          },
+          "email": {
+            "default": true,
+            "description": "Send emails to the administrators with an address",
+            "type": "boolean"
+          },
+          "offline": {
+            "default": true,
+            "description": "A storage location that can't be reached",
+            "type": "boolean"
+          },
+          "secret": {
+            "default": null,
+            "description": "A new shared secret for the webhook; the one saved stays when left out",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sign_in_failures": {
+            "default": 10,
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "sign_in_minutes": {
+            "default": 10,
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "sign_ins": {
+            "default": true,
+            "description": "Failed sign-ins passing `sign_in_failures` in `sign_in_minutes`, from one address or for one account",
+            "type": "boolean"
+          },
+          "usage": {
+            "default": true,
+            "description": "A storage location over its usage threshold or failing (the thresholds of Control panel › Storage usage)",
+            "type": "boolean"
+          },
+          "webhook_url": {
+            "default": "",
+            "description": "A webhook to post to as well; blank: none",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "AlertsInfo": {
         "properties": {
           "active": {
@@ -343,6 +420,18 @@
           "email_ready",
           "active",
           "recent"
+        ],
+        "type": "object"
+      },
+      "AlertsTest": {
+        "properties": {
+          "channel": {
+            "description": "\"email\" (to the administrator asking) or \"webhook\"",
+            "type": "string"
+          }
+        },
+        "required": [
+          "channel"
         ],
         "type": "object"
       },
@@ -583,6 +672,17 @@
         ],
         "type": "object"
       },
+      "BackupImportReq": {
+        "properties": {
+          "location": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "location"
+        ],
+        "type": "object"
+      },
       "BackupJob": {
         "properties": {
           "bytes_done": {
@@ -702,6 +802,128 @@
           "failures",
           "target"
         ],
+        "type": "object"
+      },
+      "BackupPolicyReq": {
+        "properties": {
+          "alert_hours": {
+            "default": null,
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "all_spaces": {
+            "default": null,
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "dest": {
+            "default": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "enabled": {
+            "default": null,
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "keep_days": {
+            "default": null,
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "keep_min": {
+            "default": null,
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "mode": {
+            "default": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "default": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rate_limit": {
+            "default": null,
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "schedule": {
+            "default": null
+          },
+          "source": {
+            "default": null,
+            "description": "The location whose spaces are backed up, and where the backup goes (set when the policy is made)",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "spaces": {
+            "default": null,
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "trash": {
+            "default": null,
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "tz": {
+            "default": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "verify_days": {
+            "default": null,
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "versions": {
+            "default": null,
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
         "type": "object"
       },
       "BackupPolicyView": {
@@ -863,6 +1085,53 @@
         },
         "required": [
           "ids"
+        ],
+        "type": "object"
+      },
+      "BrandingReq": {
+        "properties": {
+          "allow_toggle": {
+            "type": "boolean"
+          },
+          "dark_brand": {
+            "type": "string"
+          },
+          "default_mode": {
+            "type": "string"
+          },
+          "light_brand": {
+            "type": "string"
+          },
+          "login_footer": {
+            "type": "string"
+          },
+          "login_lock": {
+            "default": true,
+            "type": "boolean"
+          },
+          "login_subtitle": {
+            "type": "string"
+          },
+          "login_title": {
+            "type": "string"
+          },
+          "show_name": {
+            "type": "boolean"
+          },
+          "site_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "site_name",
+          "show_name",
+          "light_brand",
+          "dark_brand",
+          "default_mode",
+          "allow_toggle",
+          "login_title",
+          "login_subtitle",
+          "login_footer"
         ],
         "type": "object"
       },
@@ -1380,6 +1649,34 @@
         },
         "type": "object"
       },
+      "ContentSearchConfig": {
+        "properties": {
+          "enabled": {
+            "default": false,
+            "type": "boolean"
+          },
+          "max_file_mb": {
+            "default": 25,
+            "description": "The largest file read, in MB",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "max_total_mb": {
+            "default": 500,
+            "description": "The most text kept in all, in MB (the index takes about three times that on the disk)",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "paused": {
+            "default": false,
+            "description": "Nothing new is read; what was read stays searchable",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "ContentSearchInfo": {
         "properties": {
           "bytes": {
@@ -1710,6 +2007,43 @@
           "owner_name",
           "mode",
           "used_bytes"
+        ],
+        "type": "object"
+      },
+      "CreateDriveReq": {
+        "properties": {
+          "location_id": {
+            "default": null,
+            "description": "Administrators: the storage location of the new space; None = the default location",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "quota_bytes": {
+            "default": 0,
+            "format": "int64",
+            "type": "integer"
+          },
+          "read_only": {
+            "default": false,
+            "description": "Folder spaces: browse, download and share only",
+            "type": "boolean"
+          },
+          "source_path": {
+            "default": null,
+            "description": "Administrators: show this folder on the server as the space (a folder space) instead of storing files",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name"
         ],
         "type": "object"
       },
@@ -2205,6 +2539,64 @@
           "enabled",
           "allow_list",
           "allow_read"
+        ],
+        "type": "object"
+      },
+      "EmailSecurity": {
+        "enum": [
+          "starttls",
+          "tls",
+          "none"
+        ],
+        "type": "string"
+      },
+      "EmailTestReq": {
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "from": {
+            "default": "",
+            "type": "string"
+          },
+          "host": {
+            "default": "",
+            "type": "string"
+          },
+          "insecure": {
+            "default": false,
+            "type": "boolean"
+          },
+          "password": {
+            "default": "",
+            "description": "Blank keeps the saved password",
+            "type": "string"
+          },
+          "port": {
+            "default": null,
+            "format": "uint16",
+            "maximum": 65535,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "security": {
+            "$ref": "#/components/schemas/EmailSecurity",
+            "default": "starttls"
+          },
+          "to": {
+            "type": "string"
+          },
+          "username": {
+            "default": "",
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled",
+          "to"
         ],
         "type": "object"
       },
@@ -2987,6 +3379,33 @@
         ],
         "type": "object"
       },
+      "GroupReq": {
+        "properties": {
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "members": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "History": {
         "properties": {
           "capacity": {
@@ -3042,6 +3461,116 @@
           "capacity",
           "ops",
           "forecast"
+        ],
+        "type": "object"
+      },
+      "Hold": {
+        "properties": {
+          "created_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "created_by_name": {
+            "type": "string"
+          },
+          "drive_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "description": "What it was placed on, as it was named then",
+            "type": "string"
+          },
+          "node_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "present": {
+            "description": "What the hold names still exists",
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "released_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "released_by_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "scope": {
+            "type": "string"
+          },
+          "user_id": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "scope",
+          "label",
+          "reason",
+          "created_by_name",
+          "created_at",
+          "released_at",
+          "released_by_name",
+          "node_id",
+          "drive_id",
+          "user_id",
+          "present"
+        ],
+        "type": "object"
+      },
+      "HoldReq": {
+        "properties": {
+          "drive_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "node_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "scope": {
+            "description": "node, space or user",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "scope",
+          "reason"
         ],
         "type": "object"
       },
@@ -3748,6 +4277,24 @@
         ],
         "type": "object"
       },
+      "LocationReq": {
+        "properties": {
+          "config": true,
+          "kind": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "LocationSpace": {
         "description": "A space on a storage location, as its list shows it: what the space is, not what is in it (administrators don't\nsee into personal spaces)",
         "properties": {
@@ -4121,6 +4668,24 @@
         ],
         "type": "object"
       },
+      "MoveCreateReq": {
+        "properties": {
+          "drive_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "location_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "drive_ids",
+          "location_id"
+        ],
+        "type": "object"
+      },
       "MoveInfo": {
         "properties": {
           "bytes_done": {
@@ -4256,6 +4821,19 @@
           "finished_at",
           "speed",
           "failures"
+        ],
+        "type": "object"
+      },
+      "MoveSettingsReq": {
+        "properties": {
+          "concurrency": {
+            "description": "Moves that run at the same time",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "concurrency"
         ],
         "type": "object"
       },
@@ -4819,6 +5397,19 @@
         ],
         "type": "object"
       },
+      "PersonalSpaceReq": {
+        "properties": {
+          "location_id": {
+            "default": null,
+            "description": "The storage location; None = the policy's (Control panel › General)",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "Phase": {
         "description": "Where a search for unused content is",
         "oneOf": [
@@ -5154,6 +5745,19 @@
         ],
         "type": "object"
       },
+      "ReminderChange": {
+        "properties": {
+          "every_days": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "every_days"
+        ],
+        "type": "object"
+      },
       "RenameItem": {
         "properties": {
           "id": {
@@ -5351,6 +5955,111 @@
         ],
         "type": "object"
       },
+      "ReplicaLocationReq": {
+        "properties": {
+          "location": {
+            "default": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "ReplicaPolicyReq": {
+        "properties": {
+          "alert_hours": {
+            "default": null,
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "all_spaces": {
+            "default": null,
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "copies": {
+            "default": null,
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "enabled": {
+            "default": null,
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "name": {
+            "default": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rate_limit": {
+            "default": null,
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "read_fallback": {
+            "default": null,
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "source": {
+            "default": null,
+            "description": "The location whose spaces are replicated (set when the policy is made)",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "spaces": {
+            "default": null,
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "targets": {
+            "description": "The targets, in order of priority (the whole list: targets left out are removed, their copies stay)",
+            "items": {
+              "$ref": "#/components/schemas/ReplicaTargetReq"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "verify_days": {
+            "default": null,
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "ReplicaPolicyView": {
         "description": "A policy as the database has it",
         "properties": {
@@ -5448,6 +6157,61 @@
           "spaces",
           "replicated",
           "health"
+        ],
+        "type": "object"
+      },
+      "ReplicaPromoteReq": {
+        "properties": {
+          "accept_missing": {
+            "default": false,
+            "description": "Content without a copy on the target stays on the old location, unreadable while it is: accepted",
+            "type": "boolean"
+          },
+          "target": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "target"
+        ],
+        "type": "object"
+      },
+      "ReplicaPurgeReq": {
+        "properties": {
+          "location": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "location"
+        ],
+        "type": "object"
+      },
+      "ReplicaTargetReq": {
+        "properties": {
+          "location": {
+            "type": "string"
+          },
+          "mode": {
+            "default": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "schedule": {
+            "default": null
+          },
+          "tz": {
+            "default": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "location"
         ],
         "type": "object"
       },
@@ -6547,6 +7311,128 @@
         ],
         "type": "object"
       },
+      "SiteSettingsReq": {
+        "properties": {
+          "allow_user_drives": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "default_lang": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "default_user_quota": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "guest_max_days": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "mcp_enabled": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "min_password_length": {
+            "format": "uint",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "personal_location": {
+            "description": "A storage location's id, or blank for the default location",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "personal_spaces": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "public_links": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "public_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "require_two_factor": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "scan_minutes": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "share_max_days": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "share_own_groups": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "share_password_required": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "shared_enabled": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "version_days": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "version_keep": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "SmartFolder": {
         "properties": {
           "id": {
@@ -7073,6 +7959,82 @@
           "last_duration_ms",
           "error",
           "alerted"
+        ],
+        "type": "object"
+      },
+      "StorageTestOutcome": {
+        "enum": [
+          "ok",
+          "error",
+          "skipped"
+        ],
+        "type": "string"
+      },
+      "StorageTestReport": {
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/StorageTestStep"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "ok",
+          "steps"
+        ],
+        "type": "object"
+      },
+      "StorageTestStep": {
+        "properties": {
+          "bytes": {
+            "description": "Bytes written or read (the larger file)",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "connect, write, read, write_large, read_large, delete, cleanup",
+            "type": "string"
+          },
+          "message": {
+            "description": "Why it failed or was skipped",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ms": {
+            "description": "How long it took, in milliseconds",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/StorageTestOutcome"
+          },
+          "speed": {
+            "description": "Megabytes (10^6 bytes) per second",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "outcome",
+          "ms",
+          "bytes",
+          "speed",
+          "message"
         ],
         "type": "object"
       },
@@ -7658,6 +8620,18 @@
         ],
         "type": "object"
       },
+      "UnusedRemoveReq": {
+        "properties": {
+          "scan_id": {
+            "description": "The search whose list was confirmed",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scan_id"
+        ],
+        "type": "object"
+      },
       "UnusedSearch": {
         "description": "A search for unused content, and its removal once confirmed",
         "properties": {
@@ -7753,6 +8727,50 @@
           "kept",
           "failed"
         ],
+        "type": "object"
+      },
+      "UpdateDriveReq": {
+        "properties": {
+          "link_makers": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LinkMakers"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who may make share links of its items (managers who may share, and administrators)"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quota_bytes": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "read_only": {
+            "description": "Folder spaces, administrators: browse, download and share only",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "retention_days": {
+            "description": "Administrators: days after their last change before its files can be deleted for good (0 = no period)",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
         "type": "object"
       },
       "UpdateReq": {
@@ -7909,6 +8927,89 @@
         ],
         "type": "object"
       },
+      "UserCreateReq": {
+        "description": "Who is acting, asked again with an administrator's change that hands over accounts (see `confirm_identity`): their\npassword, and a two-factor code when they have one",
+        "properties": {
+          "can_delete": {
+            "default": true,
+            "type": "boolean"
+          },
+          "can_share": {
+            "default": true,
+            "type": "boolean"
+          },
+          "can_write": {
+            "default": true,
+            "type": "boolean"
+          },
+          "display_name": {
+            "default": "",
+            "type": "string"
+          },
+          "guest": {
+            "default": false,
+            "type": "boolean"
+          },
+          "my_code": {
+            "default": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "my_password": {
+            "default": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "password": {
+            "default": null,
+            "description": "The first password, which the person changes when signing in. Required in the browser; an API token never sets\none: the account then signs in with single sign-on, or gets a password from an administrator in the browser",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "personal_location": {
+            "default": null,
+            "description": "The storage location of their personal space; when omitted, the system setting's",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "personal_space": {
+            "default": null,
+            "description": "Give the user a personal space (\"My files\"); when omitted, the system setting decides",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "quota_bytes": {
+            "default": null,
+            "description": "When omitted, the system setting \"default space size for new users\" is used",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "role": {
+            "default": "user",
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "username"
+        ],
+        "type": "object"
+      },
       "UserRole": {
         "description": "What an account may do (`users.role`)",
         "oneOf": [
@@ -8037,6 +9138,91 @@
         ],
         "type": "object"
       },
+      "UserUpdateReq": {
+        "properties": {
+          "can_delete": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "can_share": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "can_write": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "confirm_guest": {
+            "default": false,
+            "type": "boolean"
+          },
+          "disabled": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "display_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "guest": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "guest_revision": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "my_code": {
+            "default": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "my_password": {
+            "default": null,
+            "description": "The administrator's own password (and two-factor code), asked again before resetting a password or changing a role",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "password": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quota_bytes": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "role": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "VersionInfo": {
         "properties": {
           "author_name": {
@@ -8121,6 +9307,47 @@
         ],
         "type": "object"
       },
+      "WebhookChange": {
+        "properties": {
+          "allow_private": {
+            "default": false,
+            "type": "boolean"
+          },
+          "drives": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "events": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "secret": {
+            "default": null,
+            "description": "A new secret; left out when changing a webhook, the one saved stays",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "events",
+          "enabled"
+        ],
+        "type": "object"
+      },
       "WebhookSpace": {
         "properties": {
           "id": {
@@ -8179,7 +9406,7 @@
     }
   },
   "info": {
-    "description": "The operations a token may call: an app password or an API token. An API token needs the operation's x-thirtyfile-permission, and never calls one whose x-thirtyfile-level is approval. Everything marked beta may still change.",
+    "description": "The operations a token may call: an app password or an API token. An API token needs the operation's x-thirtyfile-permission; one whose x-thirtyfile-level is approval waits for its owner's approval in the browser (202, then GET /api/approvals/{id}). x-thirtyfile-browser-only lists what only a person does in the web interface, which no token can call, and x-thirtyfile-browser-only-fields the fields of an operation a token can't send. Everything marked beta may still change.",
     "title": "ThirtyFile API",
     "version": "0.0.0"
   },
@@ -8477,6 +9704,47 @@
         "x-thirtyfile-stability": "beta"
       }
     },
+    "/api/admin/access-review/reminder": {
+      "put": {
+        "operationId": "access-review.reminder.update",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReminderChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewState"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Change how often administrators are reminded to review access",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "access-review reminder update",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.settings",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
     "/api/admin/alerts": {
       "get": {
         "operationId": "alerts.get",
@@ -8505,6 +9773,93 @@
         "x-thirtyfile-command": "alerts get",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      },
+      "put": {
+        "operationId": "alerts.update",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlertsChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertsInfo"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Change the alerts to administrators, and where they are sent",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-browser-only-fields": [
+          {
+            "allowed": false,
+            "field": "allow_private",
+            "reason": "it reaches the server's own network"
+          }
+        ],
+        "x-thirtyfile-command": "alerts update",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "admin.settings",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/alerts/test": {
+      "post": {
+        "operationId": "alerts.test",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlertsTest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Send a test alert by email or to the webhook",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "channel"
+          ]
+        },
+        "x-thirtyfile-command": "alerts test",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "admin.settings",
         "x-thirtyfile-stability": "beta"
       }
     },
@@ -8536,6 +9891,46 @@
         "x-thirtyfile-command": "backups list",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/backups/copies": {
+      "post": {
+        "operationId": "backups.copies.create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CopyReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Copy every space of a storage location to another, once",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "backups copies create",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "admin.storage",
+        "x-thirtyfile-preview": "backups.copies.create-preview",
         "x-thirtyfile-stability": "beta"
       }
     },
@@ -8638,6 +10033,240 @@
         "x-thirtyfile-stability": "beta"
       }
     },
+    "/api/admin/backups/database/run": {
+      "post": {
+        "operationId": "backups.database.run",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatabaseBackupInfo"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Copy the database now",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "backups database run",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.storage",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/backups/import": {
+      "post": {
+        "operationId": "backups.import",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BackupImportReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Find the backups kept on a storage location",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "location"
+          ]
+        },
+        "x-thirtyfile-command": "backups import",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "admin.storage",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/backups/jobs/{id}/cancel": {
+      "post": {
+        "operationId": "backups.jobs.cancel",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Stop a running backup",
+        "x-thirtyfile-arguments": {
+          "destructive": true,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "backups jobs cancel",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "admin.storage",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/backups/jobs/{id}/pause": {
+      "post": {
+        "operationId": "backups.jobs.pause",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Pause a running backup",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "backups jobs pause",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.storage",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/backups/jobs/{id}/resume": {
+      "post": {
+        "operationId": "backups.jobs.resume",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Go on with a paused backup",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "backups jobs resume",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.storage",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/backups/policies": {
+      "post": {
+        "operationId": "backups.policies.create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BackupPolicyReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Create a backup schedule",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "backups policies create",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "admin.storage",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
     "/api/admin/backups/policies/next-runs": {
       "post": {
         "operationId": "backups.policies.next-runs",
@@ -8680,6 +10309,180 @@
         "x-thirtyfile-command": "backups policies next-runs",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/backups/policies/{id}": {
+      "patch": {
+        "operationId": "backups.policies.update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BackupPolicyReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Change a backup schedule, or pause it",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "backups policies update",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "admin.storage",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/backups/policies/{id}/run": {
+      "post": {
+        "operationId": "backups.policies.run",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Back up now, as a schedule would",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "backups policies run",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.storage",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/backups/sets/{id}": {
+      "delete": {
+        "operationId": "backups.sets.delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Delete a backup and its snapshots",
+        "x-thirtyfile-arguments": {
+          "destructive": true,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "backups sets delete",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "admin.storage",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/backups/sets/{id}/verify": {
+      "post": {
+        "operationId": "backups.sets.verify",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Check that a backup can be read back",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "backups sets verify",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.storage",
         "x-thirtyfile-stability": "beta"
       }
     },
@@ -8747,6 +10550,58 @@
         "x-thirtyfile-stability": "beta"
       }
     },
+    "/api/admin/backups/snapshots/{id}/restore": {
+      "post": {
+        "operationId": "backups.snapshots.restore",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestoreReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Restore a space, a folder or items from a snapshot",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "backups snapshots restore",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "admin.storage",
+        "x-thirtyfile-preview": "backups.snapshots.restore-preview",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
     "/api/admin/backups/snapshots/{id}/restore/preview": {
       "post": {
         "operationId": "backups.snapshots.restore-preview",
@@ -8791,6 +10646,193 @@
         "x-thirtyfile-stability": "beta"
       }
     },
+    "/api/admin/branding": {
+      "put": {
+        "operationId": "branding.update",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BrandingReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Change the site's name, colours and sign-in page",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "branding update",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.settings",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/branding/background": {
+      "delete": {
+        "operationId": "branding.background.delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Remove the background of the sign-in page",
+        "x-thirtyfile-arguments": {
+          "destructive": true,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "branding background delete",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.settings",
+        "x-thirtyfile-stability": "beta"
+      },
+      "put": {
+        "operationId": "branding.background.update",
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {}
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Upload the background of the sign-in page",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "branding background update",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.settings",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/branding/logo/{variant}": {
+      "delete": {
+        "operationId": "branding.logo.delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "variant",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Remove the logo (light or dark)",
+        "x-thirtyfile-arguments": {
+          "destructive": true,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "variant"
+          ]
+        },
+        "x-thirtyfile-command": "branding logo delete",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.settings",
+        "x-thirtyfile-stability": "beta"
+      },
+      "put": {
+        "operationId": "branding.logo.update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "variant",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {}
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Upload the logo (light or dark): PNG, JPG, SVG, WebP, GIF or ICO, up to 1 MB",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "variant"
+          ]
+        },
+        "x-thirtyfile-command": "branding logo update",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.settings",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
     "/api/admin/content-search": {
       "get": {
         "operationId": "content-search.get",
@@ -8819,6 +10861,76 @@
         "x-thirtyfile-command": "content-search get",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      },
+      "put": {
+        "operationId": "content-search.update",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContentSearchConfig"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentSearchInfo"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Change the settings of content search",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "content-search update",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.settings",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/content-search/rebuild": {
+      "post": {
+        "operationId": "content-search.rebuild",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentSearchInfo"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Read the text of every file again for content search",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "content-search rebuild",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.settings",
         "x-thirtyfile-stability": "beta"
       }
     },
@@ -8895,6 +11007,35 @@
         "x-thirtyfile-stability": "beta"
       }
     },
+    "/api/admin/directory/sync": {
+      "post": {
+        "operationId": "settings.directory.sync",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Bring the accounts up to date with the directory (LDAP) now, which may turn some off",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "settings directory sync",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "admin.users",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
     "/api/admin/drives": {
       "get": {
         "operationId": "spaces.all.list",
@@ -8929,6 +11070,49 @@
         "x-thirtyfile-stability": "beta"
       }
     },
+    "/api/admin/drives/{id}/scan": {
+      "post": {
+        "operationId": "spaces.scan",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Check a folder space for changes made on the disk now",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "spaces scan",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.spaces",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
     "/api/admin/email": {
       "get": {
         "operationId": "settings.email.get",
@@ -8955,6 +11139,53 @@
         "x-thirtyfile-command": "settings email get",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/email/test": {
+      "post": {
+        "operationId": "settings.email.test",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailTestReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Send a test email with these settings (no password: the saved one, for the saved server only)",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "to"
+          ]
+        },
+        "x-thirtyfile-browser-only-fields": [
+          {
+            "field": "password",
+            "reason": "it is a credential"
+          }
+        ],
+        "x-thirtyfile-command": "settings email test",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "admin.settings",
         "x-thirtyfile-stability": "beta"
       }
     },
@@ -9246,6 +11477,194 @@
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "admin.read",
         "x-thirtyfile-stability": "beta"
+      },
+      "post": {
+        "operationId": "webhooks.create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebhookChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhooksInfo"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Create a file webhook",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-browser-only-fields": [
+          {
+            "allowed": false,
+            "field": "allow_private",
+            "reason": "it reaches the server's own network"
+          }
+        ],
+        "x-thirtyfile-command": "webhooks create",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "admin.settings",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/file-webhooks/{id}": {
+      "delete": {
+        "operationId": "webhooks.delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhooksInfo"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Delete a file webhook",
+        "x-thirtyfile-arguments": {
+          "destructive": true,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "webhooks delete",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "admin.settings",
+        "x-thirtyfile-stability": "beta"
+      },
+      "put": {
+        "operationId": "webhooks.update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebhookChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhooksInfo"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Change a file webhook",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-browser-only-fields": [
+          {
+            "allowed": false,
+            "field": "allow_private",
+            "reason": "it reaches the server's own network"
+          }
+        ],
+        "x-thirtyfile-command": "webhooks update",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "admin.settings",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/file-webhooks/{id}/test": {
+      "post": {
+        "operationId": "webhooks.test",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Send a test message to a file webhook",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "webhooks test",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "admin.settings",
+        "x-thirtyfile-stability": "beta"
       }
     },
     "/api/admin/ftp": {
@@ -9311,6 +11730,135 @@
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "admin.read",
         "x-thirtyfile-stability": "beta"
+      },
+      "post": {
+        "operationId": "groups.create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Create a group",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "groups create",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "admin.users",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/groups/{id}": {
+      "delete": {
+        "operationId": "groups.delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Delete a group",
+        "x-thirtyfile-arguments": {
+          "destructive": true,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "groups delete",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "admin.users",
+        "x-thirtyfile-stability": "beta"
+      },
+      "patch": {
+        "operationId": "groups.update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Change a group: its name or members",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "groups update",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "admin.users",
+        "x-thirtyfile-stability": "beta"
       }
     },
     "/api/admin/holds": {
@@ -9362,6 +11910,84 @@
           "positional": []
         },
         "x-thirtyfile-command": "holds list",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      },
+      "post": {
+        "operationId": "holds.create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HoldReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Hold"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Place a legal hold on an item, a space or an account",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "holds create",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "admin.settings",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/holds/{id}/export": {
+      "get": {
+        "operationId": "holds.export",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {}
+            },
+            "description": "The content of the file"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Export the list of what a legal hold keeps, as CSV",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "holds export",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "admin.read",
         "x-thirtyfile-stability": "beta"
@@ -9446,6 +12072,35 @@
         "x-thirtyfile-command": "logs settings get",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/logs/archive": {
+      "post": {
+        "operationId": "logs.archive.create",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Move the log entries older than they are kept into an archive now",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "logs archive create",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "admin.settings",
         "x-thirtyfile-stability": "beta"
       }
     },
@@ -9547,6 +12202,205 @@
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "admin.read",
         "x-thirtyfile-stability": "beta"
+      },
+      "post": {
+        "operationId": "moves.create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveCreateReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Move spaces to another storage location",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "moves create",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "admin.storage",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/moves/settings": {
+      "put": {
+        "operationId": "moves.settings.update",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveSettingsReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Change how many moves run at the same time",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "moves settings update",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.storage",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/moves/{id}/cancel": {
+      "post": {
+        "operationId": "moves.cancel",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Stop a move, leaving the spaces where they were",
+        "x-thirtyfile-arguments": {
+          "destructive": true,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "moves cancel",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "admin.storage",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/moves/{id}/pause": {
+      "post": {
+        "operationId": "moves.pause",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Pause a move",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "moves pause",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.storage",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/moves/{id}/resume": {
+      "post": {
+        "operationId": "moves.resume",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Go on with a paused move",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "moves resume",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.storage",
+        "x-thirtyfile-stability": "beta"
       }
     },
     "/api/admin/replicas": {
@@ -9577,6 +12431,297 @@
         "x-thirtyfile-command": "replicas list",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      },
+      "post": {
+        "operationId": "replicas.create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplicaPolicyReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Create a replica policy",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "replicas create",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "admin.storage",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/replicas/jobs/{id}/cancel": {
+      "post": {
+        "operationId": "replicas.jobs.cancel",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Stop a running replica copy",
+        "x-thirtyfile-arguments": {
+          "destructive": true,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "replicas jobs cancel",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "admin.storage",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/replicas/jobs/{id}/pause": {
+      "post": {
+        "operationId": "replicas.jobs.pause",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Pause a running replica copy",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "replicas jobs pause",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.storage",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/replicas/jobs/{id}/resume": {
+      "post": {
+        "operationId": "replicas.jobs.resume",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Go on with a paused replica copy",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "replicas jobs resume",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.storage",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/replicas/purge": {
+      "post": {
+        "operationId": "replicas.purge",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplicaPurgeReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Delete the copies a storage location keeps for replicas",
+        "x-thirtyfile-arguments": {
+          "destructive": true,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "location"
+          ]
+        },
+        "x-thirtyfile-command": "replicas purge",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "admin.storage",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/replicas/{id}": {
+      "delete": {
+        "operationId": "replicas.delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Delete a replica policy",
+        "x-thirtyfile-arguments": {
+          "destructive": true,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "replicas delete",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "admin.storage",
+        "x-thirtyfile-stability": "beta"
+      },
+      "patch": {
+        "operationId": "replicas.update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplicaPolicyReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Change a replica policy, or pause it",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "replicas update",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "admin.storage",
         "x-thirtyfile-stability": "beta"
       }
     },
@@ -9619,6 +12764,159 @@
         "summary": "Tell what promoting a replica would do",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      },
+      "post": {
+        "operationId": "replicas.promote",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplicaPromoteReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Make a replica's target the storage location its spaces are read from",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id",
+            "target"
+          ]
+        },
+        "x-thirtyfile-command": "replicas promote",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "admin.storage",
+        "x-thirtyfile-preview": "replicas.promote-preview",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/replicas/{id}/sync": {
+      "post": {
+        "operationId": "replicas.sync",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplicaLocationReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Copy what changed to a replica's targets now",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "replicas sync",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.storage",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/replicas/{id}/verify": {
+      "post": {
+        "operationId": "replicas.verify",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplicaLocationReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Check that a replica's copies can be read back",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "replicas verify",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.storage",
         "x-thirtyfile-stability": "beta"
       }
     },
@@ -9681,6 +12979,83 @@
         "x-thirtyfile-command": "settings get",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      },
+      "patch": {
+        "operationId": "settings.update",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SiteSettingsReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemInfo"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Change the site settings (not those about signing in, sharing safely or AI agents)",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-browser-only-fields": [
+          {
+            "field": "require_two_factor",
+            "reason": "it changes how people sign in"
+          },
+          {
+            "field": "min_password_length",
+            "reason": "it changes how people sign in"
+          },
+          {
+            "field": "public_url",
+            "reason": "links in emails and single sign-on are made with it"
+          },
+          {
+            "field": "mcp_enabled",
+            "reason": "it opens the server to AI agents"
+          },
+          {
+            "field": "share_password_required",
+            "reason": "it decides what can be shared, and how safely"
+          },
+          {
+            "field": "share_max_days",
+            "reason": "it decides what can be shared, and how safely"
+          },
+          {
+            "field": "public_links",
+            "reason": "it decides what can be shared, and how safely"
+          },
+          {
+            "field": "share_own_groups",
+            "reason": "it decides what can be shared, and how safely"
+          },
+          {
+            "field": "guest_max_days",
+            "reason": "it decides how long guests keep access"
+          }
+        ],
+        "x-thirtyfile-command": "settings update",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "admin.settings",
         "x-thirtyfile-stability": "beta"
       }
     },
@@ -9778,6 +13153,114 @@
         "x-thirtyfile-stability": "beta"
       }
     },
+    "/api/admin/storage/{id}": {
+      "delete": {
+        "operationId": "storage.delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Remove a storage location that holds nothing",
+        "x-thirtyfile-arguments": {
+          "destructive": true,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "storage delete",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "admin.storage",
+        "x-thirtyfile-stability": "beta"
+      },
+      "patch": {
+        "operationId": "storage.update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocationReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Change a storage location (its credentials only in the browser)",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-browser-only-fields": [
+          {
+            "field": "config.secret_access_key",
+            "reason": "it is a credential"
+          },
+          {
+            "field": "config.password",
+            "reason": "it is a credential"
+          },
+          {
+            "field": "config.private_key",
+            "reason": "it is a credential"
+          },
+          {
+            "field": "config.key_passphrase",
+            "reason": "it is a credential"
+          }
+        ],
+        "x-thirtyfile-command": "storage update",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "admin.storage",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
     "/api/admin/storage/{id}/browse": {
       "get": {
         "operationId": "storage.objects.list",
@@ -9856,6 +13339,47 @@
         "x-thirtyfile-stability": "beta"
       }
     },
+    "/api/admin/storage/{id}/default": {
+      "post": {
+        "operationId": "storage.default.update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Make a storage location the one new spaces go to",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "storage default update",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "admin.storage",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
     "/api/admin/storage/{id}/spaces": {
       "get": {
         "operationId": "storage.spaces.list",
@@ -9899,6 +13423,90 @@
         "x-thirtyfile-command": "storage spaces list",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/storage/{id}/test": {
+      "post": {
+        "operationId": "storage.test",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Check that a storage location can be reached",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "storage test",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.storage",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/storage/{id}/test-steps": {
+      "post": {
+        "operationId": "storage.test-steps",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageTestReport"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Check a storage location step by step: connect, write, read and delete, with speeds",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "storage test-steps",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.storage",
         "x-thirtyfile-stability": "beta"
       }
     },
@@ -9949,6 +13557,101 @@
         "x-thirtyfile-command": "storage unused get",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      },
+      "post": {
+        "operationId": "storage.unused.find",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnusedSearch"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Look for stored objects nothing uses",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "storage unused find",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.storage",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/storage/{id}/unused/remove": {
+      "post": {
+        "operationId": "storage.unused.delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnusedRemoveReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnusedSearch"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Delete the unused objects a search found",
+        "x-thirtyfile-arguments": {
+          "destructive": true,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id",
+            "scan_id"
+          ]
+        },
+        "x-thirtyfile-command": "storage unused delete",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "admin.storage",
         "x-thirtyfile-stability": "beta"
       }
     },
@@ -10050,6 +13753,47 @@
         "x-thirtyfile-stability": "beta"
       }
     },
+    "/api/admin/usage/thresholds": {
+      "put": {
+        "operationId": "usage.thresholds.update",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Thresholds"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Thresholds"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Change when storage use raises an alert",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "usage thresholds update",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.settings",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
     "/api/admin/users": {
       "get": {
         "operationId": "users.list",
@@ -10123,6 +13867,206 @@
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "admin.read",
         "x-thirtyfile-stability": "beta"
+      },
+      "post": {
+        "operationId": "users.create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserCreateReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserRow"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Create an account (not an administrator, and without a password)",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "username"
+          ]
+        },
+        "x-thirtyfile-browser-only-fields": [
+          {
+            "allowed": "user",
+            "field": "role",
+            "reason": "only a person makes an administrator"
+          },
+          {
+            "field": "password",
+            "reason": "it hands over an account"
+          },
+          {
+            "field": "my_password",
+            "reason": "only a person confirms who they are"
+          },
+          {
+            "field": "my_code",
+            "reason": "only a person confirms who they are"
+          }
+        ],
+        "x-thirtyfile-command": "users create",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "admin.users",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/users/{id}": {
+      "delete": {
+        "operationId": "users.delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "delete_files",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Delete the files instead; one of the two must be chosen when the personal space holds anything",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "move_to",
+            "required": false,
+            "schema": {
+              "description": "The space to move the user's files to: they go into a new folder \"Files of <username>\" at its top",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Delete an account",
+        "x-thirtyfile-arguments": {
+          "destructive": true,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "users delete",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "admin.users",
+        "x-thirtyfile-stability": "beta"
+      },
+      "patch": {
+        "operationId": "users.update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserUpdateReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserRow"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Change an account: its name, permissions, space size, or turn it off",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-browser-only-fields": [
+          {
+            "field": "role",
+            "reason": "only a person makes or unmakes an administrator"
+          },
+          {
+            "field": "password",
+            "reason": "it hands over an account"
+          },
+          {
+            "field": "guest",
+            "reason": "turning a guest into a member, or back, is confirmed by a person"
+          },
+          {
+            "field": "my_password",
+            "reason": "only a person confirms who they are"
+          },
+          {
+            "field": "my_code",
+            "reason": "only a person confirms who they are"
+          }
+        ],
+        "x-thirtyfile-command": "users update",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "admin.users",
+        "x-thirtyfile-stability": "beta"
       }
     },
     "/api/admin/users/{id}/guest-conversion": {
@@ -10160,7 +14104,165 @@
         "x-thirtyfile-stability": "beta"
       }
     },
+    "/api/admin/users/{id}/personal-space": {
+      "delete": {
+        "operationId": "users.personal-space.delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "delete_files",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Delete the files instead; one of the two must be chosen when the personal space holds anything",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "move_to",
+            "required": false,
+            "schema": {
+              "description": "The space to move the user's files to: they go into a new folder \"Files of <username>\" at its top",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Take away an account's My files, moving or deleting what it holds",
+        "x-thirtyfile-arguments": {
+          "destructive": true,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "users personal-space delete",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "admin.spaces",
+        "x-thirtyfile-stability": "beta"
+      },
+      "post": {
+        "operationId": "users.personal-space.create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonalSpaceReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserRow"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Give an account My files",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "users personal-space create",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "admin.spaces",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
     "/api/admin/users/{id}/sessions": {
+      "delete": {
+        "operationId": "users.sessions.delete-all",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Sign an account out on every device",
+        "x-thirtyfile-arguments": {
+          "destructive": true,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "users sessions delete-all",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "admin.users",
+        "x-thirtyfile-stability": "beta"
+      },
       "get": {
         "operationId": "users.sessions.list",
         "parameters": [
@@ -10204,6 +14306,57 @@
         "x-thirtyfile-command": "users sessions list",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/users/{id}/sessions/{session}": {
+      "delete": {
+        "operationId": "users.sessions.delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "session",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Sign an account out on one device",
+        "x-thirtyfile-arguments": {
+          "destructive": true,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id",
+            "session"
+          ]
+        },
+        "x-thirtyfile-command": "users sessions delete",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "admin.users",
         "x-thirtyfile-stability": "beta"
       }
     },
@@ -10673,6 +14826,178 @@
         "x-thirtyfile-command": "spaces list",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.read",
+        "x-thirtyfile-stability": "beta"
+      },
+      "post": {
+        "operationId": "spaces.create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDriveReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriveInfo"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Create a space",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "name"
+          ]
+        },
+        "x-thirtyfile-browser-only-fields": [
+          {
+            "field": "source_path",
+            "reason": "it shows a folder of the server's own disk"
+          }
+        ],
+        "x-thirtyfile-command": "spaces create",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.spaces",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/drives/{id}": {
+      "delete": {
+        "operationId": "spaces.delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Delete a space and everything in it",
+        "x-thirtyfile-arguments": {
+          "destructive": true,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "spaces delete",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "admin.spaces",
+        "x-thirtyfile-stability": "beta"
+      },
+      "patch": {
+        "operationId": "spaces.update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDriveReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriveInfo"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Change a space: its name, size, who may share, how long files are kept",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "spaces update",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "admin.spaces",
+        "x-thirtyfile-preview": "spaces.update-preview",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/drives/{id}/links-stopping": {
+      "get": {
+        "operationId": "spaces.update-preview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Tell which share links would stop if fewer people may share in a space",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.read",
         "x-thirtyfile-stability": "beta"
       }
     },
@@ -14740,6 +19065,144 @@
   "security": [
     {
       "token": []
+    }
+  ],
+  "x-thirtyfile-browser-only": [
+    {
+      "command": "settings email update",
+      "id": "settings.email.update",
+      "method": "PUT",
+      "path": "/api/admin/email",
+      "reason": "it affects sign-in, email or outside access",
+      "summary": "Change the email server"
+    },
+    {
+      "command": "settings sso update",
+      "id": "settings.sso.update",
+      "method": "PUT",
+      "path": "/api/admin/sso",
+      "reason": "it affects sign-in, email or outside access",
+      "summary": "Change single sign-on"
+    },
+    {
+      "command": "settings directory update",
+      "id": "settings.directory.update",
+      "method": "PUT",
+      "path": "/api/admin/directory",
+      "reason": "it affects sign-in, email or outside access",
+      "summary": "Change the directory (LDAP) accounts come from"
+    },
+    {
+      "command": "settings directory test",
+      "id": "settings.directory.test",
+      "method": "POST",
+      "path": "/api/admin/directory/test",
+      "reason": "it carries a connection password",
+      "summary": "Try settings of the directory (LDAP)"
+    },
+    {
+      "command": "settings monitoring update",
+      "id": "settings.monitoring.update",
+      "method": "PUT",
+      "path": "/api/admin/monitoring",
+      "reason": "it affects sign-in, email or outside access",
+      "summary": "Change monitoring, and its token"
+    },
+    {
+      "command": "settings sftp update",
+      "id": "settings.sftp.update",
+      "method": "PUT",
+      "path": "/api/admin/sftp",
+      "reason": "it opens or changes a service others connect to",
+      "summary": "Change the SFTP service"
+    },
+    {
+      "command": "settings s3 update",
+      "id": "settings.s3.update",
+      "method": "PUT",
+      "path": "/api/admin/s3",
+      "reason": "it opens or changes a service others connect to",
+      "summary": "Change the S3 service"
+    },
+    {
+      "command": "settings ftp update",
+      "id": "settings.ftp.update",
+      "method": "PUT",
+      "path": "/api/admin/ftp",
+      "reason": "it opens or changes a service others connect to",
+      "summary": "Change the FTP service"
+    },
+    {
+      "command": "logs settings update",
+      "id": "logs.settings.update",
+      "method": "PUT",
+      "path": "/api/admin/logs",
+      "reason": "it can shorten how long logs are kept",
+      "summary": "Change how long logs are kept"
+    },
+    {
+      "command": "logs archive delete",
+      "id": "logs.archive.delete",
+      "method": "DELETE",
+      "path": "/api/admin/logs/archives/{id}",
+      "reason": "it deletes records",
+      "summary": "Delete an archive of old log entries"
+    },
+    {
+      "command": "users two-factor delete",
+      "id": "users.two-factor.delete",
+      "method": "DELETE",
+      "path": "/api/admin/users/{id}/2fa",
+      "reason": "it amounts to taking over an account",
+      "summary": "Turn off an account's two-factor sign-in"
+    },
+    {
+      "command": "holds release",
+      "id": "holds.release",
+      "method": "POST",
+      "path": "/api/admin/holds/{id}/release",
+      "reason": "it releases what a hold keeps",
+      "summary": "Release a legal hold"
+    },
+    {
+      "command": "access-review complete",
+      "id": "access-review.complete",
+      "method": "POST",
+      "path": "/api/admin/access-review/reviewed",
+      "reason": "a person attests it",
+      "summary": "Record that access was reviewed"
+    },
+    {
+      "command": "backups database update",
+      "id": "backups.database.update",
+      "method": "PUT",
+      "path": "/api/admin/backups/database",
+      "reason": "it carries the encryption passphrase",
+      "summary": "Change database backups"
+    },
+    {
+      "command": "storage create",
+      "id": "storage.create",
+      "method": "POST",
+      "path": "/api/admin/storage",
+      "reason": "it takes storage credentials",
+      "summary": "Add a storage location"
+    },
+    {
+      "command": "storage test-new",
+      "id": "storage.test-new",
+      "method": "POST",
+      "path": "/api/admin/storage/test",
+      "reason": "it takes arbitrary connection settings",
+      "summary": "Try the settings of a new storage location"
+    },
+    {
+      "command": "storage objects download",
+      "id": "storage.objects.download",
+      "method": "GET",
+      "path": "/api/admin/storage/{id}/download",
+      "reason": "it reads a stored file as it is, outside the permissions of spaces",
+      "summary": "Download one stored object of a storage location as it is"
     }
   ]
 }

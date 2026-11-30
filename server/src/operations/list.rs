@@ -1,11 +1,11 @@
 //! The operations (see the module). Add a route here to let tokens call it; otherwise list it in not_offered.rs.
 
-use super::{Cli, Header, Kind, Level, Operation, Permission};
+use super::{BrowserOnlyField, Cli, Header, Kind, Level, Operation, Permission};
 #[cfg(test)]
 use crate::{
-    access_review, admin, alerts, api_tokens, approvals, archive, backups, contentsearch, directory, downloads, drives, file_hooks, files, ftp, guests, history,
-    holds, jobs, location_tools, locations, logs, mail, metrics, moves, nodes, paths, pdf, replicas, restrictions, s3, sessions, sftp, shares, signin, sso, tags,
-    thumbnails, upload, usage, versions,
+    access_review, admin, alerts, api_tokens, approvals, archive, backups, branding, contentsearch, directory, downloads, drives, file_hooks, files, ftp, guests,
+    history, holds, jobs, location_tools, locations, logs, mail, metrics, moves, nodes, paths, pdf, replicas, restrictions, s3, sessions, sftp, shares, signin, sso,
+    tags, thumbnails, upload, usage, versions,
 };
 
 /// An operation's arguments on a command line: the positional ones, and which fields name items
@@ -35,6 +35,7 @@ macro_rules! op {
             body_type: None,
             file: false,
             cli: Cli::NONE,
+            browser_only_fields: &[],
             #[cfg(test)]
             handler: super::describe::handler!($($handler)::+),
         };
@@ -52,6 +53,56 @@ const UPLOAD_CREATE: &[Header] = &[
 ];
 const UPLOAD_HEAD: &[Header] = &[TUS];
 const UPLOAD_PATCH: &[Header] = &[TUS, ("upload-offset", true, "Where in the file the body starts: the offset the server has")];
+
+/// A field only the browser sends: any value of it, or every value but the one allowed (as JSON)
+const fn browser(field: &'static str, reason: &'static str) -> BrowserOnlyField {
+    BrowserOnlyField { field, allowed: None, reason }
+}
+const fn browser_but(field: &'static str, allowed: &'static str, reason: &'static str) -> BrowserOnlyField {
+    BrowserOnlyField { field, allowed: Some(allowed), reason }
+}
+
+const HANDS_OVER: &str = "it hands over an account";
+const CONFIRMS: &str = "only a person confirms who they are";
+/// Making an account: never an administrator, never with a password (it signs in with single sign-on, or an administrator
+/// gives it a password in the browser)
+const USER_CREATE: &[BrowserOnlyField] = &[
+    browser_but("role", "\"user\"", "only a person makes an administrator"),
+    browser("password", HANDS_OVER),
+    browser("my_password", CONFIRMS),
+    browser("my_code", CONFIRMS),
+];
+const USER_UPDATE: &[BrowserOnlyField] = &[
+    browser("role", "only a person makes or unmakes an administrator"),
+    browser("password", HANDS_OVER),
+    browser("guest", "turning a guest into a member, or back, is confirmed by a person"),
+    browser("my_password", CONFIRMS),
+    browser("my_code", CONFIRMS),
+];
+const SIGN_IN: &str = "it changes how people sign in";
+const SHARING_POLICY: &str = "it decides what can be shared, and how safely";
+/// The site settings about signing in and security
+const SETTINGS_UPDATE: &[BrowserOnlyField] = &[
+    browser("require_two_factor", SIGN_IN),
+    browser("min_password_length", SIGN_IN),
+    browser("public_url", "links in emails and single sign-on are made with it"),
+    browser("mcp_enabled", "it opens the server to AI agents"),
+    browser("share_password_required", SHARING_POLICY),
+    browser("share_max_days", SHARING_POLICY),
+    browser("public_links", SHARING_POLICY),
+    browser("share_own_groups", SHARING_POLICY),
+    browser("guest_max_days", "it decides how long guests keep access"),
+];
+const CREDENTIAL: &str = "it is a credential";
+const STORAGE_UPDATE: &[BrowserOnlyField] = &[
+    browser("config.secret_access_key", CREDENTIAL),
+    browser("config.password", CREDENTIAL),
+    browser("config.private_key", CREDENTIAL),
+    browser("config.key_passphrase", CREDENTIAL),
+];
+const SPACE_CREATE: &[BrowserOnlyField] = &[browser("source_path", "it shows a folder of the server's own disk")];
+const EMAIL_TEST: &[BrowserOnlyField] = &[browser("password", CREDENTIAL)];
+const PRIVATE_NETWORK: &[BrowserOnlyField] = &[browser_but("allow_private", "false", "it reaches the server's own network")];
 
 /// Every operation, grouped by what it works on
 pub const OPERATIONS: &[Operation] = &[
@@ -216,6 +267,139 @@ pub const OPERATIONS: &[Operation] = &[
     op!(GET "/admin/replicas" => replicas::api::list, "replicas.list", Command, AdminRead, "List replica policies and what is running"),
     op!(GET "/admin/replicas/{id}/promote" => replicas::api::promote_preview, "replicas.promote-preview", Support, AdminRead,
         "Tell what promoting a replica would do"),
+    // ───── Changing the Control panel (#758): for an administrator's token with admin.users, admin.spaces, admin.storage
+    // or admin.settings, each with admin.read. What can't be undone, changes who has access or sends data outside waits for
+    // an approval; what hands over an account, opens a service, carries a credential or deletes records is for the
+    // browser only (browser_only.rs), as are some fields (BrowserOnlyField) ─────
+    op!(POST "/admin/users" => admin::create, "users.create", Command, AdminUsers, "Create an account (not an administrator, and without a password)",
+        level: Level::Approval, browser_only_fields: USER_CREATE, cli: args(&["username"], &[])),
+    op!(PATCH "/admin/users/{id}" => admin::update, "users.update", Command, AdminUsers, "Change an account: its name, permissions, space size, or turn it off",
+        level: Level::Approval, browser_only_fields: USER_UPDATE, cli: args(&["id"], &[])),
+    op!(DELETE "/admin/users/{id}" => admin::delete, "users.delete", Command, AdminUsers, "Delete an account", level: Level::Approval, cli: removes(&["id"], &[])),
+    op!(DELETE "/admin/users/{id}/sessions" => sessions::admin_sign_out_all, "users.sessions.delete-all", Command, AdminUsers,
+        "Sign an account out on every device", level: Level::Approval, cli: removes(&["id"], &[])),
+    op!(DELETE "/admin/users/{id}/sessions/{session}" => sessions::admin_sign_out, "users.sessions.delete", Command, AdminUsers,
+        "Sign an account out on one device", level: Level::Approval, cli: removes(&["id", "session"], &[])),
+    op!(POST "/admin/users/{id}/personal-space" => admin::personal::add, "users.personal-space.create", Command, AdminSpaces, "Give an account My files",
+        level: Level::Approval, cli: args(&["id"], &[])),
+    op!(DELETE "/admin/users/{id}/personal-space" => admin::personal::remove, "users.personal-space.delete", Command, AdminSpaces,
+        "Take away an account's My files, moving or deleting what it holds", level: Level::Approval, cli: removes(&["id"], &[])),
+    op!(POST "/admin/groups" => drives::create_group, "groups.create", Command, AdminUsers, "Create a group", level: Level::Approval),
+    op!(PATCH "/admin/groups/{id}" => drives::update_group, "groups.update", Command, AdminUsers, "Change a group: its name or members",
+        level: Level::Approval, cli: args(&["id"], &[])),
+    op!(DELETE "/admin/groups/{id}" => drives::delete_group, "groups.delete", Command, AdminUsers, "Delete a group", level: Level::Approval, cli: removes(&["id"], &[])),
+    op!(POST "/admin/directory/sync" => directory::sync_now, "settings.directory.sync", Command, AdminUsers,
+        "Bring the accounts up to date with the directory (LDAP) now, which may turn some off", level: Level::Approval),
+    op!(POST "/drives" => drives::create, "spaces.create", Command, AdminSpaces, "Create a space", browser_only_fields: SPACE_CREATE, cli: args(&["name"], &[])),
+    op!(PATCH "/drives/{id}" => drives::update, "spaces.update", Command, AdminSpaces, "Change a space: its name, size, who may share, how long files are kept",
+        level: Level::Approval, preview: Some("spaces.update-preview"), cli: args(&["id"], &[])),
+    op!(GET "/drives/{id}/links-stopping" => drives::links_stopping, "spaces.update-preview", Support, AdminRead,
+        "Tell which share links would stop if fewer people may share in a space"),
+    op!(DELETE "/drives/{id}" => drives::delete, "spaces.delete", Command, AdminSpaces, "Delete a space and everything in it", level: Level::Approval,
+        cli: removes(&["id"], &[])),
+    op!(POST "/admin/drives/{id}/scan" => drives::scan, "spaces.scan", Command, AdminSpaces, "Check a folder space for changes made on the disk now",
+        cli: args(&["id"], &[])),
+    op!(PATCH "/admin/settings" => admin::update_settings, "settings.update", Command, AdminSettings,
+        "Change the site settings (not those about signing in, sharing safely or AI agents)", level: Level::Approval, browser_only_fields: SETTINGS_UPDATE),
+    op!(POST "/admin/email/test" => mail::test, "settings.email.test", Command, AdminSettings, "Send a test email with these settings (no password: the saved one, for the saved server only)",
+        level: Level::Approval, browser_only_fields: EMAIL_TEST, cli: args(&["to"], &[])),
+    op!(PUT "/admin/branding" => branding::update, "branding.update", Command, AdminSettings, "Change the site's name, colours and sign-in page"),
+    op!(PUT "/admin/branding/logo/{variant}" => branding::upload_logo, "branding.logo.update", Command, AdminSettings,
+        "Upload the logo (light or dark): PNG, JPG, SVG, WebP, GIF or ICO, up to 1 MB", cli: args(&["variant"], &[])),
+    op!(DELETE "/admin/branding/logo/{variant}" => branding::delete_logo, "branding.logo.delete", Command, AdminSettings, "Remove the logo (light or dark)",
+        cli: removes(&["variant"], &[])),
+    op!(PUT "/admin/branding/background" => branding::upload_background, "branding.background.update", Command, AdminSettings,
+        "Upload the background of the sign-in page"),
+    op!(DELETE "/admin/branding/background" => branding::delete_background, "branding.background.delete", Command, AdminSettings,
+        "Remove the background of the sign-in page", cli: removes(&[], &[])),
+    op!(POST "/admin/logs/archive" => logs::archive_now, "logs.archive.create", Command, AdminSettings,
+        "Move the log entries older than they are kept into an archive now", level: Level::Approval),
+    op!(POST "/admin/holds" => holds::place, "holds.create", Command, AdminSettings, "Place a legal hold on an item, a space or an account",
+        level: Level::Approval),
+    op!(GET "/admin/holds/{id}/export" => holds::export, "holds.export", Command, AdminRead, "Export the list of what a legal hold keeps, as CSV",
+        file: true, cli: args(&["id"], &[])),
+    op!(PUT "/admin/usage/thresholds" => usage::api::set_thresholds, "usage.thresholds.update", Command, AdminSettings,
+        "Change when storage use raises an alert"),
+    op!(PUT "/admin/access-review/reminder" => access_review::set_reminder, "access-review.reminder.update", Command, AdminSettings,
+        "Change how often administrators are reminded to review access"),
+    op!(PUT "/admin/content-search" => contentsearch::save, "content-search.update", Command, AdminSettings, "Change the settings of content search"),
+    op!(POST "/admin/content-search/rebuild" => contentsearch::rebuild, "content-search.rebuild", Command, AdminSettings,
+        "Read the text of every file again for content search"),
+    op!(PUT "/admin/alerts" => alerts::save, "alerts.update", Command, AdminSettings, "Change the alerts to administrators, and where they are sent",
+        level: Level::Approval, browser_only_fields: PRIVATE_NETWORK),
+    op!(POST "/admin/alerts/test" => alerts::test, "alerts.test", Command, AdminSettings, "Send a test alert by email or to the webhook",
+        level: Level::Approval, cli: args(&["channel"], &[])),
+    op!(POST "/admin/file-webhooks" => file_hooks::create, "webhooks.create", Command, AdminSettings, "Create a file webhook",
+        level: Level::Approval, browser_only_fields: PRIVATE_NETWORK),
+    op!(PUT "/admin/file-webhooks/{id}" => file_hooks::update, "webhooks.update", Command, AdminSettings, "Change a file webhook",
+        level: Level::Approval, browser_only_fields: PRIVATE_NETWORK, cli: args(&["id"], &[])),
+    op!(DELETE "/admin/file-webhooks/{id}" => file_hooks::remove, "webhooks.delete", Command, AdminSettings, "Delete a file webhook",
+        level: Level::Approval, cli: removes(&["id"], &[])),
+    op!(POST "/admin/file-webhooks/{id}/test" => file_hooks::test, "webhooks.test", Command, AdminSettings, "Send a test message to a file webhook",
+        level: Level::Approval, cli: args(&["id"], &[])),
+    op!(PATCH "/admin/storage/{id}" => locations::update, "storage.update", Command, AdminStorage,
+        "Change a storage location (its credentials only in the browser)", level: Level::Approval, browser_only_fields: STORAGE_UPDATE, cli: args(&["id"], &[])),
+    op!(DELETE "/admin/storage/{id}" => locations::delete, "storage.delete", Command, AdminStorage, "Remove a storage location that holds nothing",
+        level: Level::Approval, cli: removes(&["id"], &[])),
+    op!(POST "/admin/storage/{id}/test" => locations::test_existing, "storage.test", Command, AdminStorage, "Check that a storage location can be reached",
+        cli: args(&["id"], &[])),
+    op!(POST "/admin/storage/{id}/test-steps" => location_tools::test_steps, "storage.test-steps", Command, AdminStorage,
+        "Check a storage location step by step: connect, write, read and delete, with speeds", cli: args(&["id"], &[])),
+    op!(POST "/admin/storage/{id}/default" => locations::set_default, "storage.default.update", Command, AdminStorage,
+        "Make a storage location the one new spaces go to", level: Level::Approval, cli: args(&["id"], &[])),
+    op!(POST "/admin/storage/{id}/unused" => location_tools::find_unused, "storage.unused.find", Command, AdminStorage,
+        "Look for stored objects nothing uses", cli: args(&["id"], &[])),
+    op!(POST "/admin/storage/{id}/unused/remove" => location_tools::remove_unused, "storage.unused.delete", Command, AdminStorage,
+        "Delete the unused objects a search found", level: Level::Approval, cli: removes(&["id", "scan_id"], &[])),
+    op!(POST "/admin/moves" => moves::create, "moves.create", Command, AdminStorage, "Move spaces to another storage location", level: Level::Approval),
+    op!(PUT "/admin/moves/settings" => moves::update_settings, "moves.settings.update", Command, AdminStorage, "Change how many moves run at the same time"),
+    op!(POST "/admin/moves/{id}/pause" => moves::pause, "moves.pause", Command, AdminStorage, "Pause a move", cli: args(&["id"], &[])),
+    op!(POST "/admin/moves/{id}/resume" => moves::resume, "moves.resume", Command, AdminStorage, "Go on with a paused move", cli: args(&["id"], &[])),
+    op!(POST "/admin/moves/{id}/cancel" => moves::cancel, "moves.cancel", Command, AdminStorage, "Stop a move, leaving the spaces where they were",
+        level: Level::Approval, cli: removes(&["id"], &[])),
+    op!(POST "/admin/backups/copies" => backups::api::copy, "backups.copies.create", Command, AdminStorage,
+        "Copy every space of a storage location to another, once", level: Level::Approval, preview: Some("backups.copies.create-preview")),
+    op!(POST "/admin/backups/import" => backups::api::import, "backups.import", Command, AdminStorage, "Find the backups kept on a storage location",
+        level: Level::Approval, cli: args(&["location"], &[])),
+    op!(POST "/admin/backups/policies" => backups::api::create_policy, "backups.policies.create", Command, AdminStorage, "Create a backup schedule",
+        level: Level::Approval),
+    op!(PATCH "/admin/backups/policies/{id}" => backups::api::update_policy, "backups.policies.update", Command, AdminStorage,
+        "Change a backup schedule, or pause it", level: Level::Approval, cli: args(&["id"], &[])),
+    op!(POST "/admin/backups/policies/{id}/run" => backups::api::run_policy, "backups.policies.run", Command, AdminStorage, "Back up now, as a schedule would",
+        cli: args(&["id"], &[])),
+    op!(POST "/admin/backups/jobs/{id}/pause" => backups::api::pause, "backups.jobs.pause", Command, AdminStorage, "Pause a running backup",
+        cli: args(&["id"], &[])),
+    op!(POST "/admin/backups/jobs/{id}/resume" => backups::api::resume, "backups.jobs.resume", Command, AdminStorage, "Go on with a paused backup",
+        cli: args(&["id"], &[])),
+    op!(POST "/admin/backups/jobs/{id}/cancel" => backups::api::cancel, "backups.jobs.cancel", Command, AdminStorage, "Stop a running backup",
+        level: Level::Approval, cli: removes(&["id"], &[])),
+    op!(DELETE "/admin/backups/sets/{id}" => backups::api::delete, "backups.sets.delete", Command, AdminStorage, "Delete a backup and its snapshots",
+        level: Level::Approval, cli: removes(&["id"], &[])),
+    op!(POST "/admin/backups/sets/{id}/verify" => backups::api::verify, "backups.sets.verify", Command, AdminStorage, "Check that a backup can be read back",
+        cli: args(&["id"], &[])),
+    op!(POST "/admin/backups/snapshots/{id}/restore" => backups::api::restore, "backups.snapshots.restore", Command, AdminStorage,
+        "Restore a space, a folder or items from a snapshot", level: Level::Approval, preview: Some("backups.snapshots.restore-preview"), cli: args(&["id"], &[])),
+    op!(POST "/admin/backups/database/run" => backups::database::run_now, "backups.database.run", Command, AdminStorage, "Copy the database now"),
+    op!(POST "/admin/replicas" => replicas::api::create, "replicas.create", Command, AdminStorage, "Create a replica policy", level: Level::Approval),
+    op!(PATCH "/admin/replicas/{id}" => replicas::api::update, "replicas.update", Command, AdminStorage, "Change a replica policy, or pause it",
+        level: Level::Approval, cli: args(&["id"], &[])),
+    op!(DELETE "/admin/replicas/{id}" => replicas::api::delete, "replicas.delete", Command, AdminStorage, "Delete a replica policy", level: Level::Approval,
+        cli: removes(&["id"], &[])),
+    op!(POST "/admin/replicas/purge" => replicas::api::purge, "replicas.purge", Command, AdminStorage, "Delete the copies a storage location keeps for replicas",
+        level: Level::Approval, cli: removes(&["location"], &[])),
+    op!(POST "/admin/replicas/{id}/sync" => replicas::api::sync, "replicas.sync", Command, AdminStorage, "Copy what changed to a replica's targets now",
+        cli: args(&["id"], &[])),
+    op!(POST "/admin/replicas/{id}/verify" => replicas::api::verify, "replicas.verify", Command, AdminStorage, "Check that a replica's copies can be read back",
+        cli: args(&["id"], &[])),
+    op!(POST "/admin/replicas/{id}/promote" => replicas::api::promote, "replicas.promote", Command, AdminStorage,
+        "Make a replica's target the storage location its spaces are read from", level: Level::Approval, preview: Some("replicas.promote-preview"),
+        cli: args(&["id", "target"], &[])),
+    op!(POST "/admin/replicas/jobs/{id}/pause" => replicas::api::pause_job, "replicas.jobs.pause", Command, AdminStorage, "Pause a running replica copy",
+        cli: args(&["id"], &[])),
+    op!(POST "/admin/replicas/jobs/{id}/resume" => replicas::api::resume_job, "replicas.jobs.resume", Command, AdminStorage, "Go on with a paused replica copy",
+        cli: args(&["id"], &[])),
+    op!(POST "/admin/replicas/jobs/{id}/cancel" => replicas::api::cancel_job, "replicas.jobs.cancel", Command, AdminStorage, "Stop a running replica copy",
+        level: Level::Approval, cli: removes(&["id"], &[])),
     // ───── The web interface's own ─────
     op!(GET "/nodes/{id}/position" => nodes::position, "files.position", Interface, FilesRead, "Where an item is in a folder's list"),
     op!(POST "/nodes/{id}/select" => nodes::select, "files.select", Interface, FilesRead, "The ids of a range of a folder's list"),

@@ -111,6 +111,8 @@ pub async fn get_settings(State(st): State<AppState>, _: Admin) -> AppResult<Jso
 }
 
 #[derive(Deserialize, Default)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "SiteSettingsReq"))]
 pub struct SettingsReq {
     pub(super) shared_enabled: Option<bool>,
     pub(super) allow_user_drives: Option<bool>,

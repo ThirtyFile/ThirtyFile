@@ -28,6 +28,7 @@ const MAX_REASON: usize = 500;
 const MAX_ITEMS: i64 = 100_000;
 
 #[derive(Serialize, sqlx::FromRow)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Hold {
     id: String,
     scope: String,
@@ -80,6 +81,8 @@ pub async fn list(State(st): State<AppState>, Admin(_): Admin, Query(q): Query<L
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "HoldReq"))]
 pub struct PlaceReq {
     /// node, space or user
     scope: String,

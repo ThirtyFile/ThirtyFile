@@ -1,5 +1,5 @@
-//! The routes that take no token: every route that isn't in the registry (list.rs) is listed here with why, and a test
-//! fails for one that is in neither.
+//! The routes that take no token: every route that isn't in the registry (list.rs) is listed here with why, or is one only
+//! a person does in the browser (browser_only.rs), and a test fails for one that is in none of them.
 
 /// The account itself and its sign-in methods: only in a browser
 pub const ACCOUNT: &[&str] = &[
@@ -101,98 +101,7 @@ pub const LATER: &[&str] = &["GET /drives/{id}/analytics", "POST /drives/{id}/an
 /// Sharing, access and published folders: not offered to tokens yet
 pub const SHARING: &[&str] = &["POST /s3/buckets", "POST /s3/buckets/{id}/keys", "POST /ftp/folders", "POST /ftp/folders/{id}/password"];
 
-/// Spaces and changing the Control panel: not offered to tokens yet (reading it is, with admin.read)
-pub const ADMINISTRATION: &[&str] = &[
-    "PUT /admin/branding/logo/{variant}",
-    "DELETE /admin/branding/logo/{variant}",
-    "GET /admin/storage/{id}/download",
-    "PUT /admin/branding/background",
-    "DELETE /admin/branding/background",
-    "PUT /admin/sftp",
-    "PUT /admin/s3",
-    "PUT /admin/ftp",
-    "POST /drives",
-    "PATCH /drives/{id}",
-    "DELETE /drives/{id}",
-    "GET /drives/{id}/links-stopping",
-    "PUT /admin/email",
-    "POST /admin/email/test",
-    "PUT /admin/branding",
-    "PUT /admin/logs",
-    "POST /admin/logs/archive",
-    "DELETE /admin/logs/archives/{id}",
-    "POST /admin/users",
-    "PATCH /admin/users/{id}",
-    "DELETE /admin/users/{id}",
-    "DELETE /admin/users/{id}/sessions",
-    "DELETE /admin/users/{id}/sessions/{session}",
-    "DELETE /admin/users/{id}/2fa",
-    "POST /admin/users/{id}/personal-space",
-    "DELETE /admin/users/{id}/personal-space",
-    "POST /admin/groups",
-    "PATCH /admin/groups/{id}",
-    "DELETE /admin/groups/{id}",
-    "PATCH /admin/settings",
-    "PUT /admin/directory",
-    "POST /admin/directory/test",
-    "POST /admin/directory/sync",
-    "POST /admin/holds",
-    "POST /admin/holds/{id}/release",
-    "GET /admin/holds/{id}/export",
-    "PUT /admin/sso",
-    "PUT /admin/monitoring",
-    "PUT /admin/usage/thresholds",
-    "POST /admin/drives/{id}/scan",
-    "POST /admin/moves",
-    "PUT /admin/moves/settings",
-    "POST /admin/moves/{id}/pause",
-    "POST /admin/moves/{id}/resume",
-    "POST /admin/moves/{id}/cancel",
-    "PUT /admin/access-review/reminder",
-    "POST /admin/access-review/reviewed",
-    "PUT /admin/content-search",
-    "POST /admin/content-search/rebuild",
-    "PUT /admin/alerts",
-    "POST /admin/alerts/test",
-    "POST /admin/file-webhooks",
-    "PUT /admin/file-webhooks/{id}",
-    "DELETE /admin/file-webhooks/{id}",
-    "POST /admin/file-webhooks/{id}/test",
-    "POST /admin/backups/copies",
-    "POST /admin/backups/import",
-    "POST /admin/backups/policies",
-    "PATCH /admin/backups/policies/{id}",
-    "POST /admin/backups/policies/{id}/run",
-    "POST /admin/backups/jobs/{id}/pause",
-    "POST /admin/backups/jobs/{id}/resume",
-    "POST /admin/backups/jobs/{id}/cancel",
-    "DELETE /admin/backups/sets/{id}",
-    "POST /admin/backups/sets/{id}/verify",
-    "POST /admin/backups/snapshots/{id}/restore",
-    "PUT /admin/backups/database",
-    "POST /admin/backups/database/run",
-    "POST /admin/replicas",
-    "POST /admin/replicas/purge",
-    "POST /admin/replicas/jobs/{id}/pause",
-    "POST /admin/replicas/jobs/{id}/resume",
-    "POST /admin/replicas/jobs/{id}/cancel",
-    "PATCH /admin/replicas/{id}",
-    "DELETE /admin/replicas/{id}",
-    "POST /admin/replicas/{id}/sync",
-    "POST /admin/replicas/{id}/verify",
-    "POST /admin/replicas/{id}/promote",
-    "POST /admin/storage",
-    "POST /admin/storage/test",
-    "PATCH /admin/storage/{id}",
-    "DELETE /admin/storage/{id}",
-    "POST /admin/storage/{id}/test",
-    "POST /admin/storage/{id}/default",
-    "POST /admin/storage/{id}/test-steps",
-    "POST /admin/storage/{id}/unused",
-    "POST /admin/storage/{id}/unused/remove",
-];
-
 /// All of them
 pub fn all() -> impl Iterator<Item = &'static str> {
-    [ACCOUNT, VISITORS, WEB, OPEN, LATER, SHARING, ADMINISTRATION].into_iter().flatten().copied()
+    [ACCOUNT, VISITORS, WEB, OPEN, LATER, SHARING].into_iter().flatten().copied()
 }

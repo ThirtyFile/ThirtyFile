@@ -136,6 +136,13 @@ async fn an_mcp_client_signs_in_with_oauth_and_works_with_the_token_it_gets() {
     assert!(failed && refused["error"]["code"] == "not_read_only");
     let (failed, refused) = call(&app, &token, "execute", json!({ "operation": "files.trash", "arguments": { "ids": [up["id"]] } })).await;
     assert!(failed && refused["error"]["code"] == "token_permission", "{refused}");
+    // What only a person does in the browser is found, said so, and never runs
+    let (_, found) = call(&app, &token, "search", json!({ "query": "change the email server" })).await;
+    let email = found["operations"].as_array().unwrap().iter().find(|o| o["operation"] == "settings.email.update").cloned().unwrap_or_default();
+    assert_eq!(email["tool"], "none", "{found}");
+    assert!(email["browser_only"].as_str().unwrap().starts_with("browser only: it affects sign-in"), "{found}");
+    let (failed, refused) = call(&app, &token, "execute", json!({ "operation": "settings.email.update", "arguments": {} })).await;
+    assert!(failed && refused["error"]["code"] == "browser_only", "{refused}");
 
     // Removed under API tokens: the client is signed out
     let (_, _, removed) = send(&app, "DELETE", "/api/auth/token", &[("authorization", format!("Bearer {token}"))], Body::empty()).await;

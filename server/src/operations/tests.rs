@@ -113,11 +113,14 @@ async fn token(env: &testutil::TestEnv, app: &Router) -> String {
 fn every_route_is_registered_or_listed_as_not_offered() {
     let declared = declared();
     let registered: BTreeSet<String> = OPERATIONS.iter().map(key).collect();
-    let refused: BTreeSet<String> = not_offered::all().map(str::to_string).collect();
+    let browser: BTreeSet<String> = BROWSER_ONLY.iter().map(|b| format!("{} {}", b.method, b.path)).collect();
+    let mut refused: BTreeSet<String> = not_offered::all().map(str::to_string).collect();
     assert_eq!(registered.len(), OPERATIONS.len(), "an operation is registered twice");
     assert_eq!(refused.len(), not_offered::all().count(), "a route is listed twice as not offered");
-    let both: Vec<_> = registered.intersection(&refused).collect();
-    assert!(both.is_empty(), "registered and listed as not offered: {both:?}");
+    assert_eq!(browser.len(), BROWSER_ONLY.len(), "a route is listed twice as browser only");
+    let both: Vec<_> = registered.intersection(&refused).chain(registered.intersection(&browser)).chain(refused.intersection(&browser)).collect();
+    assert!(both.is_empty(), "registered, listed as not offered or as browser only twice over: {both:?}");
+    refused.extend(browser);
     let undecided: Vec<_> = declared.keys().filter(|r| !registered.contains(*r) && !refused.contains(*r)).collect();
     assert!(undecided.is_empty(), "register these routes (operations/list.rs) or list them as not offered (operations/not_offered.rs): {undecided:?}");
     let gone: Vec<_> = registered.union(&refused).filter(|r| !declared.contains_key(*r)).collect();
@@ -151,7 +154,19 @@ fn ids_name_one_operation_each_and_commands_do_not_run_into_each_other() {
         }
         if let Some(preview) = o.preview {
             let preview = OPERATIONS.iter().find(|p| p.id == preview).unwrap_or_else(|| panic!("{}: no operation {preview}", o.id));
-            assert_eq!(preview.permission, Permission::FilesRead, "a preview changes nothing");
+            // (a change of the Control panel is told by reading it)
+            let reading = if o.permission.admin() { Permission::AdminRead } else { Permission::FilesRead };
+            assert_eq!(preview.permission, reading, "a preview changes nothing");
+        }
+        // Changing the Control panel needs a permission for it, which builds on reading it
+        if o.permission.admin() && o.permission != Permission::AdminRead {
+            assert_eq!(o.permission.needs(), Some(Permission::AdminRead), "{}", o.id);
+            assert_ne!(o.method, "GET", "{}", o.id);
+        }
+        // What only the browser sends is checked before an approval is kept, and needs a body that has the field
+        for field in o.browser_only_fields {
+            assert!(!field.reason.is_empty() && !field.reason.ends_with('.'), "{}: {}", o.id, field.field);
+            assert!(o.permission.admin(), "{}: fields only the browser sends are for the Control panel", o.id);
         }
         // Reading with GET never needs more than permission to read
         if o.method == "GET" {
@@ -166,7 +181,42 @@ fn ids_name_one_operation_each_and_commands_do_not_run_into_each_other() {
             assert_eq!(o.level, Level::Approval, "{}", o.id);
         }
         if o.level == Level::Approval {
-            assert!(matches!(o.permission, Permission::FilesPurge | Permission::SharesManage | Permission::AccessManage | Permission::AdminRead), "{}", o.id);
+            assert!(matches!(o.permission, Permission::FilesPurge | Permission::SharesManage | Permission::AccessManage) || o.permission.admin(), "{}", o.id);
+        }
+    }
+    // What only the browser does is named like a command, but is never one, nor a group of them
+    for b in BROWSER_ONLY {
+        let word = |w: &str| w.starts_with(|c: char| c.is_ascii_lowercase()) && w.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
+        assert!(b.id.split('.').all(word), "{}", b.id);
+        assert!(!b.summary.is_empty() && !b.summary.ends_with('.') && !b.reason.is_empty() && !b.reason.ends_with('.'), "{}", b.id);
+        let group = format!("{}.", b.id);
+        let clash: Vec<_> =
+            OPERATIONS.iter().filter(|o| o.id == b.id || o.id.starts_with(&group) || b.id.starts_with(&format!("{}.", o.id))).map(|o| o.id).collect();
+        assert!(clash.is_empty(), "browser only {} runs into {clash:?}", b.id);
+        assert!(find(&Method::from_bytes(b.method.as_bytes()).unwrap(), b.path).is_none(), "{}", b.id);
+    }
+    let names: HashSet<&str> = BROWSER_ONLY.iter().map(|b| b.id).collect();
+    assert_eq!(names.len(), BROWSER_ONLY.len(), "two browser-only entries have the same name");
+}
+
+/// A field only the browser sends is one of the operation's body, so the rule can't quietly miss it
+#[test]
+fn fields_only_the_browser_sends_are_fields_of_the_body() {
+    let spec = document();
+    for o in OPERATIONS.iter().filter(|o| !o.browser_only_fields.is_empty()) {
+        let described = &spec["paths"][format!("/api{}", o.path)][o.method.to_lowercase()];
+        let schema = described["requestBody"]["content"]["application/json"]["schema"]["$ref"].as_str().unwrap_or_else(|| panic!("{}: no JSON body", o.id));
+        let body = spec.pointer(schema.trim_start_matches('#')).unwrap();
+        for field in o.browser_only_fields {
+            let mut at = body;
+            for part in field.field.split('.') {
+                // (an open field, such as a storage location's config, isn't described further)
+                let Some(fields) = at.get("properties") else { break };
+                at = fields.get(part).unwrap_or_else(|| panic!("{}: no field {} in the body", o.id, field.field));
+            }
+            if let Some(allowed) = field.allowed {
+                assert!(serde_json::from_str::<Value>(allowed).is_ok(), "{}: {allowed} isn't JSON", o.id);
+            }
         }
     }
 }
@@ -201,6 +251,21 @@ async fn tokens_sign_in_on_registered_routes_only() {
         let without = send(&app, method, &uri, None).await;
         assert_eq!(send(&app, method, &uri, Some(&token)).await, without, "{route} answers a token differently");
     }
+    // What only a person does in the browser: a token is told so
+    for b in BROWSER_ONLY {
+        let req = Request::builder()
+            .method(Method::from_bytes(b.method.as_bytes()).unwrap())
+            .uri(sample(b.path))
+            .header(header::AUTHORIZATION, format!("Bearer {token}"))
+            .extension(axum::extract::ConnectInfo(std::net::SocketAddr::from(([10, 0, 0, 1], 5000))))
+            .body(Body::empty())
+            .unwrap();
+        let res = app.clone().oneshot(req).await.unwrap();
+        assert_eq!(res.status(), StatusCode::FORBIDDEN, "{}", b.id);
+        let body: Value = serde_json::from_slice(&axum::body::to_bytes(res.into_body(), usize::MAX).await.unwrap()).unwrap();
+        assert_eq!(body["code"], "browser_only", "{}", b.id);
+        assert_eq!(send(&app, b.method, &sample(b.path), None).await, StatusCode::UNAUTHORIZED, "{}", b.id);
+    }
     for o in OPERATIONS {
         let uri = sample(o.path);
         // (OPTIONS on uploads asks for no sign-in at all)
@@ -215,7 +280,7 @@ async fn head_is_the_get_operation_and_the_spec_needs_a_sign_in() {
     let token = token(&env, &app).await;
     assert_eq!(find(&Method::HEAD, "/files/{id}/content").unwrap().id, "files.download");
     assert_eq!(find(&Method::HEAD, "/uploads/{id}").unwrap().id, "files.uploads.head");
-    assert!(find(&Method::HEAD, "/admin/holds/{id}/export").is_none());
+    assert!(find(&Method::HEAD, "/admin/storage/{id}/download").is_none());
     assert_eq!(send(&app, "HEAD", "/api/drives", Some(&token)).await, StatusCode::OK);
 
     assert_eq!(send(&app, "GET", "/api/spec", None).await, StatusCode::UNAUTHORIZED);
@@ -268,6 +333,20 @@ fn operation(o: &Operation, d: Description) -> Value {
     out.insert("x-thirtyfile-stability".into(), "beta".into());
     if let Some(preview) = o.preview {
         out.insert("x-thirtyfile-preview".into(), preview.into());
+    }
+    if !o.browser_only_fields.is_empty() {
+        let fields: Vec<Value> = o
+            .browser_only_fields
+            .iter()
+            .map(|f| {
+                let mut field = json!({ "field": f.field, "reason": f.reason });
+                if let Some(allowed) = f.allowed {
+                    field["allowed"] = serde_json::from_str(allowed).expect("checked by fields_only_the_browser_sends_are_fields_of_the_body");
+                }
+                field
+            })
+            .collect();
+        out.insert("x-thirtyfile-browser-only-fields".into(), fields.into());
     }
     if !parameters.is_empty() {
         out.insert("parameters".into(), parameters.into());
@@ -368,10 +447,21 @@ fn document() -> Value {
         "info": {
             "title": "ThirtyFile API",
             "version": "0.0.0",
-            "description": "The operations a token may call: an app password or an API token. An API token needs the operation's x-thirtyfile-permission, and never calls one whose x-thirtyfile-level is approval. Everything marked beta may still change."
+            "description": "The operations a token may call: an app password or an API token. An API token needs the operation's x-thirtyfile-permission; one whose x-thirtyfile-level is approval waits for its owner's approval in the browser (202, then GET /api/approvals/{id}). x-thirtyfile-browser-only lists what only a person does in the web interface, which no token can call, and x-thirtyfile-browser-only-fields the fields of an operation a token can't send. Everything marked beta may still change."
         },
         "security": [{ "token": [] }],
         "paths": paths,
+        "x-thirtyfile-browser-only": BROWSER_ONLY
+            .iter()
+            .map(|b| json!({
+                "id": b.id,
+                "command": b.id.replace('.', " "),
+                "method": b.method,
+                "path": format!("/api{}", b.path),
+                "summary": b.summary,
+                "reason": b.reason,
+            }))
+            .collect::<Vec<_>>(),
         "components": {
             "securitySchemes": { "token": { "type": "http", "scheme": "bearer" } },
             "responses": {

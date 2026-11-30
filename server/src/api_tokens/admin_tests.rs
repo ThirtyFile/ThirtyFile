@@ -20,6 +20,7 @@ use crate::{
 };
 
 const VIEW: &[&str] = &["files.read", "admin.read"];
+const ADMINISTER: &[&str] = &["files.read", "admin.read", "admin.users", "admin.spaces", "admin.storage", "admin.settings"];
 
 fn addr() -> ConnectInfo<SocketAddr> {
     ConnectInfo("203.0.113.9:5000".parse().unwrap())
@@ -117,16 +118,18 @@ async fn reading_the_control_panel_needs_its_permission_and_an_api_token() {
     let (status, text) = send(&app, "GET", "/api/admin/users", (header::AUTHORIZATION, &basic), None).await;
     assert_eq!((status, code(&text).as_str()), (StatusCode::FORBIDDEN, "token_permission"), "{text}");
     assert_eq!(send(&app, "GET", "/api/drives", (header::AUTHORIZATION, &basic), None).await.0, StatusCode::OK);
-    // Changing the Control panel isn't offered to tokens at all
+    // Changing the Control panel needs a permission of its own (#758)
     let bearer = format!("Bearer {}", view_token(&env, &admin).await);
-    let (status, _) = send(&app, "PATCH", "/api/admin/settings", (header::AUTHORIZATION, &bearer), Some(&json!({ "allow_user_drives": true }))).await;
-    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    let (status, text) = send(&app, "PATCH", "/api/admin/settings", (header::AUTHORIZATION, &bearer), Some(&json!({ "allow_user_drives": true }))).await;
+    assert_eq!((status, code(&text).as_str()), (StatusCode::FORBIDDEN, "token_permission"), "{text}");
 }
 
 /// Everything the Control panel keeps that must never be answered, as set up by `secrets`
 struct World {
     app: Router,
     token: String,
+    /// A token that changes the Control panel (#758)
+    administer: String,
     cookie: String,
     secrets: Vec<String>,
     amy: i64,
@@ -306,12 +309,14 @@ async fn secrets(env: &TestEnv) -> World {
     let hold = serde_json::to_value(&hold).unwrap()["id"].as_str().unwrap().to_string();
     let token = view_token(env, &admin).await;
     secrets.extend([sha256_hex(token.as_bytes()), token.clone()]);
+    let administer = make(env, &admin, json!({ "name": "Admin agent", "permissions": ADMINISTER })).await.unwrap()["token"].as_str().unwrap().to_string();
+    secrets.extend([sha256_hex(administer.as_bytes()), administer.clone()]);
     // A person's two-factor secret (last: it asks a code of whatever amy does after)
     let totp = "JBSWY3DPEHPK3PXPTOTPSECRET";
     let sealed = crate::secrets::seal(&format!("user:{}:totp", amy.id), totp);
     sqlx::query("UPDATE users SET totp_secret = ? WHERE id = ?").bind(&sealed).bind(amy.id).execute(&env.st.db).await.unwrap();
     secrets.extend([totp.to_string(), sealed]);
-    World { app, token, cookie, secrets, amy: amy.id, hold, s3: "offsite-s3".into(), sftp: "offsite-sftp".into() }
+    World { app, token, administer, cookie, secrets, amy: amy.id, hold, s3: "offsite-s3".into(), sftp: "offsite-sftp".into() }
 }
 
 /// The requests to make of an operation: (method, uri, JSON body); None for an operation nobody wrote cases for
@@ -364,6 +369,43 @@ fn cases(w: &World, id: &str) -> Option<Vec<(&'static str, String, Option<Value>
         "backups.database.list" => vec![get("/api/admin/backups/database/copies".into())],
         "replicas.list" => vec![get("/api/admin/replicas".into())],
         "replicas.promote-preview" => vec![get("/api/admin/replicas/x/promote?target=y".into())],
+        "holds.export" => vec![get(format!("/api/admin/holds/{}/export", w.hold))],
+        "spaces.update-preview" => vec![get("/api/drives/x/links-stopping".into())],
+        // Changes that run at once (#758), with the token for them: what they answer holds no secret either
+        "spaces.create" => vec![post("/api/drives".into(), json!({ "name": "Agent space" }))],
+        "spaces.scan" => vec![post("/api/admin/drives/x/scan".into(), json!({}))],
+        "branding.update" => vec![(
+            "PUT",
+            "/api/admin/branding".into(),
+            Some(json!({
+                "site_name": "Files", "show_name": true, "light_brand": "#2563eb", "dark_brand": "#60a5fa", "default_mode": "system",
+                "allow_toggle": true, "login_title": "", "login_subtitle": "", "login_footer": ""
+            })),
+        )],
+        "branding.logo.update" => vec![("PUT", "/api/admin/branding/logo/light".into(), Some(json!({})))],
+        "branding.logo.delete" => vec![("DELETE", "/api/admin/branding/logo/light".into(), None)],
+        "branding.background.update" => vec![("PUT", "/api/admin/branding/background".into(), Some(json!({})))],
+        "branding.background.delete" => vec![("DELETE", "/api/admin/branding/background".into(), None)],
+        "usage.thresholds.update" => vec![("PUT", "/api/admin/usage/thresholds".into(), Some(json!({ "disk_percent": 90.0, "error_percent": 5.0 })))],
+        "access-review.reminder.update" => vec![("PUT", "/api/admin/access-review/reminder".into(), Some(json!({ "every_days": 90 })))],
+        "content-search.update" => vec![("PUT", "/api/admin/content-search".into(), Some(json!({ "enabled": true })))],
+        "content-search.rebuild" => vec![post("/api/admin/content-search/rebuild".into(), json!({}))],
+        "storage.test" => vec![post("/api/admin/storage/local/test".into(), json!({}))],
+        "storage.test-steps" => vec![post("/api/admin/storage/local/test-steps".into(), json!({}))],
+        "storage.unused.find" => vec![post("/api/admin/storage/local/unused".into(), json!({}))],
+        "moves.settings.update" => vec![("PUT", "/api/admin/moves/settings".into(), Some(json!({ "concurrency": 2 })))],
+        "moves.pause" => vec![post("/api/admin/moves/x/pause".into(), json!({}))],
+        "moves.resume" => vec![post("/api/admin/moves/x/resume".into(), json!({}))],
+        "backups.policies.run" => vec![post("/api/admin/backups/policies/x/run".into(), json!({}))],
+        "backups.jobs.pause" => vec![post("/api/admin/backups/jobs/x/pause".into(), json!({}))],
+        "backups.jobs.resume" => vec![post("/api/admin/backups/jobs/x/resume".into(), json!({}))],
+        "backups.sets.verify" => vec![post("/api/admin/backups/sets/x/verify".into(), json!({}))],
+        // (not run: it would copy the database to the location set up with secrets, over the network)
+        "backups.database.run" => vec![],
+        "replicas.sync" => vec![post("/api/admin/replicas/x/sync".into(), json!({}))],
+        "replicas.verify" => vec![post("/api/admin/replicas/x/verify".into(), json!({}))],
+        "replicas.jobs.pause" => vec![post("/api/admin/replicas/jobs/x/pause".into(), json!({}))],
+        "replicas.jobs.resume" => vec![post("/api/admin/replicas/jobs/x/resume".into(), json!({}))],
         _ => return None,
     })
 }
@@ -372,11 +414,14 @@ fn cases(w: &World, id: &str) -> Option<Vec<(&'static str, String, Option<Value>
 async fn no_answer_of_the_control_panel_holds_a_secret() {
     let env = testutil::env().await;
     let w = secrets(&env).await;
-    let bearer = format!("Bearer {}", w.token);
+    let view = format!("Bearer {}", w.token);
+    let administer = format!("Bearer {}", w.administer);
     let mut problems = Vec::new();
     let mut tried = 0;
     let mut answers = std::collections::HashMap::new();
-    for op in OPERATIONS.iter().filter(|o| o.permission == Permission::AdminRead) {
+    // Reading, and the changes that run at once (what waits for an approval answers what its reading counterpart does)
+    for op in OPERATIONS.iter().filter(|o| o.permission == Permission::AdminRead || (o.permission.admin() && o.level == Level::Direct)) {
+        let bearer = if op.permission == Permission::AdminRead { &view } else { &administer };
         let Some(cases) = cases(&w, op.id) else {
             problems.push(format!("{}: no cases (add them in api_tokens/admin_tests.rs)", op.id));
             continue;

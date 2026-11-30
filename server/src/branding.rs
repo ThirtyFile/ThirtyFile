@@ -234,6 +234,7 @@ async fn serve(st: &AppState, logo: &LogoFile) -> AppResult<Response> {
 // ───────────── Administration ─────────────
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct BrandingReq {
     site_name: String,
     show_name: bool,

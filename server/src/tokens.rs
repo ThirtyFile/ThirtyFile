@@ -72,6 +72,8 @@ pub struct CreateReq {
 /// Who is acting, asked again with an administrator's change that hands over accounts (see `confirm_identity`): their
 /// password, and a two-factor code when they have one
 #[derive(Deserialize, Default)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "IdentityConfirmation"))]
 pub struct Confirmation {
     #[serde(default)]
     pub my_password: Option<String>,

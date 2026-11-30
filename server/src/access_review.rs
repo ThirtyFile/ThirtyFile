@@ -682,6 +682,7 @@ pub async fn get(State(st): State<AppState>, _: Admin) -> AppResult<Json<Overvie
 // ───────────── The reminder ─────────────
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct ReminderChange {
     pub every_days: u32,
 }

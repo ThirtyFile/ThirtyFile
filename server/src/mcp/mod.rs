@@ -21,7 +21,7 @@ use tower::ServiceExt;
 
 use crate::{
     VERSION,
-    operations::{Level, OPERATIONS, Operation, Permission},
+    operations::{BROWSER_ONLY, BrowserOnly, Level, OPERATIONS, Operation, Permission},
     state::AppState,
 };
 
@@ -59,7 +59,7 @@ fn tools() -> Value {
             "name": "search",
             "title": "Find an operation",
             "description": format!("Find the operations of this ThirtyFile server for a task: each with its id, what it does, which tool runs it \
-                (read or execute), the permission it needs, and whether it waits for the user's approval. An empty query lists them all. {DATA}"),
+                (read or execute), the permission it needs, and whether it waits for the user's approval. What only a person does in the web                 interface is found too, with tool none and why: tell the user to do it there. An empty query lists them all. {DATA}"),
             "inputSchema": { "type": "object", "properties": { "query": { "type": "string", "description": "What you want to do, in a few words" } } },
             "annotations": { "readOnlyHint": true },
         },
@@ -76,7 +76,7 @@ fn tools() -> Value {
             "title": "Run an operation that changes something",
             "description": format!("Run an operation that changes something: create, rename, move, copy, upload, move to the trash. What protects \
                 the files is the token's permissions, its folder and the user's approvals, so run only what the user asked for. Operations of \
-                level approval (deleting for good, sharing) answer at once with an approval the user answers in the browser: tell them, and \
+                level approval (deleting for good, sharing, most changes to the Control panel) answer at once with an approval the user answers in the browser: tell them, and \
                 follow it with read of approvals.get. files.upload takes parent_id, name, and text or base64 (up to 1 MB). {DATA}"),
             "inputSchema": run("files.folders.create, files.upload, files.move, files.trash, ..."),
             "annotations": { "destructiveHint": true },
@@ -98,11 +98,11 @@ fn search(query: &str) -> Value {
         .collect();
     scored.sort_by_key(|s| std::cmp::Reverse(s.0));
     let limit = if words.is_empty() { usize::MAX } else { FOUND };
-    let found: Vec<Value> = scored
+    let mut found: Vec<(usize, Value)> = scored
         .into_iter()
         .take(limit)
-        .map(|(_, o)| {
-            json!({
+        .map(|(score, o)| {
+            let mut one = json!({
                 "operation": o.id,
                 "summary": o.summary,
                 "tool": if reads_only(o) { "read" } else { "execute" },
@@ -111,10 +111,30 @@ fn search(query: &str) -> Value {
                 "permission": o.permission.name(),
                 "approval": o.level == Level::Approval,
                 "parameters": parameters(o),
-            })
+            });
+            if !o.browser_only_fields.is_empty() {
+                let fields: Vec<String> = o.browser_only_fields.iter().map(|f| format!("{}: {}", f.field, f.reason)).collect();
+                one["browser_only_fields"] = format!("Only a person sends these, in the web interface: {}", fields.join("; ")).into();
+            }
+            (score, one)
         })
         .collect();
+    // What only a person does in the browser is found too, and said so: no tool runs it
+    for b in BROWSER_ONLY {
+        let text = format!("{} {}", b.id.replace(['.', '-'], " "), b.summary).to_lowercase();
+        let score = words.iter().filter(|w| text.contains(w.as_str())).count();
+        if words.is_empty() || score > 0 {
+            found.push((score, json!({ "operation": b.id, "summary": b.summary, "tool": "none", "browser_only": browser_only(b) })));
+        }
+    }
+    found.sort_by_key(|f| std::cmp::Reverse(f.0));
+    let found: Vec<Value> = found.into_iter().take(limit).map(|(_, f)| f).collect();
     json!({ "operations": found })
+}
+
+/// What a search and a run say of what only a person does in the browser
+fn browser_only(b: &BrowserOnly) -> String {
+    format!("browser only: {}, do it in the web interface", b.reason)
 }
 
 /// An operation's parameters as the server's description gives them (path, query, headers, and the body's schema)
@@ -322,7 +342,9 @@ async fn message(st: &AppState, token: &str, addr: SocketAddr, message: Value) -
                 "read" | "execute" => {
                     let op_id = arguments.get("operation").and_then(Value::as_str).unwrap_or_default();
                     let given = arguments.get("arguments").and_then(Value::as_object).cloned().unwrap_or_default();
+                    let browser = BROWSER_ONLY.iter().find(|b| b.id == op_id);
                     Ok(match OPERATIONS.iter().find(|o| o.id == op_id) {
+                        None if browser.is_some() => tool_result(&json!({ "error": { "code": "browser_only", "message": browser.map(browser_only) } }), true),
                         None => tool_result(
                             &json!({ "error": { "code": "unknown_operation", "message": format!("No operation \"{op_id}\": find it with search") } }),
                             true,

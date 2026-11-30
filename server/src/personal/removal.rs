@@ -10,6 +10,7 @@ use crate::{
 };
 
 #[derive(Deserialize, Default)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct DeleteQuery {
     /// The space to move the user's files to: they go into a new folder "Files of <username>" at its top
     move_to: Option<String>,

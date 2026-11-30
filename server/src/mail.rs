@@ -33,6 +33,8 @@ const MAX_REPLY: u64 = 64 * 1024;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "EmailSecurity"))]
 pub enum Security {
     #[default]
     Starttls,
@@ -118,6 +120,8 @@ pub async fn get_settings(State(st): State<AppState>, _: Admin) -> Json<Value> {
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "EmailSettingsReq"))]
 pub struct SettingsReq {
     enabled: bool,
     #[serde(default)]
@@ -202,6 +206,8 @@ pub async fn update_settings(State(st): State<AppState>, Admin(user): Admin, Jso
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "EmailTestReq"))]
 pub struct TestReq {
     #[serde(flatten)]
     settings: SettingsReq,
