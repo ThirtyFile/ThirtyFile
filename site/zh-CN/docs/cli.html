@@ -130,6 +130,7 @@ tfile files move --help</code></pre><p>常见任务：</p><pre><code>tfile files
 tfile files search invoice --ext pdf
 tfile files download Reports/q3.pdf --output q3.pdf
 tfile files upload q3.pdf summary.md Reports
+tfile files upload ./photos Reports
 tfile files folders create "Reports/2026"
 tfile files move Reports/q3.pdf Archive
 tfile files rename id:4f2c… "q3 final.pdf"
@@ -141,7 +142,7 @@ tfile trash restore id:4f2c…
 tfile files text get Reports/q3.docx</code></pre><ul>
   <li><code>files text get</code> 返回为文件内搜索从文档读出的文字（需管理员开启文件内搜索），代理不用下载、打开文件就能读取内容。</li>
   <li><code>files download</code> 下载文件夹时会保存为 ZIP 文件。</li>
-  <li><code>files upload</code> 目前只能上传文件，还不能上传文件夹。连接中断时，会在同一次运行中续传。</li>
+  <li><code>files upload</code> 可以上传文件和文件夹。文件夹会连同里面的内容一起上传（链接和空文件夹除外）。连接中断时会自动续传；命令中途停止时，再运行一次同样的命令即可，已送达的部分不会重复上传。只要文件没有改动，一周内都能这样续传。</li>
   <li>命令来自服务器的 API 说明，登录时保存。服务器更新后，运行 <code>tfile auth whoami</code> 获取新命令。</li>
 </ul>
 <h2 id="safety">安全地更改</h2>

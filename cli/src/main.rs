@@ -10,6 +10,7 @@ mod config;
 mod discover;
 mod error;
 mod paths;
+mod resume;
 mod run;
 mod spec;
 mod transfer;

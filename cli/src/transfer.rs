@@ -14,7 +14,7 @@ use tokio::io::{AsyncReadExt, AsyncSeekExt};
 use crate::{
     client::{Body, Client, Request, path_part, unreachable},
     error::{Error, Exit, Result},
-    paths,
+    paths, resume,
     run::{self, Context},
 };
 
@@ -121,25 +121,101 @@ fn header(answer: &reqwest::Response, name: &str) -> Option<String> {
     answer.headers().get(name).and_then(|v| v.to_str().ok()).map(str::to_string)
 }
 
-/// Sends one file; the answer is the id of the file it became
-async fn send(client: &Client, file: &Path, size: u64, name: &str, folder: &str, on_conflict: &str) -> Result<String> {
-    let mut create = Request { method: "POST".into(), ..Request::get("/api/uploads") };
-    tus(&mut create);
-    create.headers.push(("upload-length".into(), size.to_string()));
-    create.headers.push(("upload-metadata".into(), metadata(&[("filename", name), ("parentId", folder), ("onConflict", on_conflict)])));
-    let answer = client.send(&create).await?;
-    if let Some(id) = header(&answer, "x-node-id") {
-        return Ok(id);
+/// One file to send: where it is, the name it gets, the folders above it in what is uploaded (`a/b`, empty for a file
+/// given itself), and its size
+struct Entry {
+    path: PathBuf,
+    name: String,
+    rel: String,
+    size: u64,
+}
+
+impl Entry {
+    /// Its path in what is uploaded
+    fn shown(&self) -> String {
+        if self.rel.is_empty() { self.name.clone() } else { format!("{}/{}", self.rel, self.name) }
     }
-    let location =
-        header(&answer, "location").filter(|l| l.starts_with("/api/uploads/")).ok_or_else(|| Error::failed("The server didn't say where to send the file"))?;
-    let mut handle = tokio::fs::File::open(file).await?;
-    let (mut offset, mut failed) = (0u64, 0u32);
+
+    /// The first name of its path: what lands in the folder uploaded to
+    fn top(&self) -> &str {
+        self.rel.split('/').next().filter(|t| !t.is_empty()).unwrap_or(&self.name)
+    }
+}
+
+/// What a folder holds, to upload: its files, in name order, with the folders above them. Links and what is neither a
+/// file nor a folder are left out (`skipped`); empty folders aren't made.
+fn walk(folder: &Path, rel: &str, files: &mut Vec<Entry>, skipped: &mut Vec<String>) -> Result<()> {
+    let mut entries: Vec<_> = std::fs::read_dir(folder).map_err(|e| Error::new(Exit::Usage, "io", format!("{}: {e}", folder.display())))?.flatten().collect();
+    entries.sort_by_key(|e| e.file_name());
+    for entry in entries {
+        let name = entry.file_name().into_string().map_err(|n| Error::usage(format!("{}: the name isn't text", Path::new(&n).display())))?;
+        let kind = entry.file_type()?;
+        if kind.is_dir() {
+            walk(&entry.path(), &format!("{rel}/{name}"), files, skipped)?;
+        } else if kind.is_file() {
+            let size = entry.metadata()?.len();
+            files.push(Entry { path: entry.path(), name, rel: rel.to_string(), size });
+        } else {
+            skipped.push(format!("{rel}/{name}"));
+        }
+    }
+    Ok(())
+}
+
+/// Asks where an earlier run's upload got to: the file it became, how much arrived, or nothing (it is gone)
+async fn ask(client: &Client, location: &str) -> Result<(Option<String>, Option<u64>)> {
+    let mut ask = Request { method: "HEAD".into(), ..Request::get(location.to_string()) };
+    tus(&mut ask);
+    let answer = client.send(&ask).await?;
+    Ok((header(&answer, "x-node-id"), header(&answer, "upload-offset").and_then(|v| v.parse::<u64>().ok())))
+}
+
+/// Sends one file; the answer is the id of the file it became. With a note, an upload an earlier run started goes on,
+/// and the note follows the upload until the file is there.
+async fn send(client: &Client, file: &Entry, folder: &str, batch: &str, on_conflict: &str, note: Option<&resume::Note>) -> Result<String> {
+    let size = file.size;
+    let mut start = None;
+    if let Some(location) = note.and_then(|n| n.load().location) {
+        match ask(client, &location).await {
+            Ok((Some(id), _)) => return Ok(id),
+            Ok((None, Some(arrived))) if arrived < size => start = Some((location, arrived)),
+            // Busy now: better later than starting over
+            Err(e) if e.exit == Exit::Later => return Err(e),
+            // Gone (finished long ago and forgotten, or expired): start again
+            _ => {}
+        }
+    }
+    let (location, mut offset) = match start {
+        Some(started) => started,
+        None => {
+            let mut create = Request { method: "POST".into(), ..Request::get("/api/uploads") };
+            tus(&mut create);
+            create.headers.push(("upload-length".into(), size.to_string()));
+            let mut pairs = vec![("filename", file.name.as_str()), ("parentId", folder), ("onConflict", on_conflict)];
+            if !file.rel.is_empty() {
+                pairs.extend([("relativePath", file.rel.as_str()), ("batchId", batch)]);
+            }
+            create.headers.push(("upload-metadata".into(), metadata(&pairs)));
+            let answer = client.send(&create).await?;
+            if let Some(id) = header(&answer, "x-node-id") {
+                return Ok(id);
+            }
+            let location = header(&answer, "location")
+                .filter(|l| l.starts_with("/api/uploads/"))
+                .ok_or_else(|| Error::failed("The server didn't say where to send the file"))?;
+            if let Some(note) = note {
+                note.save(&resume::State { location: Some(location.clone()), node: None });
+            }
+            (location, 0)
+        }
+    };
+    let mut handle = tokio::fs::File::open(&file.path).await?;
+    let mut failed = 0u32;
     loop {
         let length = (size - offset).min(CHUNK as u64) as usize;
         let mut chunk = vec![0; length];
         handle.seek(SeekFrom::Start(offset)).await?;
-        handle.read_exact(&mut chunk).await.map_err(|e| Error::failed(format!("{} changed while it was uploaded: {e}", file.display())))?;
+        handle.read_exact(&mut chunk).await.map_err(|e| Error::failed(format!("{} changed while it was uploaded: {e}", file.path.display())))?;
         let mut part = Request { method: "PATCH".into(), body: Body::Bytes(chunk, "application/offset+octet-stream".into()), ..Request::get(location.clone()) };
         tus(&mut part);
         part.headers.push(("upload-offset".into(), offset.to_string()));
@@ -156,14 +232,10 @@ async fn send(client: &Client, file: &Path, size: u64, name: &str, folder: &str,
             Err(e) if failed < TRIES && (e.exit == Exit::Later || e.status.is_none_or(|s| s >= 500 && s != 507) || e.status == Some(409)) => {
                 failed += 1;
                 tokio::time::sleep(Duration::from_secs(1 << failed.min(4))).await;
-                let mut ask = Request { method: "HEAD".into(), ..Request::get(location.clone()) };
-                tus(&mut ask);
-                match client.send(&ask).await {
-                    Ok(answer) => {
-                        if let Some(id) = header(&answer, "x-node-id") {
-                            return Ok(id);
-                        }
-                        if let Some(arrived) = header(&answer, "upload-offset").and_then(|v| v.parse::<u64>().ok()).filter(|a| *a < size) {
+                match ask(client, &location).await {
+                    Ok((Some(id), _)) => return Ok(id),
+                    Ok((None, arrived)) => {
+                        if let Some(arrived) = arrived.filter(|a| *a < size) {
                             offset = arrived;
                         }
                     }
@@ -176,60 +248,106 @@ async fn send(client: &Client, file: &Path, size: u64, name: &str, folder: &str,
     }
 }
 
-/// `files upload <file>... <folder>`
+/// `files upload <file or folder>... <folder>`
 pub async fn upload(context: &Context, matches: &ArgMatches) -> Result<()> {
     let mut arguments = run::texts(matches, "arguments");
     if arguments.len() < 2 {
-        return Err(Error::usage("Give the files to upload, then the folder: tfile files upload <FILE>... <FOLDER>"));
+        return Err(Error::usage("Give the files or folders to upload, then the folder: tfile files upload <FILE>... <FOLDER>"));
     }
     let folder = arguments.pop().unwrap_or_default();
-    // Every file is looked at before the first is sent
-    let mut files = Vec::new();
+    // Everything is looked at before the first file is sent
+    let (mut files, mut skipped) = (Vec::new(), Vec::new());
     for given in &arguments {
         let path = PathBuf::from(given);
-        let found = std::fs::metadata(&path).map_err(|e| Error::new(Exit::Usage, "io", format!("{given}: {e}")))?;
-        if !found.is_file() {
-            return Err(Error::usage(format!("{given} isn't a file (folders can't be uploaded yet)")));
+        let found = std::fs::symlink_metadata(&path).and_then(|m| if m.file_type().is_symlink() { std::fs::metadata(&path) } else { Ok(m) });
+        let found = found.map_err(|e| Error::new(Exit::Usage, "io", format!("{given}: {e}")))?;
+        let name = std::fs::canonicalize(&path)
+            .ok()
+            .and_then(|full| full.file_name().and_then(|n| n.to_str()).map(str::to_string))
+            .ok_or_else(|| Error::usage(format!("{given}: the name isn't text")))?;
+        if found.is_dir() {
+            walk(&path, &name, &mut files, &mut skipped)?;
+        } else if found.is_file() {
+            files.push(Entry { path, name, rel: String::new(), size: found.len() });
+        } else {
+            return Err(Error::usage(format!("{given} is neither a file nor a folder")));
         }
-        let name = path.file_name().and_then(|n| n.to_str()).ok_or_else(|| Error::usage(format!("{given}: the name isn't text")))?.to_string();
-        files.push((path, name, found.len()));
     }
     let on_conflict = run::text(matches, "on-conflict").unwrap_or("fail");
     if run::flag(matches, "dry-run") {
-        let planned: Vec<Value> = files.iter().map(|(path, name, size)| json!({ "file": path.to_string_lossy(), "name": name, "bytes": size })).collect();
-        run::print(&json!({ "dry_run": true, "method": "POST", "path": "/api/uploads", "folder": folder, "on_conflict": on_conflict, "files": planned }));
+        let planned: Vec<Value> = files.iter().map(|f| json!({ "file": f.path.to_string_lossy(), "path": f.shown(), "bytes": f.size })).collect();
+        run::print(
+            &json!({ "dry_run": true, "method": "POST", "path": "/api/uploads", "folder": folder, "on_conflict": on_conflict, "files": planned, "skipped": skipped }),
+        );
         return Ok(());
     }
     let client = context.client()?;
     let folder = paths::id(client, &folder, &context.space).await?;
+    // (the server keeps both unless told to replace)
+    let choice = if on_conflict == "replace" { "replace" } else { "keep" };
+    resume::clean_old();
+    let notes: Vec<Option<resume::Note>> = files
+        .iter()
+        .map(|f| resume::Note::of(&resume::Key { server: &client.server, file: &f.path, size: f.size, folder: &folder, rel: &f.rel, name: &f.name, on_conflict }))
+        .collect();
+    let states: Vec<resume::State> = notes.iter().map(|n| n.as_ref().map(resume::Note::load).unwrap_or_default()).collect();
+    // What an earlier run of this command started is its own: not a name taken by someone else
+    let started: std::collections::HashSet<&str> =
+        files.iter().zip(&states).filter(|(_, s)| s.location.is_some() || s.node.is_some()).map(|(f, _)| f.top()).collect();
     if on_conflict == "fail" {
-        let names: Vec<&String> = files.iter().map(|(_, name, _)| name).collect();
-        let taken = client.json(&Request::post("/api/nodes/conflicts", json!({ "dest_id": folder, "names": names }))).await?;
-        if let Some(first) = taken.as_array().and_then(|t| t.first()) {
-            let name = first["name"].as_str().unwrap_or_default();
-            return Err(Error::new(Exit::Conflict, "conflict", format!("The folder already contains \"{name}\": choose --on-conflict keep or replace")));
+        let mut names: Vec<&str> = files.iter().map(Entry::top).filter(|t| !started.contains(t)).collect();
+        names.dedup();
+        if !names.is_empty() {
+            let taken = client.json(&Request::post("/api/nodes/conflicts", json!({ "dest_id": folder, "names": names }))).await?;
+            if let Some(first) = taken.as_array().and_then(|t| t.first()) {
+                let name = first["name"].as_str().unwrap_or_default();
+                return Err(Error::new(Exit::Conflict, "conflict", format!("The folder already contains \"{name}\": choose --on-conflict keep or replace")));
+            }
         }
     }
     if on_conflict == "replace" {
         run::confirm(matches, "tfile files upload: files with the same name get the new content")?;
     }
-    // (the server keeps both unless told to replace)
-    let choice = if on_conflict == "replace" { "replace" } else { "keep" };
+    // The folders an upload makes are found again by every file of it, in a later run too
+    let batch = format!("tfile-{:016x}", resume::fnv(&format!("{}\n{folder}\n{}", client.server, arguments.join("\n"))));
     let mut done = Vec::new();
-    for (path, name, size) in &files {
-        match send(client, path, *size, name, &folder, choice).await {
-            Ok(id) => done.push(json!({ "id": id, "file": path.to_string_lossy(), "bytes": size })),
+    for ((file, note), state) in files.iter().zip(&notes).zip(&states) {
+        // Finished in an earlier run: still there, it isn't sent again
+        if let Some(id) = &state.node
+            && client.json(&Request::get(format!("/api/nodes/{}", path_part(id)?))).await.is_ok()
+        {
+            done.push(json!({ "id": id, "file": file.path.to_string_lossy(), "path": file.shown(), "bytes": file.size }));
+            continue;
+        }
+        match send(client, file, &folder, &batch, choice, note.as_ref()).await {
+            Ok(id) => {
+                if let Some(note) = note {
+                    note.save(&resume::State { location: None, node: Some(id.clone()) });
+                }
+                done.push(json!({ "id": id, "file": file.path.to_string_lossy(), "path": file.shown(), "bytes": file.size }));
+            }
             Err(mut e) => {
+                let again = "Run the same command again to go on from there.";
                 if !done.is_empty() {
                     run::print(&json!({ "items": done, "next": null }));
-                    e.message = format!("{} of {} files were uploaded; \"{name}\" failed: {}", done.len(), files.len(), e.message);
+                    e.message = format!("{} of {} files were uploaded; \"{}\" failed: {} {again}", done.len(), files.len(), file.shown(), e.message);
                     e.exit = Exit::Partial;
+                } else if note.is_some() {
+                    e.message = format!("{} {again}", e.message);
                 }
                 return Err(e);
             }
         }
     }
-    run::print(&json!({ "items": done, "next": null }));
+    // All of it is there: nothing is left to go on with
+    for note in notes.iter().flatten() {
+        note.forget();
+    }
+    let mut answer = json!({ "items": done, "next": null });
+    if !skipped.is_empty() {
+        answer["skipped"] = json!(skipped);
+    }
+    run::print(&answer);
     Ok(())
 }
 

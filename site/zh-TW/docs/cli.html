@@ -130,6 +130,7 @@ tfile files move --help</code></pre><p>常見工作：</p><pre><code>tfile files
 tfile files search invoice --ext pdf
 tfile files download Reports/q3.pdf --output q3.pdf
 tfile files upload q3.pdf summary.md Reports
+tfile files upload ./photos Reports
 tfile files folders create "Reports/2026"
 tfile files move Reports/q3.pdf Archive
 tfile files rename id:4f2c… "q3 final.pdf"
@@ -141,7 +142,7 @@ tfile trash restore id:4f2c…
 tfile files text get Reports/q3.docx</code></pre><ul>
   <li><code>files text get</code> 回傳為檔案內搜尋從文件讀出的文字（需管理員開啟檔案內搜尋），代理不必下載、開啟檔案就能讀取內容。</li>
   <li><code>files download</code> 下載資料夾時會存成 ZIP 檔。</li>
-  <li><code>files upload</code> 目前只能上傳檔案，還不能上傳資料夾。連線中斷時，會在同一次執行中續傳。</li>
+  <li><code>files upload</code> 可以上傳檔案和資料夾。資料夾會連同裡面的內容一起上傳（連結和空資料夾除外）。連線中斷時會自動續傳；指令中途停下時，再執行一次同樣的指令即可，已送達的部分不會重複上傳。只要檔案沒有變動，一週內都能這樣續傳。</li>
   <li>指令來自伺服器的 API 說明，登入時儲存。伺服器更新後，執行 <code>tfile auth whoami</code> 取得新指令。</li>
 </ul>
 <h2 id="safety">安全地變更</h2>

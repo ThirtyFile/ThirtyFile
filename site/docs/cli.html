@@ -130,6 +130,7 @@ tfile files move --help</code></pre><p>Common tasks:</p><pre><code>tfile files l
 tfile files search invoice --ext pdf
 tfile files download Reports/q3.pdf --output q3.pdf
 tfile files upload q3.pdf summary.md Reports
+tfile files upload ./photos Reports
 tfile files folders create "Reports/2026"
 tfile files move Reports/q3.pdf Archive
 tfile files rename id:4f2c… "q3 final.pdf"
@@ -141,7 +142,7 @@ tfile trash restore id:4f2c…
 tfile files text get Reports/q3.docx</code></pre><ul>
   <li><code>files text get</code> returns the text read from a document for search inside files, when an administrator turned that on: what an agent can read without downloading and opening the file.</li>
   <li><code>files download</code> saves a folder as a ZIP file.</li>
-  <li><code>files upload</code> takes files, not folders yet. A broken connection is resumed while the command runs.</li>
+  <li><code>files upload</code> takes files and folders. A folder goes with everything in it, except links and empty folders. If the connection breaks, the upload goes on by itself; if the command stops, run the same command again: what already arrived isn't sent twice. This works for a week, as long as the files haven't changed.</li>
   <li>The commands come from your server's description of its API, kept when you sign in. After the server is updated, run <code>tfile auth whoami</code> to get new ones.</li>
 </ul>
 <h2 id="safety">Changing things safely</h2>
