@@ -342,9 +342,65 @@ async fn the_token_can_be_kept_in_the_system_keychain() {
     t.run_with(&full, &["auth", "login", "--use-keyring"]).ok();
     t.run(&["auth", "logout", "--quiet"]).ok();
     t.run(&["files", "list"]).fails(3, "not_signed_in");
-    t.run_with(&full, &["auth", "login", "--use-keyring"]).ok();
+    // (signing out stopped that token on the server)
+    let again = token(&server, &["files.read"]).await;
+    t.run_with(&full, &["auth", "login", "--use-keyring"]).fails(3, "unauthorized");
+    t.run_with(&again, &["auth", "login", "--use-keyring"]).ok();
     t.run(&["auth", "delete", "default", "--force"]).ok();
     t.run(&["auth", "login", "--server", &server.address, "--no-token", "--use-keyring"]).fails(2, "usage");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn signing_in_is_approved_in_the_browser() {
+    let server = start().await;
+    let config = server.folder.join("config");
+    let mut child = Command::new(env!("CARGO_BIN_EXE_tfile"))
+        .env_remove("THIRTYFILE_URL")
+        .env_remove("THIRTYFILE_TOKEN")
+        .env("THIRTYFILE_CONFIG_DIR", &config)
+        .args(["auth", "login", "--server", &server.address, "--no-browser"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    // The address it prints names the code
+    let mut err = std::io::BufReader::new(child.stderr.take().unwrap());
+    let mut line = String::new();
+    std::io::BufRead::read_line(&mut err, &mut line).unwrap();
+    let code = line.trim().rsplit("code=").next().unwrap().to_string();
+    assert!(line.starts_with(&format!("Open {}/device?code=", server.address)), "{line}");
+
+    // The person signs in and approves, choosing what the token may do
+    let http = reqwest::Client::new();
+    let cookie = sign_in(&server).await;
+    let seen = http.get(format!("{}/api/auth/device/{code}", server.address)).header("cookie", &cookie).send().await.unwrap();
+    assert!(seen.status().is_success(), "{}", seen.status());
+    let body = json!({ "name": "tfile on test", "permissions": ["files.read"], "expires_days": 7, "password": server.password });
+    let approved = http
+        .post(format!("{}/api/auth/device/{code}/approve", server.address))
+        .header("cookie", &cookie)
+        .header("content-type", "application/json")
+        .body(body.to_string())
+        .send()
+        .await
+        .unwrap();
+    assert!(approved.status().is_success(), "{}", approved.status());
+
+    let done = child.wait_with_output().unwrap();
+    assert!(done.status.success(), "{}", String::from_utf8_lossy(&done.stdout));
+    let signed: Value = serde_json::from_slice(&done.stdout).unwrap();
+    assert_eq!(signed["username"], "admin");
+    let t = Tfile { config: config.clone(), here: server.folder.clone(), env: Vec::new() };
+    assert_eq!(t.run(&["auth", "whoami"]).ok()["credential"], "api_token");
+    t.run(&["files", "folders", "create", "Nope"]).fails(5, "token_permission");
+    // Signing out stops it on the server
+    let token = std::fs::read_to_string(config.join("config.json")).unwrap();
+    let token: Value = serde_json::from_str(&token).unwrap();
+    let token = token["profiles"]["default"]["token"].as_str().unwrap().to_string();
+    assert_eq!(t.run(&["auth", "logout", "--quiet"]).ok()["revoked"], true);
+    let me = http.get(format!("{}/api/auth/me", server.address)).bearer_auth(&token).send().await.unwrap();
+    assert_eq!(me.status(), reqwest::StatusCode::UNAUTHORIZED);
 }
 
 /// Sets how much the administrator's own space may hold (0: no limit)

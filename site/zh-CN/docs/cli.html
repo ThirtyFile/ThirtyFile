@@ -107,8 +107,8 @@ chmod +x tfile-1.5.0-linux-amd64
 sudo mv tfile-1.5.0-linux-amd64 /usr/local/bin/tfile
 tfile --version</code></pre><p>在 Windows 上，把文件改名为 <code>tfile.exe</code>，放到 <code>PATH</code> 里的文件夹。</p><p>所有程序都由 GitHub Actions 构建，可以验证来源：</p><pre><code>gh attestation verify tfile-1.5.0-linux-amd64 -R ThirtyFile/ThirtyFile</code></pre><div class="note">这些程序没有 macOS 或 Windows 的代码签名。macOS 会阻止首次运行：校验下载文件后运行 <code>xattr -d com.apple.quarantine tfile</code>。Windows SmartScreen 可能弹出警告：选择<strong>更多信息 › 仍要运行</strong>。</div>
 <h2 id="sign-in">登录</h2>
-<p>在网页界面账号菜单的 <strong>API 令牌</strong>中创建令牌，命令提示时粘贴。粘贴时不会显示，令牌也不会放在命令参数里。</p><pre><code>tfile auth login --server https://drive.example.com
-tfile auth whoami</code></pre><p>脚本和服务器可以改用环境变量提供地址和令牌，这样不会保存任何内容：</p><pre><code>export THIRTYFILE_URL=https://drive.example.com
+<p>运行 <code>tfile auth login</code>，它会在浏览器中打开一个带代码的地址。照常登录（密码、两步验证、通行密钥或单点登录），确认页面显示的是同一个代码，选择 tfile 能做什么、限定哪个文件夹、多久到期，然后批准。tfile 随即收到它的 API 令牌。<code>--no-browser</code> 只显示地址，可在另一台设备上打开。代码只能用一次，十分钟内有效。</p><pre><code>tfile auth login --server https://drive.example.com
+tfile auth whoami</code></pre><p>也可以在网页界面账号菜单的 <strong>API 令牌</strong>中创建令牌后粘贴：<code>tfile auth login --with-token</code>，或用管道传入。粘贴时不会显示，令牌也不会放在命令参数里。</p><p>脚本和服务器可以改用环境变量提供地址和令牌，这样不会保存任何内容：</p><pre><code>export THIRTYFILE_URL=https://drive.example.com
 export THIRTYFILE_TOKEN=tft_…</code></pre><ul>
   <li>地址必须是 <code>https</code>，只有本机（<code>localhost</code>）可以用 <code>http</code>。</li>
   <li>令牌只会发送到一起提供的地址。不跟随重定向，也不读取任何 <code>.env</code> 文件。</li>
@@ -208,7 +208,7 @@ tfile files list --profile work</code></pre><ul>
   <li>命令依次使用：<code>THIRTYFILE_TOKEN</code>（搭配 <code>THIRTYFILE_URL</code>）、<code>--profile</code>、<code>THIRTYFILE_PROFILE</code>、当前文件夹绑定的配置、默认配置。</li>
   <li>配置保存在 <code>~/.config/tfile</code>（Linux）、<code>~/Library/Application Support/tfile</code>（macOS）或 <code>%APPDATA%\tfile</code>（Windows），可用 <code>THIRTYFILE_CONFIG_DIR</code> 更改。令牌存在只有你能读取的文件中，未加密（用 <code>--use-keyring</code> 登录时除外）。</li>
   <li><code>tfile auth login --use-keyring</code> 会把令牌改存到系统钥匙串：macOS 用钥匙串，Windows 用凭据管理器，Linux 通过 <code>secret-tool</code> 程序（软件包 <code>libsecret-tools</code>）使用 Secret Service（GNOME Keyring、KWallet）。之后再登录也会存在那里；<code>--no-use-keyring</code> 可改回文件。<code>tfile auth whoami</code> 会显示存放位置。</li>
-  <li><code>tfile auth logout</code> 只清除这台电脑上的令牌。要让令牌彻底失效，请到网页界面移除。</li>
+  <li><code>tfile auth logout</code> 会在服务器上停用 API 令牌，并从这台电脑上清除。应用密码只会在这里清除，请到网页界面移除。</li>
 </ul>
 <h2 id="single-user">单用户模式</h2>
 <p><a href="single-user.html">单用户模式</a>没有令牌：</p><pre><code>tfile auth login --server http://localhost:8080 --no-token</code></pre><div class="note">没有令牌就没有任何限制：这台电脑上的任何程序都能做网页能做的事，包括永久删除。设置 <a href="single-user.html#no-history"><code>THIRTYFILE_KEEP_HISTORY=false</code></a> 时没有回收站：<code>tfile files trash</code> 会永久删除。</div>

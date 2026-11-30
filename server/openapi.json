@@ -2641,6 +2641,28 @@
         "x-thirtyfile-stability": "beta"
       }
     },
+    "/api/auth/token": {
+      "delete": {
+        "operationId": "auth.token.revoke",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Stop the API token the request signs in with",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "any",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
     "/api/download": {
       "get": {
         "operationId": "files.downloads.get",

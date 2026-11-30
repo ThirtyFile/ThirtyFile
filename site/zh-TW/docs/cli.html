@@ -107,8 +107,8 @@ chmod +x tfile-1.5.0-linux-amd64
 sudo mv tfile-1.5.0-linux-amd64 /usr/local/bin/tfile
 tfile --version</code></pre><p>在 Windows 上，把檔案改名為 <code>tfile.exe</code>，放到 <code>PATH</code> 裡的資料夾。</p><p>所有程式都由 GitHub Actions 建置，可以驗證來源：</p><pre><code>gh attestation verify tfile-1.5.0-linux-amd64 -R ThirtyFile/ThirtyFile</code></pre><div class="note">這些程式沒有 macOS 或 Windows 的程式碼簽章。macOS 會阻擋第一次執行：核對下載檔案後執行 <code>xattr -d com.apple.quarantine tfile</code>。Windows SmartScreen 可能跳出警告：選擇<strong>其他資訊 › 仍要執行</strong>。</div>
 <h2 id="sign-in">登入</h2>
-<p>在網頁介面帳號選單的 <strong>API 權杖</strong>中建立權杖，指令要求時貼上。貼上時不會顯示，權杖也不會放在指令參數裡。</p><pre><code>tfile auth login --server https://drive.example.com
-tfile auth whoami</code></pre><p>指令碼和伺服器可以改用環境變數提供網址和權杖，這樣不會儲存任何資料：</p><pre><code>export THIRTYFILE_URL=https://drive.example.com
+<p>執行 <code>tfile auth login</code>，它會在瀏覽器中開啟一個帶有代碼的網址。照常登入（密碼、兩步驟驗證、密碼金鑰或單一登入），確認頁面顯示的是同一個代碼，選擇 tfile 能做什麼、限定哪個資料夾、多久到期，然後核准。tfile 隨即收到它的 API 權杖。<code>--no-browser</code> 只顯示網址，可在另一台裝置上開啟。代碼只能用一次，十分鐘內有效。</p><pre><code>tfile auth login --server https://drive.example.com
+tfile auth whoami</code></pre><p>也可以在網頁介面帳號選單的 <strong>API 權杖</strong>中建立權杖後貼上：<code>tfile auth login --with-token</code>，或用管線傳入。貼上時不會顯示，權杖也不會放在指令參數裡。</p><p>指令碼和伺服器可以改用環境變數提供網址和權杖，這樣不會儲存任何資料：</p><pre><code>export THIRTYFILE_URL=https://drive.example.com
 export THIRTYFILE_TOKEN=tft_…</code></pre><ul>
   <li>網址必須是 <code>https</code>，只有本機（<code>localhost</code>）可以用 <code>http</code>。</li>
   <li>權杖只會送到一起提供的網址。不會跟隨重新導向，也不讀取任何 <code>.env</code> 檔案。</li>
@@ -208,7 +208,7 @@ tfile files list --profile work</code></pre><ul>
   <li>指令依序使用：<code>THIRTYFILE_TOKEN</code>（搭配 <code>THIRTYFILE_URL</code>）、<code>--profile</code>、<code>THIRTYFILE_PROFILE</code>、目前資料夾綁定的設定檔、預設設定檔。</li>
   <li>設定檔放在 <code>~/.config/tfile</code>（Linux）、<code>~/Library/Application Support/tfile</code>（macOS）或 <code>%APPDATA%\tfile</code>（Windows），可用 <code>THIRTYFILE_CONFIG_DIR</code> 更改。權杖存在只有你能讀取的檔案中，沒有加密（用 <code>--use-keyring</code> 登入時除外）。</li>
   <li><code>tfile auth login --use-keyring</code> 會把權杖改存到系統鑰匙圈：macOS 用鑰匙圈，Windows 用認證管理員，Linux 透過 <code>secret-tool</code> 程式（套件 <code>libsecret-tools</code>）使用 Secret Service（GNOME Keyring、KWallet）。之後再登入也會存在那裡；<code>--no-use-keyring</code> 可改回檔案。<code>tfile auth whoami</code> 會顯示存放位置。</li>
-  <li><code>tfile auth logout</code> 只清除這台電腦上的權杖。要讓權杖完全失效，請到網頁介面移除。</li>
+  <li><code>tfile auth logout</code> 會在伺服器上停用 API 權杖，並從這台電腦清除。應用程式密碼只會在這裡清除，請到網頁介面移除。</li>
 </ul>
 <h2 id="single-user">單一使用者模式</h2>
 <p><a href="single-user.html">單一使用者模式</a>沒有權杖：</p><pre><code>tfile auth login --server http://localhost:8080 --no-token</code></pre><div class="note">沒有權杖就沒有任何限制：這台電腦上的任何程式都能做網頁能做的事，包括永久刪除。設定 <a href="single-user.html#no-history"><code>THIRTYFILE_KEEP_HISTORY=false</code></a> 時沒有垃圾桶：<code>tfile files trash</code> 會永久刪除。</div>

@@ -112,8 +112,8 @@ async fn each_permission_opens_its_operations_and_no_others() {
     for granted in [READ, WRITE, TRASH] {
         let (token, _) = token(&env, &admin, granted).await;
         for o in OPERATIONS {
-            // (answered without signing in at all)
-            if o.id == "files.uploads.options" {
+            // (answered without signing in at all; and the token stopping itself comes last)
+            if o.id == "files.uploads.options" || o.id == "auth.token.revoke" {
                 continue;
             }
             let (status, body) = send(&app, o.method, &sample(o.path), &bearer(&token), None).await;
@@ -132,6 +132,9 @@ async fn each_permission_opens_its_operations_and_no_others() {
                 refusals += 1;
             }
         }
+        // Any token can stop itself, and then nothing works with it
+        assert_eq!(send(&app, "DELETE", "/api/auth/token", &bearer(&token), None).await.0, StatusCode::OK);
+        assert_eq!(send(&app, "GET", "/api/auth/me", &bearer(&token), None).await.0, StatusCode::UNAUTHORIZED);
     }
     assert!(refusals > 20, "the refusals were really tried: {refusals}");
 }

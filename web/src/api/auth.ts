@@ -13,6 +13,7 @@ import type {
   ApiToken,
   ApiPermission,
   NewApiToken,
+  DeviceSignIn,
 } from "@/api/types";
 import type { Lang } from "@/lib/i18n";
 import type { StyleChoice } from "@/lib/style/device";
@@ -63,6 +64,11 @@ export const authApi = {
   createApiToken: (req: { name: string; permissions: ApiPermission[]; expires_days: number; folder_id?: string; password?: string; code?: string }) =>
     post<NewApiToken>("/auth/api-tokens", req),
   deleteApiToken: (id: string) => request("DELETE", `/auth/api-tokens/${encodeURIComponent(id)}`),
+  /** A command line waiting to be signed in through the browser (`tfile auth login`) */
+  deviceSignIn: (code: string) => get<DeviceSignIn>(`/auth/device/${encodeURIComponent(code)}`),
+  approveDeviceSignIn: (code: string, req: { name: string; permissions: ApiPermission[]; expires_days: number; folder_id?: string; password?: string; code?: string }) =>
+    post<{ ok: true; api_token: ApiToken }>(`/auth/device/${encodeURIComponent(code)}/approve`, req),
+  denyDeviceSignIn: (code: string) => post<{ ok: true }>(`/auth/device/${encodeURIComponent(code)}/deny`, {}),
   ssoProviders: () => get<SsoProvider[]>("/auth/sso/providers"),
   /** Start a third-party login (full-page redirect); link = link to the currently signed-in account */
   ssoStartUrl: (provider: string, next: string) => enc`/api/auth/sso/${provider}/start` + qs({ next }),

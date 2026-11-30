@@ -1798,6 +1798,17 @@ export interface ApiToken {
   folder_path: string[];
 }
 
+/** A command line waiting to be signed in through the browser */
+export interface DeviceSignIn {
+  user_code: string;
+  /** What the program calls itself ("tfile on laptop") */
+  name: string;
+  /** Where it asked from */
+  ip: string;
+  created_at: number;
+  expires_at: number;
+}
+
 /** An app password (the token itself is only returned once, when it is created) */
 export interface AppPassword {
   id: string;

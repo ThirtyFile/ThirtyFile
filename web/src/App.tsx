@@ -43,6 +43,7 @@ const ThisPcPage = page(() => import("@/pages/ThisPcPage"), "ThisPcPage");
 const SharedWithMePage = page(() => import("@/pages/SharedWithMePage"), "SharedWithMePage");
 const SharesPage = page(() => import("@/pages/SharesPage"), "SharesPage");
 const TrashPage = page(() => import("@/pages/TrashPage"), "TrashPage");
+const DevicePage = page(() => import("@/pages/DevicePage"), "DevicePage");
 const ControlPanelPage = page(() => import("@/admin/ControlPanelPage"), "ControlPanelPage");
 /** The administration pages, at their Control panel item's address */
 const ADMIN_ROUTES = (Object.keys(ADMIN_PAGES) as ControlPanelKey[]).map((key) => ({
@@ -188,6 +189,7 @@ export function App() {
             <Route path="/search" element={<SearchPage />} />
             <Route path="/shares" element={<SharesPage />} />
             <Route path="/trash" element={<TrashPage />} />
+            <Route path="/device" element={<DevicePage />} />
             <Route
               path="/admin"
               element={

@@ -20,6 +20,7 @@ import {
   Trash2Icon,
   XIcon,
   type LucideIcon,
+  TerminalIcon,
 } from "lucide-react";
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
@@ -51,6 +52,7 @@ function describe(path: string, personal: boolean): { icon: LucideIcon; title: s
   if (p.startsWith("/smart/")) return { icon: FolderSearchIcon, title: t("Smart folders") };
   if (p === "/shares") return { icon: Link2Icon, title: t("My share links") };
   if (p === "/trash") return { icon: Trash2Icon, title: t("Trash") };
+  if (p === "/device") return { icon: TerminalIcon, title: t("Sign in a command line") };
   if (p === "/admin") return { icon: SettingsIcon, title: t("Control panel") };
   const cp = CONTROL_PANEL_ITEMS.find((i) => i.to === p);
   if (cp) return { icon: cp.icon, title: cp.title };

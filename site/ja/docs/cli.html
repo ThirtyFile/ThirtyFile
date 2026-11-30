@@ -107,8 +107,8 @@ chmod +x tfile-1.5.0-linux-amd64
 sudo mv tfile-1.5.0-linux-amd64 /usr/local/bin/tfile
 tfile --version</code></pre><p>Windows ではファイル名を <code>tfile.exe</code> に変え、<code>PATH</code> にあるフォルダーに置きます。</p><p>プログラムはすべて GitHub Actions でビルドされ、出どころを検証できます。</p><pre><code>gh attestation verify tfile-1.5.0-linux-amd64 -R ThirtyFile/ThirtyFile</code></pre><div class="note">macOS と Windows のコード署名はありません。macOS は初回の起動をブロックします。ダウンロードを確認してから <code>xattr -d com.apple.quarantine tfile</code> を実行してください。Windows SmartScreen が警告した場合は<strong>詳細情報 › 実行</strong>を選びます。</div>
 <h2 id="sign-in">サインイン</h2>
-<p>Web 画面のアカウントメニュー <strong>API トークン</strong>でトークンを作り、聞かれたら貼り付けます。貼り付けても表示されず、引数として渡すこともありません。</p><pre><code>tfile auth login --server https://drive.example.com
-tfile auth whoami</code></pre><p>スクリプトやサーバーでは、アドレスとトークンを環境変数で渡せます。この場合は何も保存されません。</p><pre><code>export THIRTYFILE_URL=https://drive.example.com
+<p><code>tfile auth login</code> を実行すると、コード付きのアドレスがブラウザーで開きます。いつもどおりサインインし（パスワード、2 段階認証、パスキー、シングルサインオン）、同じコードが表示されていることを確認してから、tfile にできること、フォルダー、有効期限を選んで承認します。すると tfile が API トークンを受け取ります。<code>--no-browser</code> はアドレスを表示するだけなので、別の端末で開けます。コードは 1 回だけ、10 分間有効です。</p><pre><code>tfile auth login --server https://drive.example.com
+tfile auth whoami</code></pre><p>または Web 画面のアカウントメニュー <strong>API トークン</strong>でトークンを作って貼り付けます（<code>tfile auth login --with-token</code>、またはパイプで渡す）。貼り付けても表示されず、引数として渡すこともありません。</p><p>スクリプトやサーバーでは、アドレスとトークンを環境変数で渡せます。この場合は何も保存されません。</p><pre><code>export THIRTYFILE_URL=https://drive.example.com
 export THIRTYFILE_TOKEN=tft_…</code></pre><ul>
   <li>アドレスは <code>https</code> にします。<code>http</code> が使えるのはこのコンピューター（<code>localhost</code>）だけです。</li>
   <li>トークンは一緒に指定したアドレスにだけ送ります。リダイレクトは追わず、<code>.env</code> ファイルも読みません。</li>
@@ -208,7 +208,7 @@ tfile files list --profile work</code></pre><ul>
   <li>コマンドは次の順で使います：<code>THIRTYFILE_TOKEN</code>（<code>THIRTYFILE_URL</code> と併用）、<code>--profile</code>、<code>THIRTYFILE_PROFILE</code>、現在のフォルダーのプロファイル、既定のプロファイル。</li>
   <li>保存先は <code>~/.config/tfile</code>（Linux）、<code>~/Library/Application Support/tfile</code>（macOS）、<code>%APPDATA%\tfile</code>（Windows）で、<code>THIRTYFILE_CONFIG_DIR</code> で変えられます。トークンは自分だけが読めるファイルに、暗号化せずに保存します（<code>--use-keyring</code> でサインインした場合を除きます）。</li>
   <li><code>tfile auth login --use-keyring</code> は、トークンをシステムのキーチェーンに保存します。macOS ではキーチェーン、Windows では資格情報マネージャー、Linux では <code>secret-tool</code> プログラム（パッケージ <code>libsecret-tools</code>）を通して Secret Service（GNOME Keyring、KWallet）を使います。以後のサインインでもそこに保存され、<code>--no-use-keyring</code> でファイルに戻せます。保存先は <code>tfile auth whoami</code> で確認できます。</li>
-  <li><code>tfile auth logout</code> はこのコンピューターのトークンを消すだけです。完全に使えなくするには Web 画面で削除します。</li>
+  <li><code>tfile auth logout</code> は API トークンをサーバー側で無効にし、このコンピューターからも消します。アプリパスワードはここで消すだけなので、Web 画面で削除してください。</li>
 </ul>
 <h2 id="single-user">シングルユーザーモード</h2>
 <p><a href="single-user.html">シングルユーザーモード</a>にはトークンがありません。</p><pre><code>tfile auth login --server http://localhost:8080 --no-token</code></pre><div class="note">トークンがないので制限もありません。このコンピューターのどのプログラムも、完全な削除を含め、画面でできることがすべてできます。<a href="single-user.html#no-history"><code>THIRTYFILE_KEEP_HISTORY=false</code></a> ではごみ箱がないため、<code>tfile files trash</code> は完全に削除します。</div>

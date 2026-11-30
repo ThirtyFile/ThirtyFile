@@ -11,6 +11,7 @@ use serde_json::{Value, json};
 use crate::{
     client::{Client, Request},
     config::{self, Config, Connection, Env, Profile},
+    device,
     error::{Error, Exit, Result},
     keyring, run,
     spec::{self, Spec},
@@ -73,7 +74,14 @@ async fn sign_in(dir: &Path, config: &mut Config, name: &str, matches: &ArgMatch
     // Where the token is kept: as asked, else where this profile kept it
     let was_in_keyring = known.is_some_and(|p| p.keyring);
     let in_keyring = !single_user && (run::flag(matches, "use-keyring") || (was_in_keyring && !run::flag(matches, "no-use-keyring")));
-    let token = if single_user { None } else { Some(read_token()?) };
+    // In a terminal the person approves in the browser; a script pipes in a token made in the web interface
+    let token = if single_user {
+        None
+    } else if !run::flag(matches, "with-token") && (std::io::stdin().is_terminal() || run::flag(matches, "no-browser")) {
+        Some(device::sign_in(&server, !run::flag(matches, "no-browser")).await?)
+    } else {
+        Some(read_token()?)
+    };
     let space = run::text(matches, "space").map(str::to_string).or_else(|| known.and_then(|p| p.space.clone()));
     let client = Client::new(&Connection { server: server.clone(), token: token.clone(), profile: None, space: None, keyring: false })?;
     let me = client.json(&Request::get("/api/auth/me")).await.map_err(|mut e| {
@@ -99,6 +107,14 @@ async fn sign_in(dir: &Path, config: &mut Config, name: &str, matches: &ArgMatch
     }
     run::print(&json!({ "profile": name, "server": server, "username": me["username"], "keyring": in_keyring }));
     Ok(())
+}
+
+/// Stops a profile's API token on the server (`DELETE /api/auth/token`); false when it isn't one, or that didn't work
+async fn revoke(profile: &Profile, name: &str) -> bool {
+    let connection =
+        Connection { server: profile.server.clone(), token: profile.token.clone(), profile: Some(name.to_string()), space: None, keyring: profile.keyring };
+    let Ok(client) = Client::new(&connection) else { return false };
+    client.credential() == "api_token" && client.send(&Request { method: "DELETE".into(), ..Request::get("/api/auth/token") }).await.is_ok()
 }
 
 /// The folder a command names (this one when it names none), written the same way however it was typed
@@ -185,6 +201,9 @@ pub async fn command(name: &str, matches: &ArgMatches, env: &Env, dir: &Path, he
         "logout" => {
             let name = selected(&config).ok_or_else(|| Error::usage("There is no profile to sign out"))?;
             let profile = config.profiles.get_mut(&name).ok_or_else(|| unknown(&name))?;
+            // An API token is stopped on the server too; an app password is the person's to remove
+            let stopped = revoke(profile, &name).await;
+            let profile = config.profiles.get_mut(&name).ok_or_else(|| unknown(&name))?;
             let in_keyring = profile.keyring;
             (profile.token, profile.single_user, profile.keyring) = (None, false, false);
             if in_keyring {
@@ -192,9 +211,13 @@ pub async fn command(name: &str, matches: &ArgMatches, env: &Env, dir: &Path, he
             }
             config.save(dir)?;
             if !run::flag(matches, "quiet") {
-                eprintln!("The token was removed from this computer. It still works until you remove it in the web interface, under API tokens.");
+                if stopped {
+                    eprintln!("The token was stopped on the server and removed from this computer.");
+                } else {
+                    eprintln!("The token was removed from this computer. It still works until you remove it in the web interface, under API tokens.");
+                }
             }
-            run::print(&json!({ "profile": name, "signed_in": false }));
+            run::print(&json!({ "profile": name, "signed_in": false, "revoked": stopped }));
             Ok(())
         }
         "whoami" => {

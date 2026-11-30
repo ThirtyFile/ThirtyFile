@@ -80,21 +80,21 @@ pub async fn list(State(st): State<AppState>, user: User) -> AppResult<Json<Vec<
 
 #[derive(Deserialize)]
 pub struct CreateReq {
-    name: String,
+    pub(crate) name: String,
     /// `files.read`, and with it `files.write`, and with that `files.trash`
-    permissions: Vec<String>,
+    pub(crate) permissions: Vec<String>,
     /// Days until it stops working (30 when left out)
     #[serde(default)]
-    expires_days: Option<i64>,
+    pub(crate) expires_days: Option<i64>,
     /// A folder it is limited to: it reaches nothing outside it (the whole account when left out)
     #[serde(default)]
-    folder_id: Option<String>,
+    pub(crate) folder_id: Option<String>,
     /// The account's current password (accounts that have one)
     #[serde(default)]
-    password: Option<String>,
+    pub(crate) password: Option<String>,
     /// A two-factor code, when the account has two-factor sign-in
     #[serde(default)]
-    code: Option<String>,
+    pub(crate) code: Option<String>,
 }
 
 /// The permissions asked for, as they are stored: each one builds on the one before it, as restoring from the trash
@@ -124,6 +124,14 @@ pub async fn create(
     headers: HeaderMap,
     Json(req): Json<CreateReq>,
 ) -> AppResult<Json<Value>> {
+    let ip = client_ip(&st, addr, &headers);
+    Ok(Json(make(&st, &user, req, &ip, &headers).await?))
+}
+
+/// Makes an API token after checking who asks (here, or approving a sign-in from a command line, device_login.rs):
+/// `{ token, api_token }`, the token shown this once
+pub async fn make(st: &AppState, user: &User, req: CreateReq, ip: &str, headers: &HeaderMap) -> AppResult<Value> {
+    let (st, user) = (st.clone(), user.clone());
     let name = req.name.trim();
     if name.is_empty() || name.chars().count() > 60 || name.chars().any(char::is_control) {
         return Err(AppError::bad_request("Give the API token a name of at most 60 characters"));
@@ -137,7 +145,6 @@ pub async fn create(
         crate::tree::folder_for(&mut *st.db.acquire().await?, &user, folder, crate::tree::Need::Read).await?;
     }
     confirm_identity(&st, &user, req.password, req.code.as_deref(), "Sign out and sign in again, then create the API token within 10 minutes").await?;
-    let ip = client_ip(&st, addr, &headers);
     let id = random_token(ID_LEN);
     let token = format!("{PREFIX}{id}_{}", random_token(SECRET_LEN));
     let ts = now();
@@ -159,7 +166,7 @@ pub async fn create(
             .execute(&st.db)
             .await?;
     }
-    logs::record_login_via(&st, Some(user.id), &user.username, "api_token_created", "api_token", &ip, &headers);
+    logs::record_login_via(&st, Some(user.id), &user.username, "api_token_created", "api_token", ip, headers);
     // Told in the app and by email, as for an app password, so one someone else made doesn't go unnoticed
     let notice = crate::notify::Notice { kind: "app_password", node_id: None, data: json!({ "name": name, "api_token": true, "ip": ip }) };
     let emails = {
@@ -170,7 +177,18 @@ pub async fn create(
     let sql = format!("SELECT {COLS} FROM api_tokens WHERE id = ?");
     let row: ApiTokenInfo = sqlx::query_as(sqlx::AssertSqlSafe(sql.as_str())).bind(&id).fetch_one(&st.db).await?;
     let row = with_paths(&st, &user, vec![row]).await?.remove(0);
-    Ok(Json(json!({ "token": token, "api_token": row })))
+    Ok(json!({ "token": token, "api_token": row }))
+}
+
+/// `DELETE /api/auth/token`: the API token the request signs in with stops working (`tfile auth logout`)
+pub async fn revoke_own(State(st): State<AppState>, user: User, ConnectInfo(addr): ConnectInfo<SocketAddr>, headers: HeaderMap) -> AppResult<Json<Value>> {
+    let Some(token) = &user.api_token else { return Err(AppError::bad_request("This request isn't signed in with an API token")) };
+    {
+        let _w = st.write_lock.lock().await;
+        sqlx::query("DELETE FROM api_tokens WHERE id = ? AND user_id = ?").bind(&token.id).bind(user.id).execute(&st.db).await?;
+    }
+    logs::record_login_via(&st, Some(user.id), &user.username, "api_token_revoked", "api_token", &client_ip(&st, addr, &headers), &headers);
+    Ok(Json(json!({ "ok": true })))
 }
 
 pub async fn delete(

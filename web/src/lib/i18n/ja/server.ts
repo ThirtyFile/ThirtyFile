@@ -1254,4 +1254,12 @@ export default {
   "Wrong or expired API token": "API トークンが正しくないか、期限切れです",
   "An API token can't do this: do it in the browser": "API トークンではこの操作はできません。ブラウザーで行ってください",
   "An API token can't share": "API トークンでは共有できません",
+  "This request isn't signed in with an API token": "このリクエストは API トークンでサインインしていません",
+  "Too many sign-ins were started from here. Try again in 15 minutes.": "ここから開始されたサインインが多すぎます。15 分後にもう一度お試しください。",
+  "Too many sign-ins are waiting. Try again in a few minutes.": "待機中のサインインが多すぎます。数分後にもう一度お試しください。",
+  "The sign-in has expired: start again": "サインインの期限が切れました。最初からやり直してください",
+  "Asked too often: wait longer between requests": "リクエストが多すぎます。間隔を空けてください",
+  "Waiting for the sign-in to be approved in the browser": "ブラウザーでサインインが承認されるのを待っています",
+  "The sign-in was denied in the browser": "ブラウザーでサインインが拒否されました",
+  "No sign-in is waiting with this code. Check it, or start again on the command line.": "このコードで待機中のサインインはありません。コードを確認するか、コマンドラインでやり直してください。",
 } satisfies Record<string, string>;
