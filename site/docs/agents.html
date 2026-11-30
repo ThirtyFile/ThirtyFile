@@ -95,7 +95,7 @@
   <li>Make an <a href="account.html#api-tokens">API token</a> for each agent, with a name that says which it is.</li>
   <li>Choose the least access that does the job: start with <strong>Read files only</strong>.</li>
   <li>Choose a short life, and remove the token when the work is done.</li>
-  <li>A token can't be limited to one folder yet. To keep an agent to some files, make a separate account, share only those folders with it, and make the token there.</li>
+  <li>To keep an agent to some files, limit its token to one folder when you make it (<strong>Folder</strong>): it then can't see or change anything outside that folder.</li>
 </ul>
 <h2 id="setup">Set it up</h2>
 <p>Give the agent's environment the address and the token. Nothing is saved to disk:</p><pre><code>export THIRTYFILE_URL=https://drive.example.com

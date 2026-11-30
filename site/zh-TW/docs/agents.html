@@ -95,7 +95,7 @@
   <li>為每個 Agent 各建立一個 <a href="account.html#api-tokens">API 權杖</a>，名稱寫清楚是哪一個。</li>
   <li>只給完成工作所需的最小權限：先從<strong>只能讀取檔案</strong>開始。</li>
   <li>選擇較短的期限，工作完成後移除權杖。</li>
-  <li>權杖目前還不能限制在某個資料夾。若要讓 Agent 只碰部分檔案，請另建一個帳號、只把那些資料夾分享給它，並在該帳號建立權杖。</li>
+  <li>若要讓 Agent 只碰部分檔案，建立權杖時把它限定在一個資料夾（<strong>資料夾</strong>）：它就看不到也改不了那個資料夾以外的任何東西。</li>
 </ul>
 <h2 id="setup">設定</h2>
 <p>在 Agent 的執行環境提供網址和權杖，不會寫入磁碟：</p><pre><code>export THIRTYFILE_URL=https://drive.example.com

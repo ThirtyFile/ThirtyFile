@@ -95,7 +95,7 @@
   <li>为每个 Agent 分别创建一个 <a href="account.html#api-tokens">API 令牌</a>，名称写清楚是哪一个。</li>
   <li>只给完成工作所需的最小权限：先从<strong>只能读取文件</strong>开始。</li>
   <li>选择较短的有效期，工作完成后移除令牌。</li>
-  <li>令牌目前还不能限定在某个文件夹。若要让 Agent 只接触部分文件，请另建一个账号、只把那些文件夹分享给它，并在该账号创建令牌。</li>
+  <li>若要让 Agent 只接触部分文件，创建令牌时把它限定在一个文件夹（<strong>文件夹</strong>）：它就看不到也改不了那个文件夹以外的任何东西。</li>
 </ul>
 <h2 id="setup">设置</h2>
 <p>在 Agent 的运行环境提供地址和令牌，不会写入磁盘：</p><pre><code>export THIRTYFILE_URL=https://drive.example.com
