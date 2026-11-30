@@ -100,6 +100,11 @@ pub async fn resolve(conn: &mut SqliteConnection, user: &User, segs: &[String]) 
 }
 
 async fn resolve_in(conn: &mut SqliteConnection, user: &User, tops: &Tops, segs: &[String]) -> AppResult<Option<Found>> {
+    // A token limited to a folder finds only what is in it: never the top level, a space or what is shared
+    let limited = user.api_token.as_ref().is_some_and(|t| t.folder.is_some());
+    if limited && segs.len() <= 1 {
+        return Ok(None);
+    }
     let Some((first, rest)) = segs.split_first() else { return Ok(Some(Found { target: Target::Root, path: Vec::new() })) };
     let (mut path, start, rest) = if same_name(first, SHARED) {
         let Some((item, rest)) = rest.split_first() else { return Ok(Some(Found { target: Target::Shared, path: vec![SHARED.into()] })) };
@@ -122,6 +127,7 @@ async fn resolve_in(conn: &mut SqliteConnection, user: &User, tops: &Tops, segs:
         current = child.id;
     }
     match tree::node_with_role(conn, user, &current).await {
+        Ok((node, _)) if limited && tree::token_folder_allows(conn, user, &node, tree::Need::Read).await.is_err() => Ok(None),
         Ok((node, _)) => Ok(Some(Found { target: Target::Node(Box::new(node)), path })),
         Err(e) if e.status == StatusCode::NOT_FOUND => Ok(None),
         Err(e) => Err(e),
@@ -192,6 +198,10 @@ pub struct FindReq {
     /// ("My files"); used when the first segment isn't a name at the top level itself
     #[serde(default)]
     aliases: HashMap<String, String>,
+    /// A folder the path starts in: the path is then relative to it (`.` and `..` stay inside it). An API token limited
+    /// to a folder names what is in it this way (auth.me says which)
+    #[serde(default)]
+    from: Option<String>,
 }
 
 #[derive(Serialize, Debug, PartialEq)]
@@ -213,6 +223,13 @@ pub async fn find(State(st): State<AppState>, user: User, Json(req): Json<FindRe
     }
     let mut segs = split_path(&req.path).ok_or_else(missing)?;
     let mut c = st.db.acquire().await?;
+    if let Some(from) = &req.from {
+        let start = tree::folder_for(&mut c, &user, from, tree::Need::Read).await.map_err(|_| missing())?;
+        let found = resolve_below(&mut c, &user, start, &segs).await?.ok_or_else(missing)?;
+        let place = if found.is_folder() { "folder" } else { "file" };
+        let path = named_from(&mut c, &user, &found).await?;
+        return Ok(Json(FindRes { place, id: Some(found.id), path }));
+    }
     let tops = tops(&mut c, &user).await?;
     if let Some(first) = segs.first_mut()
         && !same_name(first, SHARED)
@@ -222,12 +239,45 @@ pub async fn find(State(st): State<AppState>, user: User, Json(req): Json<FindRe
         *first = name.clone();
     }
     let found = resolve_in(&mut c, &user, &tops, &segs).await?.ok_or_else(missing)?;
+    let mut path = found.path;
     let (place, id) = match found.target {
         Target::Root => ("spaces", None),
         Target::Shared => ("shared", None),
-        Target::Node(n) => (if n.is_folder() { "folder" } else { "file" }, Some(n.id)),
+        Target::Node(n) => {
+            if user.api_token.as_ref().is_some_and(|t| t.folder.is_some()) {
+                path = named_from(&mut c, &user, &n).await?;
+            }
+            (if n.is_folder() { "folder" } else { "file" }, Some(n.id))
+        }
     };
-    Ok(Json(FindRes { place, id, path: found.path }))
+    Ok(Json(FindRes { place, id, path }))
+}
+
+/// The item below `start` that the segments name, one folder at a time; None when there is none the user may open
+async fn resolve_below(conn: &mut SqliteConnection, user: &User, start: Node, segs: &[String]) -> AppResult<Option<Node>> {
+    let mut current = start;
+    for seg in segs {
+        if !current.is_folder() {
+            return Ok(None);
+        }
+        let Some(child) = child_named(conn, &current.id, seg).await? else { return Ok(None) };
+        match tree::readable_node(conn, user, &child.id).await {
+            Ok(node) => current = node,
+            Err(e) if matches!(e.status, StatusCode::NOT_FOUND | StatusCode::FORBIDDEN) => return Ok(None),
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(Some(current))
+}
+
+/// The names from the folder of a token limited to one down to the item; for anyone else, as `location_of` names it
+async fn named_from(conn: &mut SqliteConnection, user: &User, node: &Node) -> AppResult<Vec<String>> {
+    let Some(folder) = user.api_token.as_ref().and_then(|t| t.folder.as_deref()) else {
+        return Ok(location_of(conn, user, node).await?.unwrap_or_default());
+    };
+    let path = tree::path_of(conn, &node.id).await?;
+    let start = path.iter().position(|c| c.id == folder).unwrap_or(path.len());
+    Ok(path[start..].iter().map(|c| c.name.clone()).collect())
 }
 
 #[cfg(test)]

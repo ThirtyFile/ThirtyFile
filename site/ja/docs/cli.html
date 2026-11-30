@@ -141,6 +141,7 @@ tfile trash list
 tfile trash restore id:4f2c…
 tfile files text get Reports/q3.docx</code></pre><ul>
   <li><code>files text get</code> は、管理者がファイル内の検索をオンにしている場合に、文書から読み取ったテキストを返します。エージェントはファイルをダウンロードして開かずに内容を読めます。</li>
+  <li>フォルダーに限定されたトークンでは、相対パスはそのフォルダーから始まります（<code>tfile files list .</code> でその中身を一覧）。その外のものは見つかりません。</li>
   <li><code>files download</code> はフォルダーを ZIP ファイルとして保存します。</li>
   <li><code>files upload</code> はファイルもフォルダーも送れます。フォルダーは中身ごと送られます（リンクと空のフォルダーは除きます）。接続が切れると自動で続きを送ります。コマンドが止まったときは、同じコマンドをもう一度実行してください。届いた分は二度送られません。ファイルが変わっていなければ、1 週間はこうして続けられます。</li>
   <li>コマンドはサーバーの API の説明から作られ、サインイン時に保存されます。サーバーの更新後は <code>tfile auth whoami</code> で新しいコマンドを取得します。</li>
@@ -184,6 +185,8 @@ tfile files list Reports --all</code></pre><p>エラーは <code>{"error": {"cod
               <tr><td><code>storage_unavailable</code></td><td><code>7</code></td><td>ディスクまたはストレージサービスが応答しない</td></tr>
               <tr><td><code>read_only</code></td><td><code>5</code></td><td>スペースが読み取り専用</td></tr>
               <tr><td><code>token_permission</code></td><td><code>5</code></td><td>API トークンに権限がない</td></tr>
+              <tr><td><code>token_folder</code></td><td><code>5</code></td><td>トークンがフォルダーに限定されている（その外、またはフォルダー自体）</td></tr>
+              <tr><td><code>token_folder_gone</code></td><td><code>3</code></td><td>トークンのフォルダーがなくなったか、アカウントから開けない</td></tr>
               <tr><td><code>too_many_items</code></td><td><code>2</code></td><td>1 回のリクエストで扱える数を超えている</td></tr>
               <tr><td><code>content_search_off</code></td><td><code>6</code></td><td>ファイル内の検索がオフ</td></tr>
             </tbody>

@@ -132,4 +132,11 @@ export default {
   "An app password or API token is created for your account": "你的账号创建了应用密码或 API 令牌",
   "An API token “{name}” was created for your account": "你的账号创建了 API 令牌“{name}”",
   "From {ip}. If you didn't create it, remove it under API tokens and change your password.": "来源地址 {ip}。如果不是你创建的，请在“API 令牌”中移除它并修改密码。",
+  "Only in {path}": "仅限 {path}",
+  "Its folder is gone: it no longer works": "它的文件夹已不存在：此令牌无法再使用",
+  "Whole account": "整个账号",
+  "The token reaches only this folder and what is in it, and can't rename, move or delete the folder itself.": "此令牌只能访问这个文件夹及其中的内容，且不能重命名、移动或删除这个文件夹本身。",
+  "Limit the token to one folder: it then can't see or change anything outside it.": "将令牌限定在一个文件夹：它就无法查看或更改文件夹以外的任何内容。",
+  "Limit the API token to a folder": "将 API 令牌限定在文件夹",
+  "Choose this folder": "选择这个文件夹",
 } satisfies Record<string, string>;

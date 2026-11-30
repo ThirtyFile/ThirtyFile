@@ -113,6 +113,9 @@ pub struct Job {
     pub result: Option<Value>,
     #[serde(skip)]
     owner: i64,
+    /// The API token that started it, when that token is limited to a folder: only it sees the job (#752)
+    #[serde(skip)]
+    token: Option<String>,
     #[serde(skip)]
     limit: Limit,
     #[serde(skip)]
@@ -133,6 +136,7 @@ impl Job {
             name: None,
             result: None,
             owner: 0,
+            token: None,
             limit: Limit::None,
             finished_at: Some(now()),
         }
@@ -194,7 +198,8 @@ impl Tracker {
 }
 
 /// Registers a new job of `owner`; refused while they already run several of its kind
-pub fn start(st: &AppState, owner: i64, kind: &'static str, limit: Limit) -> AppResult<Job> {
+pub fn start(st: &AppState, user: &User, kind: &'static str, limit: Limit) -> AppResult<Job> {
+    let (owner, token) = (user.id, folder_token(user));
     let mut jobs = st.part::<Memory>().jobs.lock();
     let t = now();
     jobs.retain(|_, j| j.finished_at.is_none_or(|f| f > t - KEEP_FINISHED_SECS));
@@ -203,9 +208,28 @@ pub fn start(st: &AppState, owner: i64, kind: &'static str, limit: Limit) -> App
     {
         return Err(AppError::new(StatusCode::TOO_MANY_REQUESTS, message));
     }
-    let job = Job { id: new_id(), kind, state: "running", done: 0, total: 0, error: None, node_id: None, name: None, result: None, owner, limit, finished_at: None };
+    let job = Job {
+        id: new_id(),
+        kind,
+        state: "running",
+        done: 0,
+        total: 0,
+        error: None,
+        node_id: None,
+        name: None,
+        result: None,
+        owner,
+        token,
+        limit,
+        finished_at: None,
+    };
     jobs.insert(job.id.clone(), job.clone());
     Ok(job)
+}
+
+/// The id of the API token a request signed in with, when it is limited to a folder
+fn folder_token(user: &User) -> Option<String> {
+    user.api_token.as_ref().filter(|t| t.folder.is_some()).map(|t| t.id.clone())
 }
 
 fn update(st: &AppState, id: &str, f: impl FnOnce(&mut Job)) {
@@ -299,8 +323,8 @@ pub struct Pending {
 }
 
 /// Registers a job of `owner` to run once it is known what it has to do
-pub fn reserve(st: &AppState, owner: i64, kind: &'static str, limit: Limit) -> AppResult<Pending> {
-    Ok(Pending { st: st.clone(), job: Some(start(st, owner, kind, limit)?) })
+pub fn reserve(st: &AppState, user: &User, kind: &'static str, limit: Limit) -> AppResult<Pending> {
+    Ok(Pending { st: st.clone(), job: Some(start(st, user, kind, limit)?) })
 }
 
 impl Pending {
@@ -340,13 +364,14 @@ where
     F: FnOnce(Tracker) -> Fut,
     Fut: Future<Output = AppResult<Outcome>> + Send + 'static,
 {
-    reserve(st, user.id, kind, limit)?.run(wait, work).await
+    reserve(st, user, kind, limit)?.run(wait, work).await
 }
 
 /// A job's progress; only its owner can see it
 pub async fn get(State(st): State<AppState>, user: User, Path(id): Path<String>) -> AppResult<Json<Job>> {
     match st.part::<Memory>().jobs.lock().get(&id) {
-        Some(j) if j.owner == user.id => Ok(Json(j.clone())),
+        // (a token limited to a folder sees only the jobs it started, and they are its own)
+        Some(j) if j.owner == user.id && j.token == folder_token(&user) => Ok(Json(j.clone())),
         _ => Err(AppError::not_found("This task has finished or doesn't exist")),
     }
 }
@@ -410,7 +435,7 @@ mod tests {
     async fn a_task_that_stops_without_an_answer_is_reported_failed() {
         let env = testutil::env().await;
         let amy = env.user("amy", false).await;
-        let job = start(&env.st, amy.id, "move", Limit::Changes).unwrap();
+        let job = start(&env.st, &amy, "move", Limit::Changes).unwrap();
         spawn(&env.st, &job, async { panic!("a bug") });
         let done = wait_for(&env.st, &job.id).await;
         assert_eq!(done.state, "failed");
@@ -421,13 +446,13 @@ mod tests {
         let env = testutil::env().await;
         let amy = env.user("amy", false).await;
         for _ in 0..4 {
-            start(&env.st, amy.id, "compress", Limit::Archive).unwrap();
+            start(&env.st, &amy, "compress", Limit::Archive).unwrap();
         }
-        assert_eq!(start(&env.st, amy.id, "compress", Limit::Archive).unwrap_err().status, StatusCode::TOO_MANY_REQUESTS);
+        assert_eq!(start(&env.st, &amy, "compress", Limit::Archive).unwrap_err().status, StatusCode::TOO_MANY_REQUESTS);
         // Other kinds are counted apart
-        start(&env.st, amy.id, "move", Limit::Changes).unwrap();
+        start(&env.st, &amy, "move", Limit::Changes).unwrap();
         for _ in 0..20 {
-            start(&env.st, amy.id, "webdav", Limit::None).unwrap();
+            start(&env.st, &amy, "webdav", Limit::None).unwrap();
         }
         assert_eq!(all(&env.st).len(), 25);
     }

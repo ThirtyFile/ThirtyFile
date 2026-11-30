@@ -250,14 +250,14 @@ pub(super) fn not_root(n: &Node) -> AppResult<()> {
 /// Moves items. Moving to or from a folder space copies (or renames) content, which can take long: that part runs as a
 /// job the page follows (jobs.rs)
 pub async fn move_nodes(State(st): State<AppState>, user: User, Json(req): Json<BatchReq>) -> AppResult<Json<Job>> {
-    let pending = jobs::reserve(&st, user.id, "move", Limit::Changes)?;
+    let pending = jobs::reserve(&st, &user, "move", Limit::Changes)?;
     let across = move_items(&st, &user, &req).await?;
     Ok(Json(run_across(&st, &user, pending, across).await?))
 }
 
 /// Copies items; as for moves, copies to or from a folder space run as a job
 pub async fn copy_nodes(State(st): State<AppState>, user: User, Json(req): Json<BatchReq>) -> AppResult<Json<Job>> {
-    let pending = jobs::reserve(&st, user.id, "copy", Limit::Changes)?;
+    let pending = jobs::reserve(&st, &user, "copy", Limit::Changes)?;
     let across = copy_items(&st, &user, &req).await?;
     Ok(Json(run_across(&st, &user, pending, across).await?))
 }

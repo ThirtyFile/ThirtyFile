@@ -25,13 +25,27 @@ pub const ID_LEN: usize = 12;
 /// What the API token a request signed in with allows
 #[derive(Debug, Clone)]
 pub struct ApiToken {
+    /// Its public id (`tft_<id>_…`)
+    pub id: String,
     pub permissions: Vec<Permission>,
+    /// The folder it is limited to: nothing outside it can be reached, by id, by path or in a list (#752)
+    pub folder: Option<String>,
 }
 
 impl ApiToken {
     pub fn permits(&self, needed: Permission) -> bool {
         needed == Permission::Any || self.permissions.contains(&needed)
     }
+}
+
+/// Operations a token limited to a folder can't call: they change the whole account (tags and smart folders hold items
+/// from everywhere), or tell about all of it (what emptying the trash would delete)
+const ACCOUNT_WIDE: &[&str] =
+    &["tags.create", "tags.update", "tags.delete", "smart-folders.create", "smart-folders.update", "smart-folders.delete", "trash.empty-preview"];
+
+/// The refusal of what a token limited to a folder can't reach or change
+pub fn outside_folder() -> AppError {
+    AppError::forbidden("This API token is limited to a folder: it can't do this").with_code("token_folder")
 }
 
 /// The refusal of something the token's permissions don't cover
@@ -46,6 +60,7 @@ struct Row {
     name: String,
     token_hash: String,
     permissions: String,
+    folder_id: Option<String>,
     expires_at: i64,
     last_used_at: Option<i64>,
     disabled: bool,
@@ -58,7 +73,7 @@ async fn find(st: &AppState, token: &str) -> AppResult<Option<(String, Row)>> {
         return Ok(None);
     }
     let row: Option<Row> = sqlx::query_as(
-        "SELECT t.user_id, u.username, t.name, t.token_hash, t.permissions, t.expires_at, t.last_used_at, u.disabled
+        "SELECT t.user_id, u.username, t.name, t.token_hash, t.permissions, t.folder_id, t.expires_at, t.last_used_at, u.disabled
          FROM api_tokens t JOIN users u ON u.id = t.user_id WHERE t.id = ?",
     )
     .bind(id)
@@ -99,7 +114,7 @@ pub async fn authenticate(parts: &Parts, st: &AppState, token: &str) -> AppResul
             return Err(AppError::new(StatusCode::UNAUTHORIZED, "Wrong or expired API token"));
         }
     };
-    let allowed = ApiToken { permissions: row.permissions.split_whitespace().filter_map(Permission::parse).collect() };
+    let allowed = ApiToken { id: id.clone(), permissions: row.permissions.split_whitespace().filter_map(Permission::parse).collect(), folder: row.folder_id };
     // What can't be undone is for a person: no permission of a token covers it
     if operation.level == Level::Approval {
         return Err(AppError::forbidden("An API token can't do this: do it in the browser").with_code("approval_required"));
@@ -107,11 +122,22 @@ pub async fn authenticate(parts: &Parts, st: &AppState, token: &str) -> AppResul
     if !allowed.permits(operation.permission) {
         return Err(lacks(operation.permission));
     }
+    if allowed.folder.is_some() && ACCOUNT_WIDE.contains(&operation.id) {
+        return Err(outside_folder());
+    }
     if row.last_used_at.is_none_or(|t| now() - t >= auth::SESSION_TOUCH) {
         touch(st.clone(), id, ip);
     }
     let mut conn = st.db.acquire().await?;
     let mut user = auth::user_by_id(st, &mut conn, row.user_id).await?.ok_or_else(AppError::unauthorized)?;
+    // The folder has to be one the account can still open: deleted, in the trash, or out of its reach, the token stops
+    if let Some(folder) = &allowed.folder {
+        let open = crate::tree::folder_for(&mut conn, &user, folder, crate::tree::Need::Read).await;
+        if open.is_err() {
+            return Err(AppError::new(StatusCode::UNAUTHORIZED, "The folder this API token is limited to is gone, or the account can no longer open it")
+                .with_code("token_folder_gone"));
+        }
+    }
     user.can_share = false;
     user.api_token = Some(allowed);
     // Named in the activity log, so what a program did can be told from what the person did

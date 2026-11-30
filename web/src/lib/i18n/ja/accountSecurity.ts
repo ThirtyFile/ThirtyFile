@@ -132,4 +132,11 @@ export default {
   "An app password or API token is created for your account": "アカウントにアプリパスワードまたは API トークンが作成されたとき",
   "An API token “{name}” was created for your account": "アカウントに API トークン「{name}」が作成されました",
   "From {ip}. If you didn't create it, remove it under API tokens and change your password.": "作成元：{ip}。心当たりがない場合は「API トークン」で削除し、パスワードを変更してください。",
+  "Only in {path}": "{path} のみ",
+  "Its folder is gone: it no longer works": "フォルダーがなくなったため、このトークンはもう使えません",
+  "Whole account": "アカウント全体",
+  "The token reaches only this folder and what is in it, and can't rename, move or delete the folder itself.": "このトークンはこのフォルダーとその中身だけを扱え、フォルダー自体の名前の変更、移動、削除はできません。",
+  "Limit the token to one folder: it then can't see or change anything outside it.": "トークンを 1 つのフォルダーに限定すると、その外のものは見ることも変更することもできなくなります。",
+  "Limit the API token to a folder": "API トークンをフォルダーに限定",
+  "Choose this folder": "このフォルダーを選択",
 } satisfies Record<string, string>;

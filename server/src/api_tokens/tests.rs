@@ -288,7 +288,7 @@ async fn a_batch_to_the_trash_checks_a_token_like_a_session() {
         ids.push(env.folder(&amy, amy.root(), &format!("f{i}")).await);
     }
     let mut acting = amy.clone();
-    acting.api_token = Some(ApiToken { permissions: vec![Permission::FilesRead, Permission::FilesWrite, Permission::FilesTrash] });
+    acting.api_token = Some(ApiToken { id: "t".into(), permissions: vec![Permission::FilesRead, Permission::FilesWrite, Permission::FilesTrash], folder: None });
     acting.activity_source = Some("API token Agent".into());
     let before = crate::tree::NODE_FOR_CALLS.with(|n| n.get());
     let req = serde_json::from_value(json!({ "ids": ids })).unwrap();
@@ -297,7 +297,7 @@ async fn a_batch_to_the_trash_checks_a_token_like_a_session() {
     assert!(calls < ids.len(), "{calls} lookups for {} items", ids.len());
 
     // Without the permission, the same batch is refused item by item all the same
-    acting.api_token = Some(ApiToken { permissions: vec![Permission::FilesRead, Permission::FilesWrite] });
+    acting.api_token = Some(ApiToken { id: "t".into(), permissions: vec![Permission::FilesRead, Permission::FilesWrite], folder: None });
     let more = env.folder(&amy, amy.root(), "kept").await;
     let req = serde_json::from_value(json!({ "ids": [more] })).unwrap();
     let refused = crate::nodes::trash(State(env.st.clone()), acting, Json(req)).await.unwrap_err();

@@ -64,7 +64,7 @@ pub async fn refresh(State(st): State<AppState>, user: User, Path(id): Path<Stri
         let mut conn = st.db.acquire().await?;
         allowed(&mut conn, &user, &id).await?;
     }
-    let job = jobs::start(&st, user.id, "analytics", Limit::Changes)?;
+    let job = jobs::start(&st, &user, "analytics", Limit::Changes)?;
     let (state, person) = (st.clone(), user.clone());
     jobs::spawn(&st, &job, async move {
         let mut conn = state.db.acquire().await?;

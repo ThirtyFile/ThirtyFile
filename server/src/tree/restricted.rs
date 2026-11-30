@@ -72,7 +72,25 @@ pub async fn hidden_bytes(conn: &mut SqliteConnection, user: &User, drive: &str)
 /// A SQL predicate for visibility on a node expression. Query values here are internal integer identities, never
 /// request text. Lists apply it before paging/counting, so hidden items cannot be inferred from offsets or totals.
 pub fn visible_sql(user: &User, node: &str) -> String {
-    visible_to_sql(user.id, node)
+    let visible = visible_to_sql(user.id, node);
+    match user.api_token.as_ref().and_then(|t| t.folder.as_deref()) {
+        // A token limited to a folder sees only what is in it (#752)
+        Some(folder) => format!("({visible} AND {})", inside_sql(folder, node)),
+        None => visible,
+    }
+}
+
+/// A SQL predicate: the node expression is the folder `folder` or below it. The id is the database's own (letters and
+/// digits); anything else matches nothing
+pub fn inside_sql(folder: &str, node: &str) -> String {
+    if folder.is_empty() || !folder.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
+        return "0".into();
+    }
+    format!(
+        "EXISTS(WITH RECURSIVE token_up(id, parent_id) AS (SELECT id, parent_id FROM nodes WHERE id = {node}
+           UNION ALL SELECT n.id, n.parent_id FROM nodes n JOIN token_up ON n.id = token_up.parent_id)
+         SELECT 1 FROM token_up WHERE id = '{folder}')"
+    )
 }
 
 pub fn visible_to_sql(id: i64, node: &str) -> String {

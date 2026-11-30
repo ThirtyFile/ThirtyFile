@@ -415,6 +415,7 @@ pub async fn node_with_role(conn: &mut SqliteConnection, user: &User, id: &str) 
         && n.trashed_at.is_none()
         && let Some(role) = live_role_on(conn, user, &n).await?
     {
+        token_folder_allows(conn, user, &n, Need::Read).await?;
         return Ok((n, role));
     }
     Err(AppError::not_found("Item not found"))
@@ -447,6 +448,7 @@ pub async fn node_for(conn: &mut SqliteConnection, user: &User, id: &str, need: 
     let n = get_node(conn, id).await?.filter(|n| n.trashed_at.is_none()).ok_or_else(|| AppError::not_found("Item not found"))?;
     let (role, in_trash) = access_current(conn, user, &n).await?;
     let role = role.filter(|_| !in_trash).ok_or_else(|| AppError::not_found("Item not found"))?;
+    token_folder_allows(conn, user, &n, need).await?;
     if let Some(root) = &user.protocol_root {
         if !crate::access::inside(conn, root, &n.id).await? {
             return Err(AppError::forbidden("Object is outside the bucket"));
@@ -460,6 +462,19 @@ pub async fn node_for(conn: &mut SqliteConnection, user: &User, id: &str, need: 
         return Err(read_only_error(&n));
     }
     Ok(n)
+}
+
+/// An API token limited to a folder (#752) reaches only what is in it, as if nothing else were there, and can't rename,
+/// move, trash or share the folder itself
+pub async fn token_folder_allows(conn: &mut SqliteConnection, user: &User, node: &Node, need: Need) -> AppResult<()> {
+    let Some(folder) = user.api_token.as_ref().and_then(|t| t.folder.as_deref()) else { return Ok(()) };
+    if !crate::access::inside(conn, folder, &node.id).await? {
+        return Err(AppError::not_found("Item not found"));
+    }
+    if node.id == folder && matches!(need, Need::Write | Need::Move | Need::Delete | Need::Share) {
+        return Err(crate::auth::api_tokens::outside_folder());
+    }
+    Ok(())
 }
 
 /// Authorization for one trash transaction. BEGIN IMMEDIATE prevents another writer from changing account fields
@@ -479,6 +494,7 @@ impl<'tx, 'db> TrashAccess<'tx, 'db> {
             || actor.protocol_key.is_some()
             || actor.sftp_credential.is_some()
             || actor.ftp_credential.is_some()
+            || actor.api_token.as_ref().is_some_and(|t| t.folder.is_some())
             // (an API token names itself in the log but, like an app password, is checked when the request signs in)
             || (actor.activity_source.is_some() && actor.api_token.is_none());
         Ok(Self { tx, actor, scoped })
@@ -651,6 +667,10 @@ pub fn scope_sql(drives_param: usize, folders_param: usize) -> String {
 
 /// The user's accessible scope: (space id JSON, shared folder id JSON)
 pub async fn scope(conn: &mut SqliteConnection, user: &User) -> AppResult<(String, String)> {
+    // A token limited to a folder looks in that folder only (#752)
+    if let Some(folder) = user.api_token.as_ref().and_then(|t| t.folder.as_deref()) {
+        return Ok(("[]".into(), serde_json::to_string(&[folder]).unwrap()));
+    }
     let drives = member_of(conn, user).await?;
     let folders: Vec<String> = shared_ids(conn, user, &drives).await?.into_iter().collect();
     Ok((serde_json::to_string(&drives).unwrap(), serde_json::to_string(&folders).unwrap()))

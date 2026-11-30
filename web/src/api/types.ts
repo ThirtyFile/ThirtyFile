@@ -1792,6 +1792,10 @@ export interface ApiToken {
   expires_at: number;
   last_used_at: number | null;
   last_ip: string;
+  /** The folder it is limited to; null for the whole account */
+  folder_id: string | null;
+  /** That folder's path (`["My files", "Reports"]`); empty when it is gone or out of reach */
+  folder_path: string[];
 }
 
 /** An app password (the token itself is only returned once, when it is created) */

@@ -65,9 +65,26 @@ pub struct Me {
     pub content_search: bool,
     /// Single-user mode: nobody signs in, and accounts, permissions and sharing don't exist (single_user/)
     pub single_user: bool,
+    /// The folder the API token of the request is limited to (#752): where its paths start. The account's own
+    /// folders (`root_id`, `shared_root`) are left out then, as everything else outside it
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub token_folder: Option<TokenFolder>,
 }
 
-async fn me_of(st: &AppState, user: User, headers: &HeaderMap) -> AppResult<Me> {
+#[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+pub struct TokenFolder {
+    pub id: String,
+    pub name: String,
+}
+
+async fn me_of(st: &AppState, mut user: User, headers: &HeaderMap) -> AppResult<Me> {
+    let mut token_folder = None;
+    if let Some(folder) = user.api_token.as_ref().and_then(|t| t.folder.clone()) {
+        let node = tree::folder_for(&mut *st.db.acquire().await?, &user, &folder, tree::Need::Read).await?;
+        token_folder = Some(TokenFolder { id: node.id, name: node.name });
+        (user.root_id, user.shared_root) = (None, None);
+    }
     let used_bytes = if user.guest { 0 } else { tree::used_bytes(&st.db, user.id).await? };
     let (personal_pending,): (bool,) =
         sqlx::query_as("SELECT personal_pending IS NOT NULL FROM users WHERE id = ?").bind(user.id).fetch_optional(&st.db).await?.unwrap_or((false,));
@@ -103,6 +120,7 @@ async fn me_of(st: &AppState, user: User, headers: &HeaderMap) -> AppResult<Me> 
         sftp_keys,
         content_search,
         single_user: st.try_part::<crate::single_user::Memory>().is_some(),
+        token_folder,
     })
 }
 

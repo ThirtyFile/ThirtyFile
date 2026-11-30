@@ -16,6 +16,11 @@ export function pathOf(info: Pick<NodeInfo, "location" | "via_share" | "drive"> 
   return "/" + [shown, ...rest].join("/");
 }
 
+/** A path the server names (`["My files", "Reports"]`) as the interface shows it: the system's names in its language */
+export function shownPath(path: readonly string[]) {
+  return path.map((name, i) => (i === 0 && BUILT_IN.includes(name) ? t(name) : name));
+}
+
 /** How the UI language shows the system's names → the names paths use, for the server to read a typed path with */
 export function pathAliases() {
   const out: Record<string, string> = {};

@@ -1249,6 +1249,8 @@ export default {
   "You can have at most 50 API tokens. Remove one you no longer use first.": "API トークンは 50 個までです。先に使わないものを削除してください。",
   "API token not found": "API トークンが見つかりません",
   "This API token needs the permission {permission}": "この API トークンには {permission} の権限が必要です",
+  "This API token is limited to a folder: it can't do this": "この API トークンはフォルダーに限定されているため、これはできません",
+  "The folder this API token is limited to is gone, or the account can no longer open it": "この API トークンが限定されているフォルダーがなくなったか、アカウントから開けなくなりました",
   "Wrong or expired API token": "API トークンが正しくないか、期限切れです",
   "An API token can't do this: do it in the browser": "API トークンではこの操作はできません。ブラウザーで行ってください",
   "An API token can't share": "API トークンでは共有できません",

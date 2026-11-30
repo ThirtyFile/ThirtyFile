@@ -1249,6 +1249,8 @@ export default {
   "You can have at most 50 API tokens. Remove one you no longer use first.": "最多只能有 50 个 API 令牌。请先移除不再使用的令牌。",
   "API token not found": "找不到该 API 令牌",
   "This API token needs the permission {permission}": "此 API 令牌需要 {permission} 权限",
+  "This API token is limited to a folder: it can't do this": "此 API 令牌仅限于一个文件夹，无法执行此操作",
+  "The folder this API token is limited to is gone, or the account can no longer open it": "此 API 令牌所限定的文件夹已不存在，或账号已无法打开它",
   "Wrong or expired API token": "API 令牌错误或已过期",
   "An API token can't do this: do it in the browser": "API 令牌无法执行此操作，请在浏览器中进行",
   "An API token can't share": "API 令牌不能分享",
