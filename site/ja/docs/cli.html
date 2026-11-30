@@ -145,6 +145,15 @@ tfile files text get Reports/q3.docx</code></pre><ul>
   <li><code>files upload</code> はファイルもフォルダーも送れます。フォルダーは中身ごと送られます（リンクと空のフォルダーは除きます）。接続が切れると自動で続きを送ります。コマンドが止まったときは、同じコマンドをもう一度実行してください。届いた分は二度送られません。ファイルが変わっていなければ、1 週間はこうして続けられます。</li>
   <li>コマンドはサーバーの API の説明から作られ、サインイン時に保存されます。サーバーの更新後は <code>tfile auth whoami</code> で新しいコマンドを取得します。</li>
 </ul>
+<h3 id="completion">Tab キーでの補完</h3>
+<p><code>tfile complete</code> は bash、zsh、fish、PowerShell、elvish 用の補完スクリプトを、サインインしたサーバーのコマンドで出力します。シェルの起動ファイルから読み込み、サーバーの更新後に作り直してください。</p><pre><code># bash (~/.bashrc)
+source &lt;(tfile complete bash)
+# zsh (~/.zshrc)
+source &lt;(tfile complete zsh)
+# fish
+tfile complete fish &gt; ~/.config/fish/completions/tfile.fish
+# PowerShell ($PROFILE)
+tfile complete powershell | Out-String | Invoke-Expression</code></pre>
 <h2 id="safety">安全に変更する</h2>
 <ul>
   <li><code>--dry-run</code> は要求を表示するだけで、何も送りません。</li>

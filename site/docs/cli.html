@@ -145,6 +145,15 @@ tfile files text get Reports/q3.docx</code></pre><ul>
   <li><code>files upload</code> takes files and folders. A folder goes with everything in it, except links and empty folders. If the connection breaks, the upload goes on by itself; if the command stops, run the same command again: what already arrived isn't sent twice. This works for a week, as long as the files haven't changed.</li>
   <li>The commands come from your server's description of its API, kept when you sign in. After the server is updated, run <code>tfile auth whoami</code> to get new ones.</li>
 </ul>
+<h3 id="completion">Tab completion</h3>
+<p><code>tfile complete</code> prints a completion script for bash, zsh, fish, PowerShell or elvish, with the commands of the server you signed in to. Load it from your shell's start-up file, and make it again after the server is updated.</p><pre><code># bash (~/.bashrc)
+source &lt;(tfile complete bash)
+# zsh (~/.zshrc)
+source &lt;(tfile complete zsh)
+# fish
+tfile complete fish &gt; ~/.config/fish/completions/tfile.fish
+# PowerShell ($PROFILE)
+tfile complete powershell | Out-String | Invoke-Expression</code></pre>
 <h2 id="safety">Changing things safely</h2>
 <ul>
   <li><code>--dry-run</code> shows the request and sends nothing.</li>

@@ -182,6 +182,12 @@ fn own() -> Vec<(Vec<&'static str>, Command)> {
                 .arg(Arg::new("words").value_name("COMMAND").required(true).num_args(1..)),
         ),
         (vec!["version"], Command::new("version").about("The versions of tfile and of the server")),
+        (
+            vec!["complete"],
+            Command::new("complete")
+                .about("Print the completion script of a shell, for the commands of the profile's server")
+                .arg(Arg::new("shell").value_name("SHELL").required(true).value_parser(clap::value_parser!(clap_complete::Shell))),
+        ),
         (vec!["jobs", "wait"], Command::new("wait").about("Wait for a long task to end").arg(Arg::new("id").value_name("ID").required(true))),
         (
             vec!["files", "download"],
@@ -243,6 +249,23 @@ pub fn build(spec: &Spec) -> Command {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_shell_completes_the_commands() {
+        let spec = Spec::built_in();
+        for shell in
+            [clap_complete::Shell::Bash, clap_complete::Shell::Zsh, clap_complete::Shell::Fish, clap_complete::Shell::PowerShell, clap_complete::Shell::Elvish]
+        {
+            let mut script = Vec::new();
+            clap_complete::generate(shell, &mut build(&spec), "tfile", &mut script);
+            let script = String::from_utf8(script).unwrap();
+            for word in ["upload", "on-conflict", "complete"] {
+                assert!(script.contains(word), "{shell}: no {word}");
+            }
+            // (the scripts of PowerShell and elvish offer no values)
+            assert!(matches!(shell, clap_complete::Shell::PowerShell | clap_complete::Shell::Elvish) || script.contains("replace"), "{shell}: no values");
+        }
+    }
 
     #[test]
     fn the_syntax_of_every_command_is_sound() {

@@ -25,6 +25,8 @@ percent-encoding = "2"
 base64 = "0.23"
 # Reading a pasted token without showing it
 rpassword = "7"
+# Completion scripts for the shells, from the commands this server offers
+clap_complete = "4"
 
 [dev-dependencies]
 tokio = { version = "1", features = ["rt-multi-thread", "process"] }
