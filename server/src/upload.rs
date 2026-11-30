@@ -259,7 +259,7 @@ pub async fn create_as(st: &AppState, up: &Uploader, headers: &HeaderMap) -> App
     let mut res = StatusCode::CREATED.into_response();
     if size == 0 {
         let upload = load(st, up, &id).await?;
-        let guard = ActiveGuard::claim(st, &id).ok_or_else(|| AppError::new(StatusCode::LOCKED, "This file is already being uploaded"))?;
+        let guard = ActiveGuard::claim(st, &id).ok_or_else(|| AppError::new(StatusCode::LOCKED, "This file is already being uploaded").with_code("busy"))?;
         let node_id = finish(st, up, upload, guard).await?;
         finished_headers(st, up, res.headers_mut(), &node_id).await?;
     }
@@ -309,7 +309,7 @@ pub async fn head_as(st: &AppState, up: &Uploader, id: &str) -> AppResult<Respon
     if node_id.is_none() && offset == size {
         // Everything arrived but the file wasn't created: the server stopped before finishing. Finish now if the data
         // is still there; otherwise the client must start over, rather than being told the upload succeeded.
-        let guard = ActiveGuard::claim(&st, &id).ok_or_else(|| AppError::new(StatusCode::LOCKED, "This file is already being uploaded"))?;
+        let guard = ActiveGuard::claim(&st, &id).ok_or_else(|| AppError::new(StatusCode::LOCKED, "This file is already being uploaded").with_code("busy"))?;
         if !tokio::fs::try_exists(upload_path(&st, &id)).await.unwrap_or(false) {
             let _w = st.write_lock.lock().await;
             sqlx::query("DELETE FROM uploads WHERE id = ?").bind(&id).execute(&st.db).await?;
@@ -376,7 +376,7 @@ pub async fn patch_as(st: &AppState, up: &Uploader, id: &str, headers: &HeaderMa
     }
     // Ownership first, so other users can't mark someone else's upload as active
     load(&st, up, &id).await?;
-    let guard = ActiveGuard::claim(&st, &id).ok_or_else(|| AppError::new(StatusCode::LOCKED, "This file is already being uploaded"))?;
+    let guard = ActiveGuard::claim(&st, &id).ok_or_else(|| AppError::new(StatusCode::LOCKED, "This file is already being uploaded").with_code("busy"))?;
     // Read the offset only while holding the guard: a retried request must not work from the offset before the
     // previous request finished
     let upload = load(&st, up, &id).await?;

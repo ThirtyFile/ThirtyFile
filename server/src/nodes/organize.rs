@@ -42,13 +42,13 @@ pub async fn create_folder(State(st): State<AppState>, user: User, Json(req): Js
     let parent = tree::folder_for(&mut tx, &user, &req.parent_id, Need::Add).await?;
     locks.check(&parent)?;
     if tree::name_taken(&mut tx, &parent.id, &name).await? {
-        return Err(AppError::conflict(format!("\"{name}\" already exists")));
+        return Err(AppError::name_taken(format!("\"{name}\" already exists")));
     }
     let id = crate::content::create_folder(&mut tx, user.id, &parent.id, &name).await?;
     let node = tree::get_node(&mut tx, &id).await?.unwrap();
     // On a disk that ignores letter case, the folder is there already by a name in other case
     if node.name != name {
-        return Err(AppError::conflict(format!("\"{}\" already exists", node.name)));
+        return Err(AppError::name_taken(format!("\"{}\" already exists", node.name)));
     }
     logs::record_activity(&mut tx, &user, Some(&node), "create_folder", "").await?;
     tx.commit().await?;
@@ -77,7 +77,7 @@ pub async fn rename(State(st): State<AppState>, user: User, Path(id): Path<Strin
     // rule as the names' unique key (`unicode_lower`), so "été" can become "Été".
     let case_only = !node.in_folder_space() && name.to_lowercase() == node.name.to_lowercase();
     if !case_only && tree::name_taken(&mut tx, &parent, &name).await? {
-        return Err(AppError::conflict(format!("\"{name}\" already exists")));
+        return Err(AppError::name_taken(format!("\"{name}\" already exists")));
     }
     if node.in_folder_space() {
         let folder = tree::get_node(&mut tx, &parent).await?.ok_or_else(|| AppError::not_found("Folder not found"))?;
@@ -116,7 +116,7 @@ pub struct RenameItem {
 /// passed along among them. Returns the items renamed.
 pub async fn rename_many(State(st): State<AppState>, user: User, Json(req): Json<RenameManyReq>) -> AppResult<Json<Vec<Node>>> {
     if req.items.is_empty() || req.items.len() > MAX_BATCH {
-        return Err(AppError::bad_request("Select 1 to 1000 items"));
+        return Err(AppError::too_many_items("Select 1 to 1000 items"));
     }
     let mut seen = HashSet::new();
     let mut wanted = Vec::new();
@@ -154,7 +154,7 @@ pub async fn rename_many(State(st): State<AppState>, user: User, Json(req): Json
     for (node, name) in &changed {
         let parent = node.parent_id.as_deref().unwrap_or_default();
         if tree::name_taken(&mut tx, parent, name).await? {
-            return Err(AppError::conflict(format!("\"{name}\" already exists")));
+            return Err(AppError::name_taken(format!("\"{name}\" already exists")));
         }
         let mime = if node.is_folder() { String::new() } else { crate::util::guess_mime(name) };
         // As for one item (`rename`): the time only moves forward
@@ -213,7 +213,7 @@ impl BatchReq {
     /// The selected ids, each once
     pub(super) fn ids(&self) -> AppResult<Vec<String>> {
         if self.ids.is_empty() || self.ids.len() > MAX_BATCH {
-            return Err(AppError::bad_request("Select 1 to 1000 items"));
+            return Err(AppError::too_many_items("Select 1 to 1000 items"));
         }
         let mut seen = HashSet::new();
         Ok(self.ids.iter().filter(|id| seen.insert(id.as_str())).cloned().collect())
@@ -353,7 +353,7 @@ pub async fn move_items(st: &AppState, user: &User, req: &BatchReq) -> AppResult
         let mut replacing = None;
         if let Some(existing) = tree::find_child(&mut tx, &dest.id, &node.name).await? {
             match req.resolution(&node.id) {
-                None => return Err(AppError::conflict(format!("The destination folder already contains \"{}\"", node.name))),
+                None => return Err(AppError::name_taken(format!("The destination folder already contains \"{}\"", node.name))),
                 Some(Resolution::Skip) => continue,
                 Some(Resolution::Keep) if dest.in_folder_space() => name = fsops::free_name(&mut tx, &dest, &node.name, node.is_folder()).await?,
                 Some(Resolution::Keep) => name = tree::unique_name(&mut tx, &dest.id, &node.name, node.is_folder()).await?,
@@ -386,7 +386,7 @@ pub async fn move_items(st: &AppState, user: &User, req: &BatchReq) -> AppResult
             if node.in_folder_space() || dest.in_folder_space() {
                 across_items += live as usize;
                 if across_items > MAX_COPY_ITEMS {
-                    return Err(AppError::bad_request("Move at most 20,000 items at once to or from a folder on the server"));
+                    return Err(AppError::too_many_items("Move at most 20,000 items at once to or from a folder on the server"));
                 }
                 let subtree = tree::subtree(&mut tx, &node.id).await?;
                 let mut nodes = live_items(subtree);
@@ -504,7 +504,7 @@ pub async fn copy_items(st: &AppState, user: &User, req: &BatchReq) -> AppResult
         // the items are read, so a very large folder isn't read to be refused)
         items += tree::subtree_totals(&mut tx, &node.id).await?.1 as usize;
         if items > MAX_COPY_ITEMS {
-            return Err(AppError::bad_request("Copy at most 20,000 items at once"));
+            return Err(AppError::too_many_items("Copy at most 20,000 items at once"));
         }
         let mut nodes = live_items(tree::subtree(&mut tx, &node.id).await?);
         total += nodes.iter().map(|n| n.size).sum::<i64>();
@@ -593,7 +593,7 @@ async fn trash_ids(st: &AppState, user: &User, ids: &[String], empty_only: bool)
             let (has_children,): (bool,) =
                 sqlx::query_as("SELECT EXISTS(SELECT 1 FROM nodes WHERE parent_id = ? AND trashed_at IS NULL)").bind(&node.id).fetch_one(&mut *conn).await?;
             if has_children {
-                return Err(AppError::conflict(NOT_EMPTY));
+                return Err(AppError::conflict(NOT_EMPTY).with_code("not_empty"));
             }
             empty_on_disk(&node).await?;
         }
@@ -616,10 +616,10 @@ async fn empty_on_disk(node: &Node) -> AppResult<()> {
     }
     let n = node.clone();
     fsops::on_disk(node.drive(), std::time::Duration::from_secs(5), move || {
-        let path = n.fs_pinned().and_then(|p| p.dir()).map_err(|_| AppError::conflict(NOT_EMPTY))?;
-        let mut entries = std::fs::read_dir(path.as_path()).map_err(|_| AppError::conflict(NOT_EMPTY))?;
+        let path = n.fs_pinned().and_then(|p| p.dir()).map_err(|_| AppError::conflict(NOT_EMPTY).with_code("not_empty"))?;
+        let mut entries = std::fs::read_dir(path.as_path()).map_err(|_| AppError::conflict(NOT_EMPTY).with_code("not_empty"))?;
         if entries.next().is_some() {
-            return Err(AppError::conflict(NOT_EMPTY));
+            return Err(AppError::conflict(NOT_EMPTY).with_code("not_empty"));
         }
         Ok(())
     })

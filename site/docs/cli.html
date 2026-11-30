@@ -137,7 +137,9 @@ tfile files archive create Reports Archive
 tfile files versions list Reports/q3.pdf
 tfile files trash Reports/old.txt --force
 tfile trash list
-tfile trash restore id:4f2c…</code></pre><ul>
+tfile trash restore id:4f2c…
+tfile files text get Reports/q3.docx</code></pre><ul>
+  <li><code>files text get</code> returns the text read from a document for search inside files, when an administrator turned that on: what an agent can read without downloading and opening the file.</li>
   <li><code>files download</code> saves a folder as a ZIP file.</li>
   <li><code>files upload</code> takes files, not folders yet. A broken connection is resumed while the command runs.</li>
   <li>The commands come from your server's description of its API, kept when you sign in. After the server is updated, run <code>tfile auth whoami</code> to get new ones.</li>
@@ -153,7 +155,7 @@ tfile trash restore id:4f2c…</code></pre><ul>
 tfile files upload q3.pdf Reports --on-conflict keep
 tfile files content update Reports/notes.txt notes.txt --if-version 1790000000</code></pre><p>API tokens can't delete anything for good, empty the trash, share, or use the Control panel.</p>
 <h2 id="output">Output and exit codes</h2>
-<p>Results are JSON on standard output; messages and errors go to standard error. A list is <code>{"items": […], "next": …}</code>, 50 items a page. A search returns at most 300 results and says <code>"truncated": true</code> when there are more.</p><pre><code>tfile files list Reports --limit 20
+<p>Results are JSON on standard output; messages and errors go to standard error. A list is <code>{"items": […], "next": …}</code>, 50 items a page. A search comes a page at a time too.</p><pre><code>tfile files list Reports --limit 20
 tfile files list Reports --limit 20 --cursor "…"
 tfile files list Reports --all</code></pre><p>An error is <code>{"error": {"code": …, "message": …}}</code>, and the exit code says what kind it is:</p><div class="table-wrap"><table>
             <thead><tr><th>Exit code</th><th>Meaning</th></tr></thead>
@@ -168,6 +170,21 @@ tfile files list Reports --all</code></pre><p>An error is <code>{"error": {"code
               <tr><td><code>7</code></td><td>Try again later</td></tr>
               <tr><td><code>9</code></td><td>Partly done</td></tr>
               <tr><td><code>10</code></td><td>Needs <code>--force</code></td></tr>
+            </tbody>
+          </table></div>
+<p>The error's <code>code</code> says more than the exit code, and stays the same between releases. The common ones:</p><div class="table-wrap"><table>
+            <thead><tr><th>Code</th><th>Exit code</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>name_taken</code></td><td><code>6</code></td><td>An item with that name is already there</td></tr>
+              <tr><td><code>version_conflict</code></td><td><code>6</code></td><td>The file changed since the version given with <code>--if-version</code></td></tr>
+              <tr><td><code>not_empty</code></td><td><code>6</code></td><td>The folder isn't empty</td></tr>
+              <tr><td><code>busy</code></td><td><code>7</code></td><td>The item is still being changed</td></tr>
+              <tr><td><code>space_moving</code></td><td><code>7</code></td><td>The space is being moved to another storage location</td></tr>
+              <tr><td><code>storage_unavailable</code></td><td><code>7</code></td><td>The disk or storage service doesn't answer</td></tr>
+              <tr><td><code>read_only</code></td><td><code>5</code></td><td>The space is read-only</td></tr>
+              <tr><td><code>token_permission</code></td><td><code>5</code></td><td>The API token lacks the permission</td></tr>
+              <tr><td><code>too_many_items</code></td><td><code>2</code></td><td>More items than one request takes</td></tr>
+              <tr><td><code>content_search_off</code></td><td><code>6</code></td><td>Search inside files is off</td></tr>
             </tbody>
           </table></div>
 <h2 id="profiles">Profiles</h2>

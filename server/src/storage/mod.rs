@@ -268,7 +268,7 @@ impl From<std::io::Error> for crate::error::AppError {
     fn from(e: std::io::Error) -> Self {
         if let Some(se) = e.get_ref().and_then(|inner| inner.downcast_ref::<StorageError>()) {
             tracing::warn!("{se}");
-            return Self::new(axum::http::StatusCode::SERVICE_UNAVAILABLE, se.text());
+            return Self::new(axum::http::StatusCode::SERVICE_UNAVAILABLE, se.text()).with_code("storage_unavailable");
         }
         Self::internal(e)
     }

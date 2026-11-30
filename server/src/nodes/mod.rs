@@ -811,6 +811,8 @@ mod tests {
                 owner: None,
                 tags: None,
                 content: None,
+                limit: None,
+                after: None,
             };
             async move {
                 let Json(r) = search(State(st), amy, Query(q)).await.unwrap();

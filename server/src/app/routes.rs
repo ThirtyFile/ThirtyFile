@@ -137,6 +137,7 @@ fn file_api() -> Router<AppState> {
         .route("/files/{id}/content", get(files::content))
         .route("/files/{id}/content/{name}", get(files::content_named))
         .route("/files/{id}/versions", get(versions::list))
+        .route("/files/{id}/text", get(crate::contentsearch::file_text))
         .route("/files/{id}/versions/{version}/content", get(versions::content))
         .route("/download", get(downloads::download).post(downloads::create_download_link))
         .route("/download/{link}", get(downloads::download_by_link))

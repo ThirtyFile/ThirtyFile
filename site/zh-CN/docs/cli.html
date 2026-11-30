@@ -137,7 +137,9 @@ tfile files archive create Reports Archive
 tfile files versions list Reports/q3.pdf
 tfile files trash Reports/old.txt --force
 tfile trash list
-tfile trash restore id:4f2c…</code></pre><ul>
+tfile trash restore id:4f2c…
+tfile files text get Reports/q3.docx</code></pre><ul>
+  <li><code>files text get</code> 返回为文件内搜索从文档读出的文字（需管理员开启文件内搜索），代理不用下载、打开文件就能读取内容。</li>
   <li><code>files download</code> 下载文件夹时会保存为 ZIP 文件。</li>
   <li><code>files upload</code> 目前只能上传文件，还不能上传文件夹。连接中断时，会在同一次运行中续传。</li>
   <li>命令来自服务器的 API 说明，登录时保存。服务器更新后，运行 <code>tfile auth whoami</code> 获取新命令。</li>
@@ -153,7 +155,7 @@ tfile trash restore id:4f2c…</code></pre><ul>
 tfile files upload q3.pdf Reports --on-conflict keep
 tfile files content update Reports/notes.txt notes.txt --if-version 1790000000</code></pre><p>API 令牌不能永久删除、清空回收站、分享或使用控制面板。</p>
 <h2 id="output">输出和退出码</h2>
-<p>结果以 JSON 写到标准输出，消息和错误写到标准错误。列表格式为 <code>{"items": […], "next": …}</code>，每页 50 项。搜索最多返回 300 项，超过时标记 <code>"truncated": true</code>。</p><pre><code>tfile files list Reports --limit 20
+<p>结果以 JSON 写到标准输出，消息和错误写到标准错误。列表格式为 <code>{"items": […], "next": …}</code>，每页 50 项。搜索也一页一页返回。</p><pre><code>tfile files list Reports --limit 20
 tfile files list Reports --limit 20 --cursor "…"
 tfile files list Reports --all</code></pre><p>错误格式为 <code>{"error": {"code": …, "message": …}}</code>，退出码表示错误类型：</p><div class="table-wrap"><table>
             <thead><tr><th>退出码</th><th>含义</th></tr></thead>
@@ -168,6 +170,21 @@ tfile files list Reports --all</code></pre><p>错误格式为 <code>{"error": {"
               <tr><td><code>7</code></td><td>稍后再试</td></tr>
               <tr><td><code>9</code></td><td>只完成了一部分</td></tr>
               <tr><td><code>10</code></td><td>需要 <code>--force</code></td></tr>
+            </tbody>
+          </table></div>
+<p>错误的 <code>code</code> 比退出码更详细，而且各版本之间不变。常见的有：</p><div class="table-wrap"><table>
+            <thead><tr><th>代码</th><th>退出码</th><th>含义</th></tr></thead>
+            <tbody>
+              <tr><td><code>name_taken</code></td><td><code>6</code></td><td>那里已有同名项目</td></tr>
+              <tr><td><code>version_conflict</code></td><td><code>6</code></td><td>文件已不是 <code>--if-version</code> 指定的版本</td></tr>
+              <tr><td><code>not_empty</code></td><td><code>6</code></td><td>文件夹不是空的</td></tr>
+              <tr><td><code>busy</code></td><td><code>7</code></td><td>项目还在更改中</td></tr>
+              <tr><td><code>space_moving</code></td><td><code>7</code></td><td>空间正在迁移到其他存储位置</td></tr>
+              <tr><td><code>storage_unavailable</code></td><td><code>7</code></td><td>磁盘或存储服务没有响应</td></tr>
+              <tr><td><code>read_only</code></td><td><code>5</code></td><td>空间是只读的</td></tr>
+              <tr><td><code>token_permission</code></td><td><code>5</code></td><td>API 令牌缺少权限</td></tr>
+              <tr><td><code>too_many_items</code></td><td><code>2</code></td><td>超过一次请求能处理的项目数</td></tr>
+              <tr><td><code>content_search_off</code></td><td><code>6</code></td><td>文件内搜索已关闭</td></tr>
             </tbody>
           </table></div>
 <h2 id="profiles">配置</h2>

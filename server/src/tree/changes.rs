@@ -136,7 +136,7 @@ pub async fn refuse_busy(conn: &mut SqliteConnection, node_id: &str) -> AppResul
     .fetch_one(conn)
     .await?;
     if busy {
-        return Err(AppError::conflict("This item is still being changed. Try again in a moment."));
+        return Err(AppError::conflict("This item is still being changed. Try again in a moment.").with_code("busy"));
     }
     Ok(())
 }

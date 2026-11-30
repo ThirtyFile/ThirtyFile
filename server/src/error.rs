@@ -45,6 +45,14 @@ impl AppError {
     pub fn conflict(m: impl Into<String>) -> Self {
         Self::new(StatusCode::CONFLICT, m)
     }
+    /// A name already taken where the item would go (`name_taken`)
+    pub fn name_taken(m: impl Into<String>) -> Self {
+        Self::conflict(m).with_code("name_taken")
+    }
+    /// More items than one request takes (`too_many_items`)
+    pub fn too_many_items(m: impl Into<String>) -> Self {
+        Self::bad_request(m).with_code("too_many_items")
+    }
     /// An unexpected failure: its text goes to the server log under the request's id; the person is told a server error
     /// occurred, and the error log records what kind of failure it was (the text can name files and paths)
     pub fn internal<E: std::fmt::Display + 'static>(e: E) -> Self {
@@ -96,7 +104,9 @@ impl From<sqlx::Error> for AppError {
         if let sqlx::Error::Database(db) = &e
             && db.is_unique_violation()
         {
-            return Self::conflict(unique_violation(db.message()));
+            let message = unique_violation(db.message());
+            // An item's name taken in its folder: the code tells programs so (the other clashes have none)
+            return if message == NAME_TAKEN { Self::name_taken(message) } else { Self::conflict(message) };
         }
         Self::internal(e)
     }
@@ -105,11 +115,13 @@ impl From<sqlx::Error> for AppError {
 /// What a unique constraint violation means, by the table it is on. SQLite names the columns ("UNIQUE constraint failed:
 /// users.username"), or the index when it is on an expression ("... failed: index 'nodes_name_uq'"). Callers that
 /// expect a clash with something more specific check for it themselves.
+const NAME_TAKEN: &str = "An item with the same name already exists";
+
 fn unique_violation(message: &str) -> &'static str {
     let what = message.rsplit_once("failed: ").map_or("", |(_, w)| w).trim_start_matches("index '");
     let table = what.split(['.', '\'']).next().unwrap_or_default();
     match table {
-        "nodes" | "nodes_name_uq" => "An item with the same name already exists",
+        "nodes" | "nodes_name_uq" => NAME_TAKEN,
         "users" => "Username already exists",
         "groups" => "A group with this name already exists",
         _ => "This already exists",
@@ -196,9 +208,12 @@ mod tests {
         };
         let e = clash("UPDATE users SET username = 'AMY' WHERE id = ?", ben.id.to_string()).await;
         assert_eq!((e.status, e.message.as_str()), (StatusCode::CONFLICT, "Username already exists"));
+        assert_eq!(e.code, None);
         env.folder(&amy, amy.root(), "Docs").await;
         let other = env.file(&amy, amy.root(), "other").await;
         let e = clash("UPDATE nodes SET name = 'DOCS' WHERE id = ?", other).await;
         assert_eq!((e.status, e.message.as_str()), (StatusCode::CONFLICT, "An item with the same name already exists"));
+        // An item's name taken has a code programs can tell; a username taken has none
+        assert_eq!(e.code, Some("name_taken"));
     }
 }

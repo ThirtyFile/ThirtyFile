@@ -185,6 +185,16 @@ async fn files_are_worked_with_from_the_command_line() {
     assert_eq!(names(&rest), ["note.txt"]);
     assert_eq!(names(&t.run(&["files", "list", "Reports", "--limit", "1", "--all"]).ok()).len(), 3);
     assert_eq!(names(&t.run(&["files", "search", "note", "--in", "/My files/Reports"]).ok()), ["note.txt"]);
+    // Search a page at a time, and all of it
+    let first = t.run(&["files", "search", "txt", "--limit", "1"]).ok();
+    assert_eq!(names(&first).len(), 1);
+    assert!(first["next"].is_string(), "{first}");
+    let all = t.run(&["files", "search", "txt", "--limit", "1", "--all"]).ok();
+    let mut found = names(&all);
+    found.sort();
+    assert_eq!(found, ["empty.txt", "note.txt"]);
+    // The text read for search inside files: refused with a code while that is off
+    t.run(&["files", "text", "get", "Reports/note.txt"]).fails(6, "content_search_off");
 
     // The same name again: refused unless a choice is made
     t.run(&["files", "upload", "note.txt", "Reports"]).fails(6, "conflict");
@@ -207,7 +217,7 @@ async fn files_are_worked_with_from_the_command_line() {
     let info = t.run(&["files", "get", "Reports/note.txt"]).ok();
     let (id, version) = (info["node"]["id"].as_str().unwrap().to_string(), info["node"]["updated_at"].to_string());
     let by_id = format!("id:{id}");
-    t.run_with("second\n", &["files", "content", "update", &by_id, "-", "--if-version", "1"]).fails(6, "conflict");
+    t.run_with("second\n", &["files", "content", "update", &by_id, "-", "--if-version", "1"]).fails(6, "version_conflict");
     t.run_with("second\n", &["files", "content", "update", &by_id, "-", "--if-version", &version]).ok();
     assert_eq!(t.run(&["files", "download", &by_id, "-o", "-"]).out, "second\n");
     let versions = t.run(&["files", "versions", "list", &by_id]).ok();

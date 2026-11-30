@@ -69,6 +69,11 @@ impl Error {
         };
         let message = body["error"].as_str().map(str::to_string).unwrap_or_else(|| format!("The server answered with status {status}"));
         let code = body["code"].as_str().unwrap_or(code);
+        // Some codes say more than their status: what is busy or out of reach for now is worth trying again later
+        let exit = match code {
+            "busy" | "space_moving" | "storage_unavailable" => Exit::Later,
+            _ => exit,
+        };
         Error { code: code.into(), message, status: Some(status), exit }
     }
 
@@ -99,5 +104,10 @@ mod tests {
         for (status, exit) in [(401, Exit::Auth), (404, Exit::NotFound), (409, Exit::Conflict), (429, Exit::Later), (503, Exit::Later), (500, Exit::Failed)] {
             assert_eq!(Error::answered(status, b"<html>").exit, exit, "{status}");
         }
+        // A busy item is worth trying again later, though it answers 409; a taken name is a conflict
+        let busy = Error::answered(409, br#"{"error":"This item is still being changed. Try again in a moment.","code":"busy"}"#);
+        assert_eq!((busy.exit, busy.code.as_str()), (Exit::Later, "busy"));
+        let taken = Error::answered(409, br#"{"error":"\"a.txt\" already exists","code":"name_taken"}"#);
+        assert_eq!((taken.exit, taken.code.as_str()), (Exit::Conflict, "name_taken"));
     }
 }

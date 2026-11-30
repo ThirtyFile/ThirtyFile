@@ -137,7 +137,9 @@ tfile files archive create Reports Archive
 tfile files versions list Reports/q3.pdf
 tfile files trash Reports/old.txt --force
 tfile trash list
-tfile trash restore id:4f2c…</code></pre><ul>
+tfile trash restore id:4f2c…
+tfile files text get Reports/q3.docx</code></pre><ul>
+  <li><code>files text get</code> 回傳為檔案內搜尋從文件讀出的文字（需管理員開啟檔案內搜尋），代理不必下載、開啟檔案就能讀取內容。</li>
   <li><code>files download</code> 下載資料夾時會存成 ZIP 檔。</li>
   <li><code>files upload</code> 目前只能上傳檔案，還不能上傳資料夾。連線中斷時，會在同一次執行中續傳。</li>
   <li>指令來自伺服器的 API 說明，登入時儲存。伺服器更新後，執行 <code>tfile auth whoami</code> 取得新指令。</li>
@@ -153,7 +155,7 @@ tfile trash restore id:4f2c…</code></pre><ul>
 tfile files upload q3.pdf Reports --on-conflict keep
 tfile files content update Reports/notes.txt notes.txt --if-version 1790000000</code></pre><p>API 權杖不能永久刪除、清空垃圾桶、分享或使用控制台。</p>
 <h2 id="output">輸出和結束碼</h2>
-<p>結果以 JSON 寫到標準輸出，訊息和錯誤寫到標準錯誤。清單的格式是 <code>{"items": […], "next": …}</code>，每頁 50 筆。搜尋最多回傳 300 筆，超過時標示 <code>"truncated": true</code>。</p><pre><code>tfile files list Reports --limit 20
+<p>結果以 JSON 寫到標準輸出，訊息和錯誤寫到標準錯誤。清單的格式是 <code>{"items": […], "next": …}</code>，每頁 50 筆。搜尋也一頁一頁回傳。</p><pre><code>tfile files list Reports --limit 20
 tfile files list Reports --limit 20 --cursor "…"
 tfile files list Reports --all</code></pre><p>錯誤的格式是 <code>{"error": {"code": …, "message": …}}</code>，結束碼表示錯誤的類型：</p><div class="table-wrap"><table>
             <thead><tr><th>結束碼</th><th>意義</th></tr></thead>
@@ -168,6 +170,21 @@ tfile files list Reports --all</code></pre><p>錯誤的格式是 <code>{"error":
               <tr><td><code>7</code></td><td>稍後再試</td></tr>
               <tr><td><code>9</code></td><td>只完成一部分</td></tr>
               <tr><td><code>10</code></td><td>需要 <code>--force</code></td></tr>
+            </tbody>
+          </table></div>
+<p>錯誤的 <code>code</code> 比結束碼更詳細，而且各版本之間不變。常見的有：</p><div class="table-wrap"><table>
+            <thead><tr><th>代碼</th><th>結束碼</th><th>意思</th></tr></thead>
+            <tbody>
+              <tr><td><code>name_taken</code></td><td><code>6</code></td><td>那裡已有同名項目</td></tr>
+              <tr><td><code>version_conflict</code></td><td><code>6</code></td><td>檔案已不是 <code>--if-version</code> 指定的版本</td></tr>
+              <tr><td><code>not_empty</code></td><td><code>6</code></td><td>資料夾不是空的</td></tr>
+              <tr><td><code>busy</code></td><td><code>7</code></td><td>項目還在變更中</td></tr>
+              <tr><td><code>space_moving</code></td><td><code>7</code></td><td>空間正在搬到其他儲存位置</td></tr>
+              <tr><td><code>storage_unavailable</code></td><td><code>7</code></td><td>磁碟或儲存服務沒有回應</td></tr>
+              <tr><td><code>read_only</code></td><td><code>5</code></td><td>空間是唯讀的</td></tr>
+              <tr><td><code>token_permission</code></td><td><code>5</code></td><td>API 權杖缺少權限</td></tr>
+              <tr><td><code>too_many_items</code></td><td><code>2</code></td><td>超過一次請求能處理的項目數</td></tr>
+              <tr><td><code>content_search_off</code></td><td><code>6</code></td><td>檔案內搜尋已關閉</td></tr>
             </tbody>
           </table></div>
 <h2 id="profiles">設定檔</h2>

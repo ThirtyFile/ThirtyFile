@@ -32,7 +32,8 @@ tfile schema files move                       # its arguments, flags, permission
 ## Read the results
 
 - Results are JSON on stdout. Lists are `{"items": [...], "next": ...}`: pass `next` to `--cursor` for the next page, or use `--all`. Keep pages small (`--limit`).
-- Errors are JSON on stderr: `{"error": {"code": "...", "message": "..."}}`.
+- Errors are JSON on stderr: `{"error": {"code": "...", "message": "..."}}`. The `code` is stable: `name_taken`, `version_conflict` (read the file again), `busy` and `storage_unavailable` (retry later), `read_only`, `token_permission`, `not_empty`, `too_many_items`.
+- To read a document without downloading it, `tfile files text get <path>` returns the text read for search inside files (only when an administrator turned that on; `content_search_off` otherwise). Searches come a page at a time, as lists do.
 
 | Exit code | Meaning | What to do |
 | --- | --- | --- |

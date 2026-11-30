@@ -223,7 +223,9 @@ pub async fn drive_busy(conn: &mut SqliteConnection, drive_id: &str) -> Result<b
 /// Refuses a change to a space that is being moved (deleting it, say)
 pub async fn refuse_busy(conn: &mut SqliteConnection, drive_id: &str) -> AppResult<()> {
     if drive_busy(conn, drive_id).await? {
-        return Err(AppError::conflict("This space is being moved to another storage location. Wait until the move finishes, or cancel it."));
+        return Err(
+            AppError::conflict("This space is being moved to another storage location. Wait until the move finishes, or cancel it.").with_code("space_moving")
+        );
     }
     Ok(())
 }

@@ -110,6 +110,7 @@ fn group_about(words: &str) -> &'static str {
         "files recent" => "Files opened or changed lately",
         "files shared" => "What others shared with you",
         "files tags" => "The tags on items",
+        "files text" => "The text read from files for search inside them",
         "files uploads" => "Uploads in progress",
         "files versions" => "Earlier versions of a file",
         "jobs" => "Long tasks",

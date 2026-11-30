@@ -509,13 +509,13 @@ impl<'tx, 'db> TrashAccess<'tx, 'db> {
 
 /// A read-only space can be browsed, downloaded and shared
 pub fn read_only_space() -> AppError {
-    AppError::forbidden("This space is read-only")
+    AppError::forbidden("This space is read-only").with_code("read_only")
 }
 
 /// Why the space of `n` can't be changed: it is read-only, or being moved to another storage location
 pub fn read_only_error(n: &Node) -> AppError {
     if n.space_moving {
-        AppError::forbidden("This space is being moved to another storage location. It is read-only until the move finishes.")
+        AppError::forbidden("This space is being moved to another storage location. It is read-only until the move finishes.").with_code("space_moving")
     } else {
         read_only_space()
     }

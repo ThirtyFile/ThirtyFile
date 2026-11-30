@@ -137,7 +137,9 @@ tfile files archive create Reports Archive
 tfile files versions list Reports/q3.pdf
 tfile files trash Reports/old.txt --force
 tfile trash list
-tfile trash restore id:4f2c…</code></pre><ul>
+tfile trash restore id:4f2c…
+tfile files text get Reports/q3.docx</code></pre><ul>
+  <li><code>files text get</code> は、管理者がファイル内の検索をオンにしている場合に、文書から読み取ったテキストを返します。エージェントはファイルをダウンロードして開かずに内容を読めます。</li>
   <li><code>files download</code> はフォルダーを ZIP ファイルとして保存します。</li>
   <li><code>files upload</code> で送れるのはファイルだけで、フォルダーはまだ送れません。接続が切れても、同じ実行の中で再開します。</li>
   <li>コマンドはサーバーの API の説明から作られ、サインイン時に保存されます。サーバーの更新後は <code>tfile auth whoami</code> で新しいコマンドを取得します。</li>
@@ -153,7 +155,7 @@ tfile trash restore id:4f2c…</code></pre><ul>
 tfile files upload q3.pdf Reports --on-conflict keep
 tfile files content update Reports/notes.txt notes.txt --if-version 1790000000</code></pre><p>API トークンでは、完全な削除、ごみ箱を空にする操作、共有、コントロールパネルの利用はできません。</p>
 <h2 id="output">出力と終了コード</h2>
-<p>結果は JSON で標準出力に、メッセージとエラーは標準エラーに出力します。一覧は <code>{"items": […], "next": …}</code> で 1 ページ 50 件です。検索は最大 300 件を返し、それより多いと <code>"truncated": true</code> になります。</p><pre><code>tfile files list Reports --limit 20
+<p>結果は JSON で標準出力に、メッセージとエラーは標準エラーに出力します。一覧は <code>{"items": […], "next": …}</code> で 1 ページ 50 件です。検索も 1 ページずつ返します。</p><pre><code>tfile files list Reports --limit 20
 tfile files list Reports --limit 20 --cursor "…"
 tfile files list Reports --all</code></pre><p>エラーは <code>{"error": {"code": …, "message": …}}</code> で、終了コードが種類を示します。</p><div class="table-wrap"><table>
             <thead><tr><th>終了コード</th><th>意味</th></tr></thead>
@@ -168,6 +170,21 @@ tfile files list Reports --all</code></pre><p>エラーは <code>{"error": {"cod
               <tr><td><code>7</code></td><td>後でもう一度</td></tr>
               <tr><td><code>9</code></td><td>一部だけ完了</td></tr>
               <tr><td><code>10</code></td><td><code>--force</code> が必要</td></tr>
+            </tbody>
+          </table></div>
+<p>エラーの <code>code</code> は終了コードより詳しく、リリースをまたいで変わりません。よく使うもの：</p><div class="table-wrap"><table>
+            <thead><tr><th>コード</th><th>終了コード</th><th>意味</th></tr></thead>
+            <tbody>
+              <tr><td><code>name_taken</code></td><td><code>6</code></td><td>同じ名前の項目がすでにある</td></tr>
+              <tr><td><code>version_conflict</code></td><td><code>6</code></td><td><code>--if-version</code> で指定したバージョンからファイルが変わった</td></tr>
+              <tr><td><code>not_empty</code></td><td><code>6</code></td><td>フォルダーが空ではない</td></tr>
+              <tr><td><code>busy</code></td><td><code>7</code></td><td>項目がまだ変更中</td></tr>
+              <tr><td><code>space_moving</code></td><td><code>7</code></td><td>スペースを別の保存場所へ移動中</td></tr>
+              <tr><td><code>storage_unavailable</code></td><td><code>7</code></td><td>ディスクまたはストレージサービスが応答しない</td></tr>
+              <tr><td><code>read_only</code></td><td><code>5</code></td><td>スペースが読み取り専用</td></tr>
+              <tr><td><code>token_permission</code></td><td><code>5</code></td><td>API トークンに権限がない</td></tr>
+              <tr><td><code>too_many_items</code></td><td><code>2</code></td><td>1 回のリクエストで扱える数を超えている</td></tr>
+              <tr><td><code>content_search_off</code></td><td><code>6</code></td><td>ファイル内の検索がオフ</td></tr>
             </tbody>
           </table></div>
 <h2 id="profiles">プロファイル</h2>

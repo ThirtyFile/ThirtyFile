@@ -150,7 +150,7 @@ pub(super) async fn step(st: &AppState) -> AppResult<bool> {
 }
 
 /// What a file's content is now, for telling whether it was read already
-async fn stamp_of(conn: &mut SqliteConnection, id: &str) -> AppResult<Option<String>> {
+pub(super) async fn stamp_of(conn: &mut SqliteConnection, id: &str) -> AppResult<Option<String>> {
     let row: Option<(String,)> =
         sqlx::query_as("SELECT COALESCE(blob_hash, 'f' || COALESCE(fs_size, 0) || '-' || COALESCE(fs_mtime_ns, 0)) FROM nodes WHERE id = ?")
             .bind(id)
