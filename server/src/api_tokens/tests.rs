@@ -18,6 +18,7 @@ use crate::{
 const READ: &[&str] = &["files.read"];
 const WRITE: &[&str] = &["files.read", "files.write"];
 const TRASH: &[&str] = &["files.read", "files.write", "files.trash"];
+const PURGE: &[&str] = &["files.read", "files.write", "files.trash", "files.purge"];
 
 fn addr() -> ConnectInfo<SocketAddr> {
     ConnectInfo("203.0.113.9:5000".parse().unwrap())
@@ -109,7 +110,7 @@ async fn each_permission_opens_its_operations_and_no_others() {
     let admin = env.admin().await;
     let app = router(env.st.clone());
     let mut refusals = 0;
-    for granted in [READ, WRITE, TRASH] {
+    for granted in [READ, WRITE, TRASH, PURGE] {
         let (token, _) = token(&env, &admin, granted).await;
         for o in OPERATIONS {
             // (answered without signing in at all; and the token stopping itself comes last)
@@ -119,15 +120,18 @@ async fn each_permission_opens_its_operations_and_no_others() {
             let (status, body) = send(&app, o.method, &sample(o.path), &bearer(&token), None).await;
             let name = format!("{} with {granted:?}", o.id);
             let covered = o.permission == Permission::Any || granted.contains(&o.permission.name());
-            if o.level == Level::Direct && covered {
+            if o.level == Level::Approval && covered {
+                // Kept for the owner to approve (approvals.rs)
+                assert_eq!(status, StatusCode::ACCEPTED, "{name}: {body}");
+                assert_eq!(body["approval"]["stage"], "waiting", "{name}: {body}");
+            } else if covered {
                 assert_ne!(status, StatusCode::UNAUTHORIZED, "{name}");
                 assert!(!["token_permission", "approval_required"].contains(&body["code"].as_str().unwrap_or_default()), "{name}: {body}");
             } else {
                 assert_eq!(status, StatusCode::FORBIDDEN, "{name}");
                 // (an answer to HEAD has no body)
                 if o.method != "HEAD" {
-                    let code = if o.level == Level::Approval { "approval_required" } else { "token_permission" };
-                    assert_eq!(body["code"], code, "{name}: {body}");
+                    assert_eq!(body["code"], "token_permission", "{name}: {body}");
                 }
                 refusals += 1;
             }

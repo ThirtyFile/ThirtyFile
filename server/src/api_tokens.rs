@@ -100,8 +100,8 @@ pub struct CreateReq {
 /// The permissions asked for, as they are stored: each one builds on the one before it, as restoring from the trash
 /// changes files and changing them needs seeing them
 fn permissions(asked: &[String]) -> AppResult<String> {
-    const STEPS: [Permission; 3] = [Permission::FilesRead, Permission::FilesWrite, Permission::FilesTrash];
-    let refused = || AppError::bad_request("Choose what the API token may do: read files, also change them, or also move them to the trash");
+    const STEPS: [Permission; 4] = [Permission::FilesRead, Permission::FilesWrite, Permission::FilesTrash, Permission::FilesPurge];
+    let refused = || AppError::bad_request("Choose what the API token may do: read files, also change them, also move them to the trash, or also delete for good");
     let mut chosen = Vec::new();
     for name in asked {
         let permission = Permission::parse(name).filter(|p| STEPS.contains(p)).ok_or_else(refused)?;

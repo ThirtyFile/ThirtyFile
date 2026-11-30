@@ -71,6 +71,11 @@ pub(super) const TEXTS: &[(Text, &str)] = &[
     (AppPasswordReadOnly, "只能读取文件"),
     (AppPasswordReadWrite, "读取并更改文件"),
     (ApiTokenSubject, "你的账号创建了 API 令牌“{name}”"),
+    (ApprovalSubject, "API 令牌“{name}”请求你批准"),
+    (
+        ApprovalBody,
+        "API 令牌“{name}”请求：{summary}。\n\n请在十分钟内打开 {link} 查看它会更改什么，然后批准或拒绝。如果你不知道这个请求，请拒绝它，并到账号菜单的“API 令牌”移除这个令牌。\n",
+    ),
     (ApiTokenBody, "你的账号刚刚创建了 API 令牌“{name}”，来源地址 {ip}。\n\n如果不是你创建的，请在账号菜单的“API 令牌”中移除它，并修改你的密码。\n"),
     // New sign-in method
     (SignInMethodSubject, "你的账号关联了 {provider} 账号"),

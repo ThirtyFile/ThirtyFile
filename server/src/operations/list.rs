@@ -2,7 +2,7 @@
 
 use super::{Cli, Header, Kind, Level, Operation, Permission};
 #[cfg(test)]
-use crate::{api_tokens, archive, contentsearch, downloads, drives, files, jobs, nodes, paths, pdf, signin, tags, thumbnails, upload, versions};
+use crate::{api_tokens, approvals, archive, contentsearch, downloads, drives, files, jobs, nodes, paths, pdf, signin, tags, thumbnails, upload, versions};
 
 /// An operation's arguments on a command line: the positional ones, and which fields name items
 const fn args(positional: &'static [&'static str], items: &'static [&'static str]) -> Cli {
@@ -54,6 +54,7 @@ pub const OPERATIONS: &[Operation] = &[
     op!(GET "/spec" => super::spec, "spec.get", Support, Any, "Get this description of the operations"),
     op!(GET "/auth/me" => signin::me, "auth.me", Support, Any, "Get the account the request is signed in as"),
     op!(DELETE "/auth/token" => api_tokens::revoke_own, "auth.token.revoke", Support, Any, "Stop the API token the request signs in with"),
+    op!(GET "/approvals/{id}" => approvals::get, "approvals.get", Command, Any, "Get where an approval stands, and the result once it ran", cli: args(&["id"], &[])),
     op!(GET "/jobs/{id}" => jobs::get, "jobs.get", Command, Any, "Get the progress and result of a long task", cli: args(&["id"], &[])),
     // ───── Spaces, files and folders ─────
     op!(GET "/drives" => drives::list, "spaces.list", Command, FilesRead, "List the spaces the account can open"),

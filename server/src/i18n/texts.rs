@@ -121,6 +121,8 @@ texts! {
     AppPasswordReadWrite = "read and change files",
     ApiTokenSubject = "An API token “{name}” was created for your account",
     ApiTokenBody = "The API token “{name}” was just created for your account, from {ip}.\n\nIf you didn't create it, remove it under API tokens in the account menu and change your password.\n",
+    ApprovalSubject = "The API token “{name}” asks for your approval",
+    ApprovalBody = "The API token “{name}” asks to: {summary}.\n\nOpen {link} within ten minutes to see what it would change, and approve or refuse. If you don't know this request, refuse it and remove the token under API tokens in the account menu.\n",
 
     // ───── New sign-in method ─────
     SignInMethodSubject = "A {provider} account was linked to your account",

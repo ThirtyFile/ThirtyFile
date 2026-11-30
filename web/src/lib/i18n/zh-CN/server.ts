@@ -1262,4 +1262,13 @@ export default {
   "Waiting for the sign-in to be approved in the browser": "正在等待在浏览器中批准登录",
   "The sign-in was denied in the browser": "登录已在浏览器中被拒绝",
   "No sign-in is waiting with this code. Check it, or start again on the command line.": "没有使用这个代码等待中的登录。请检查代码，或在命令行重新开始。",
+  "Choose what the API token may do: read files, also change them, also move them to the trash, or also delete for good": "选择 API 令牌能做什么：读取文件、也能更改、也能移到回收站，或也能永久删除",
+  "The request is too large to wait for an approval": "请求太大，无法等待批准",
+  "Five approvals of this API token are waiting already: answer them first": "这个 API 令牌已有五个批准请求在等待：请先回应它们",
+  "This approval doesn't exist, or ended more than ten minutes ago": "这个批准请求不存在，或已结束超过十分钟",
+  "This approval was answered already, or it expired": "这个批准请求已回应过，或已过期",
+  "An API token can't approve": "API 令牌不能批准",
+  "An API token can't refuse": "API 令牌不能拒绝",
+  "The API token was removed or has expired meanwhile": "API 令牌在此期间已被移除或过期",
+  "Something it names changed after it was asked for: it didn't run. Ask again.": "它指定的项目在请求之后有变动：没有执行。请重新请求。",
 } satisfies Record<string, string>;

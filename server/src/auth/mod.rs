@@ -263,6 +263,10 @@ async fn session_user(parts: &mut Parts, st: &AppState) -> Result<User, AppError
         user.session_id = None;
         return Ok(user);
     }
+    // A request its owner approved runs as the token that asked (approvals.rs); the extension is the server's own
+    if let Some(api_tokens::Approving::Run { token, approved_by }) = parts.extensions.get::<api_tokens::Approving>().cloned() {
+        return api_tokens::authenticate_approved(parts, st, &token, &approved_by).await;
+    }
     // App passwords and API tokens only count on the registered operations (operations/); elsewhere the header is ignored
     if parts.extensions.get::<app_passwords::AllowAppPasswords>().is_some()
         && let Some(credential) = app_passwords::credential(&parts.headers)

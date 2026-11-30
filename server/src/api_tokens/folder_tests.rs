@@ -98,6 +98,7 @@ struct World {
     shared: String,
     upload: String,
     job: String,
+    approval: String,
     link: String,
 }
 
@@ -175,6 +176,16 @@ async fn world(env: &TestEnv) -> World {
         .unwrap()
         .to_string();
 
+    // An approval another token of the account waits for (approvals.rs)
+    let purge = {
+        let body = json!({ "name": "Purge", "permissions": ["files.read", "files.write", "files.trash", "files.purge"], "password": testutil::password() });
+        let addr = ConnectInfo::<SocketAddr>("203.0.113.9:5000".parse().unwrap());
+        let Json(v) = create(State(env.st.clone()), amy.clone(), addr, HeaderMap::new(), Json(serde_json::from_value(body).unwrap())).await.unwrap();
+        v["token"].as_str().unwrap().to_string()
+    };
+    let asked = json_call(&app, &purge, "POST", "/api/trash/delete", Some(json!({ "ids": [&out_trashed] }))).await;
+    assert_eq!(asked.status, StatusCode::ACCEPTED, "{}", asked.text);
+    let approval = asked.json()["approval"]["id"].as_str().unwrap().to_string();
     let token = make_token(env, &amy, Some(&folder)).await;
     let spare = make_token(env, &amy, Some(&folder)).await;
     let secrets = vec![
@@ -189,6 +200,7 @@ async fn world(env: &TestEnv) -> World {
         shared.clone(),
         upload.clone(),
         job.clone(),
+        approval.clone(),
         "OUT-".into(),
         "BEN-".into(),
     ];
@@ -214,6 +226,7 @@ async fn world(env: &TestEnv) -> World {
         shared,
         upload,
         job,
+        approval,
         link,
     }
 }
@@ -263,6 +276,7 @@ fn cases(w: &World, id: &str) -> Option<Vec<Case>> {
         "auth.me" => vec![get("/api/auth/me".into(), Done)],
         "auth.token.revoke" => vec![Case { method: "DELETE", uri: "/api/auth/token".into(), headers: Vec::new(), body: None, json: false, expect: Done }],
         "jobs.get" => vec![get(format!("/api/jobs/{}", w.job), Refused)],
+        "approvals.get" => vec![get(format!("/api/approvals/{}", w.approval), Refused)],
         "spaces.list" => vec![get("/api/drives".into(), Done)],
         "files.get" => vec![
             get(format!("/api/nodes/{i}"), Done),

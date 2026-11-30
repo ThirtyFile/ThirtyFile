@@ -1202,7 +1202,7 @@ export interface SsoProvider {
   label: string;
 }
 
-export type NotificationKind = "shared" | "space_full" | "access_expiring" | "app_password" | "sign_in_method" | "link_upload" | "backup" | "replica" | "access_review";
+export type NotificationKind = "shared" | "space_full" | "access_expiring" | "app_password" | "approval" | "sign_in_method" | "link_upload" | "backup" | "replica" | "access_review";
 
 /** What a notification shows; names are copied when it was made */
 export interface NotificationData {
@@ -1212,6 +1212,10 @@ export interface NotificationData {
   database?: boolean;
   /** An app password notice that is about an API token */
   api_token?: boolean;
+  /** An approval notice: the approval, and what the token asks for */
+  id?: string;
+  operation?: string;
+  summary?: string;
   /** An access review notice: how often a review is asked for */
   every_days?: number;
   /** Whether a whole space was shared ("space"), or a folder or file */
@@ -1775,7 +1779,7 @@ export interface NewAppPassword {
   app_password: AppPassword;
 }
 
-export type ApiPermission = "files.read" | "files.write" | "files.trash";
+export type ApiPermission = "files.read" | "files.write" | "files.trash" | "files.purge";
 
 /** An API token just made: the token itself is only returned this once */
 export interface NewApiToken {
@@ -1796,6 +1800,47 @@ export interface ApiToken {
   folder_id: string | null;
   /** That folder's path (`["My files", "Reports"]`); empty when it is gone or out of reach */
   folder_path: string[];
+}
+
+/** Where an approval stands (approvals.rs) */
+export type ApprovalStage = "waiting" | "running" | "done" | "failed" | "refused" | "expired";
+
+/** What an API token asks for that waits for its owner */
+export interface Approval {
+  id: string;
+  url: string;
+  stage: ApprovalStage;
+  operation: string;
+  summary: string;
+  created_at: number;
+  expires_at: number;
+  approved_by?: string;
+  result?: unknown;
+  status?: number;
+  error?: string;
+}
+
+/** An item an approval names */
+export interface ApprovalItem {
+  id: string;
+  name: string;
+  kind: "file" | "folder";
+  /** From the space down to it (for an item in the trash: where it was) */
+  path: string[];
+  in_trash: boolean;
+  files: number;
+  folders: number;
+  bytes: number;
+}
+
+/** What an approval would do, for its owner to decide */
+export interface ApprovalDetails extends Approval {
+  token: string;
+  method: string;
+  path: string;
+  parameters: unknown;
+  items: ApprovalItem[];
+  trash_items?: number;
 }
 
 /** A command line waiting to be signed in through the browser */

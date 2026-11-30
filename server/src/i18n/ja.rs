@@ -89,6 +89,11 @@ pub(super) const TEXTS: &[(Text, &str)] = &[
     (AppPasswordReadOnly, "ファイルの読み取りのみ"),
     (AppPasswordReadWrite, "ファイルの読み取りと変更"),
     (ApiTokenSubject, "アカウントに API トークン「{name}」が作成されました"),
+    (ApprovalSubject, "API トークン「{name}」が承認を求めています"),
+    (
+        ApprovalBody,
+        "API トークン「{name}」が次の操作を求めています：{summary}。\n\n10 分以内に {link} を開いて変更内容を確認し、承認または拒否してください。心当たりがない場合は拒否し、アカウントメニューの「API トークン」でこのトークンを削除してください。\n",
+    ),
     (
         ApiTokenBody,
         "あなたのアカウントに API トークン「{name}」が作成されました。作成元：{ip}。\n\n心当たりがない場合は、アカウントメニューの「API トークン」で削除し、パスワードを変更してください。\n",

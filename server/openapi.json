@@ -43,6 +43,70 @@
         ],
         "type": "object"
       },
+      "ApprovalInfo": {
+        "description": "An approval as the program and the page see it",
+        "properties": {
+          "approved_by": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expires_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "operation": {
+            "description": "The operation's id (`trash.delete`) and what it does",
+            "type": "string"
+          },
+          "result": {
+            "description": "Once it ran: the operation's own answer, and its HTTP status"
+          },
+          "stage": {
+            "$ref": "#/components/schemas/Stage"
+          },
+          "status": {
+            "format": "uint16",
+            "maximum": 65535,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "summary": {
+            "type": "string"
+          },
+          "url": {
+            "description": "The page where the owner answers, below the server's address",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "stage",
+          "operation",
+          "summary",
+          "created_at",
+          "expires_at"
+        ],
+        "type": "object"
+      },
       "ArchiveListing": {
         "properties": {
           "entries": {
@@ -2280,6 +2344,41 @@
         ],
         "type": "object"
       },
+      "Stage": {
+        "oneOf": [
+          {
+            "enum": [
+              "refused"
+            ],
+            "type": "string"
+          },
+          {
+            "const": "waiting",
+            "description": "Waiting for the owner",
+            "type": "string"
+          },
+          {
+            "const": "running",
+            "description": "Approved, running now",
+            "type": "string"
+          },
+          {
+            "const": "done",
+            "description": "It ran: `result` is the operation's answer",
+            "type": "string"
+          },
+          {
+            "const": "failed",
+            "description": "It ran and failed, or couldn't run any more: `error` says why",
+            "type": "string"
+          },
+          {
+            "const": "expired",
+            "description": "Nobody answered in time",
+            "type": "string"
+          }
+        ]
+      },
       "Tag": {
         "properties": {
           "color": {
@@ -2419,6 +2518,49 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/approvals/{id}": {
+      "get": {
+        "operationId": "approvals.get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalInfo"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Get where an approval stands, and the result once it ran",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "approvals get",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "any",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
     "/api/archive/compress": {
       "post": {
         "operationId": "files.archive.create",

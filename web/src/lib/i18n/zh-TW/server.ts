@@ -1262,4 +1262,13 @@ export default {
   "Waiting for the sign-in to be approved in the browser": "正在等候在瀏覽器中核准登入",
   "The sign-in was denied in the browser": "登入已在瀏覽器中被拒絕",
   "No sign-in is waiting with this code. Check it, or start again on the command line.": "沒有使用這個代碼等待中的登入。請檢查代碼，或在命令列重新開始。",
+  "Choose what the API token may do: read files, also change them, also move them to the trash, or also delete for good": "選擇 API 權杖能做什麼：讀取檔案、也能變更、也能移到垃圾桶，或也能永久刪除",
+  "The request is too large to wait for an approval": "要求太大，無法等候核准",
+  "Five approvals of this API token are waiting already: answer them first": "這個 API 權杖已有五個核准要求在等候：請先回應它們",
+  "This approval doesn't exist, or ended more than ten minutes ago": "這個核准要求不存在，或已結束超過十分鐘",
+  "This approval was answered already, or it expired": "這個核准要求已回應過，或已過期",
+  "An API token can't approve": "API 權杖不能核准",
+  "An API token can't refuse": "API 權杖不能拒絕",
+  "The API token was removed or has expired meanwhile": "API 權杖在這期間已被移除或過期",
+  "Something it names changed after it was asked for: it didn't run. Ask again.": "它指定的項目在要求之後有變動：沒有執行。請重新要求。",
 } satisfies Record<string, string>;
