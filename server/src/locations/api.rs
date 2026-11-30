@@ -172,6 +172,7 @@ pub async fn spaces(State(st): State<AppState>, Admin(me): Admin, Path(id): Path
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct LocationReq {
     pub(super) name: Option<String>,
     pub(super) kind: Option<String>,

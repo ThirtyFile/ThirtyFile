@@ -78,7 +78,7 @@ export function ApiTokensDialog({ onClose }: { onClose(): void }) {
           <DialogTitle>{t("API tokens")}</DialogTitle>
           <DialogDescription>
             {t(
-              "For programs and AI agents that use the API. Each token can only do what you choose here, always ends, and never changes your account or the Control panel; deleting for good and sharing wait for your approval. WebDAV and SFTP take app passwords instead.",
+              "For programs and AI agents that use the API. Each token can only do what you choose here, always ends, and never changes your account; deleting for good, sharing and most changes to the Control panel wait for your approval. WebDAV and SFTP take app passwords instead.",
             )}
           </DialogDescription>
         </DialogHeader>

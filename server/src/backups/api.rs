@@ -459,6 +459,8 @@ pub(super) async fn queue_remove(conn: &mut SqliteConnection, by: Option<i64>, b
 // ───────────── Policies ─────────────
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "BackupPolicyReq"))]
 pub struct PolicyReq {
     #[serde(default)]
     name: Option<String>,
@@ -879,6 +881,8 @@ pub async fn delete(State(st): State<AppState>, Admin(user): Admin, Path(id): Pa
 // ───────────── Backups found on a location ─────────────
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "BackupImportReq"))]
 pub struct ImportReq {
     location: String,
 }

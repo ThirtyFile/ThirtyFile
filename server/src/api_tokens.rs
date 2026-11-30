@@ -104,7 +104,7 @@ pub struct CreateReq {
 fn permissions(asked: &[String]) -> AppResult<Vec<Permission>> {
     let refused = || {
         AppError::bad_request(
-            "Choose what the API token may do: read files, also change them, also move them to the trash, or also delete for good; whether it sees or manages sharing; and whether it reads the Control panel",
+            "Choose what the API token may do: read files, also change them, also move them to the trash, or also delete for good; whether it sees or manages sharing; and whether it reads or changes the Control panel",
         )
     };
     let mut chosen = Vec::new();
@@ -226,6 +226,8 @@ pub async fn delete(
     Ok(Json(json!({ "ok": true })))
 }
 
+#[cfg(test)]
+mod admin_change_tests;
 #[cfg(test)]
 mod admin_tests;
 #[cfg(test)]

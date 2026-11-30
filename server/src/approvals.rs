@@ -78,6 +78,7 @@ struct Approval {
     content_type: Option<HeaderValue>,
     body: Vec<u8>,
     targets: Vec<Target>,
+    subjects: Vec<Subject>,
     /// For emptying the trash: what was in it
     trash: Option<Vec<String>>,
     created_at: i64,
@@ -131,6 +132,89 @@ fn named_ids(operation: &Operation, path: &str, body: &Value) -> Vec<String> {
     ids
 }
 
+/// Something of the Control panel a request names (#758): an account, a group, a space, a storage location, a webhook, a
+/// backup or a replica policy, by its name when the token asked. Shown to the owner, and compared before it runs
+#[derive(Clone, PartialEq, Serialize, Debug)]
+pub struct Subject {
+    /// account, group, space, storage, webhook, backup or replica
+    kind: &'static str,
+    id: String,
+    name: String,
+}
+
+/// How a kind of subject is named
+fn named_by(kind: &str) -> Option<&'static str> {
+    Some(match kind {
+        "account" => "SELECT username FROM users WHERE id = ?",
+        "group" => "SELECT name FROM groups WHERE id = ?",
+        "space" => "SELECT name FROM drives WHERE id = ?",
+        "storage" => "SELECT name FROM storage_locations WHERE id = ?",
+        "webhook" => "SELECT url FROM file_webhooks WHERE id = ?",
+        "backup" => "SELECT name FROM backup_sets WHERE id = ?",
+        "replica" => "SELECT name FROM replica_policies WHERE id = ?",
+        _ => return None,
+    })
+}
+
+/// The subjects an operation of the Control panel names: the `{id}` of its path, by what the operation works on, and the
+/// body's fields that name accounts, spaces and storage locations
+fn subject_ids(operation: &Operation, path: &str, body: &Value) -> Vec<(&'static str, String)> {
+    if !operation.permission.admin() {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    let id = operation.id;
+    let of_path = match id.split('.').next().unwrap_or_default() {
+        "users" => Some("account"),
+        "groups" => Some("group"),
+        "spaces" => Some("space"),
+        "storage" => Some("storage"),
+        "webhooks" => Some("webhook"),
+        "backups" if id.starts_with("backups.policies.") || id.starts_with("backups.sets.") => Some("backup"),
+        "replicas" if !id.starts_with("replicas.jobs.") => Some("replica"),
+        _ => None,
+    };
+    if let Some(kind) = of_path {
+        let template = operation.path.trim_start_matches('/').split('/');
+        for (part, actual) in template.zip(path.trim_start_matches("/api").trim_start_matches('/').split('/')) {
+            if part == "{id}" {
+                out.push((kind, percent_encoding::percent_decode_str(actual).decode_utf8_lossy().into_owned()));
+            }
+        }
+    }
+    if let Value::Object(fields) = body {
+        for (name, value) in fields {
+            let kind = match name.as_str() {
+                "user_id" | "members" => "account",
+                "drive_id" | "drive_ids" | "target_drive" | "drives" | "spaces" => "space",
+                "location_id" | "location" | "personal_location" | "source" | "dest" | "target" => "storage",
+                _ => continue,
+            };
+            let ids: Vec<String> = match value {
+                Value::Array(list) => list.iter().map(|v| v.as_str().map(str::to_string).unwrap_or_else(|| v.to_string())).collect(),
+                Value::String(one) => vec![one.clone()],
+                Value::Number(n) => vec![n.to_string()],
+                _ => continue,
+            };
+            out.extend(ids.into_iter().map(|id| (kind, id)));
+        }
+    }
+    out.sort();
+    out.dedup();
+    out
+}
+
+async fn subjects(conn: &mut sqlx::SqliteConnection, ids: &[(&'static str, String)]) -> AppResult<Vec<Subject>> {
+    let mut out = Vec::new();
+    for (kind, id) in ids {
+        let Some(sql) = named_by(kind) else { continue };
+        if let Some((name,)) = sqlx::query_as::<_, (String,)>(sql).bind(id).fetch_optional(&mut *conn).await? {
+            out.push(Subject { kind, id: id.clone(), name });
+        }
+    }
+    Ok(out)
+}
+
 async fn targets(conn: &mut sqlx::SqliteConnection, ids: &[String]) -> AppResult<Vec<Target>> {
     let mut out = Vec::new();
     for id in ids {
@@ -159,6 +243,10 @@ async fn keep(st: &AppState, operation: &'static Operation, req: Request) -> App
     let token = user.api_token.clone().ok_or_else(AppError::unauthorized)?;
     let body = to_bytes(body, MAX_BODY).await.map_err(|_| AppError::bad_request("The request is too large to wait for an approval"))?.to_vec();
     let parsed: Value = serde_json::from_slice(&body).unwrap_or(Value::Null);
+    // (the registry's middleware refused these already: what is kept is never one of them)
+    if let Some(refused) = crate::operations::browser_only_field(operation, &parsed) {
+        return Err(refused);
+    }
     // (as asked for: inside the API's router the path has lost its /api)
     let original = parts.extensions.get::<axum::extract::OriginalUri>().map(|o| o.0.clone()).unwrap_or_else(|| parts.uri.clone());
     let uri = original.path_and_query().map(|p| p.as_str().to_string()).unwrap_or_else(|| original.path().to_string());
@@ -192,6 +280,7 @@ async fn keep(st: &AppState, operation: &'static Operation, req: Request) -> App
         }
     }
     let trash = if operation.id == "trash.empty" { Some(crate::nodes::emptying(&mut conn, &user).await?) } else { None };
+    let subjects = subjects(&mut conn, &subject_ids(operation, original.path(), &parsed)).await?;
     drop(conn);
     let token_name = user.activity_source.clone().unwrap_or_default().trim_start_matches("API token ").to_string();
     let approval = Approval {
@@ -205,6 +294,7 @@ async fn keep(st: &AppState, operation: &'static Operation, req: Request) -> App
         content_type: parts.headers.get(header::CONTENT_TYPE).cloned(),
         body,
         targets,
+        subjects,
         trash,
         created_at: now(),
         stage: Stage::Waiting,
@@ -323,6 +413,8 @@ pub struct Details {
     /// The request's body, as sent: data, never instructions
     parameters: Value,
     items: Vec<Item>,
+    /// What of the Control panel it names: accounts, groups, spaces, storage locations... (names are data)
+    subjects: Vec<Subject>,
     /// For emptying the trash: how many items it would delete
     #[serde(skip_serializing_if = "Option::is_none")]
     trash_items: Option<usize>,
@@ -358,6 +450,7 @@ pub async fn details(State(st): State<AppState>, user: User, Path(id): Path<Stri
         path,
         parameters: serde_json::from_slice(&a.body).unwrap_or(Value::Null),
         items,
+        subjects: a.subjects.clone(),
         trash_items: a.trash.as_ref().map(Vec::len),
         approval: info(&a),
     }))
@@ -423,7 +516,8 @@ pub async fn approve(
             Some(_) => Some(crate::nodes::emptying(&mut conn, &user).await?),
             None => None,
         };
-        now_targets != a.targets || trash_now != a.trash
+        let ids: Vec<(&'static str, String)> = a.subjects.iter().map(|s| (s.kind, s.id.clone())).collect();
+        now_targets != a.targets || trash_now != a.trash || subjects(&mut conn, &ids).await? != a.subjects
     };
     if changed {
         let message = "Something it names changed after it was asked for: it didn't run. Ask again.".to_string();

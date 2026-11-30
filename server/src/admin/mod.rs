@@ -102,9 +102,14 @@ pub async fn list(State(st): State<AppState>, _: Admin, Query(q): Query<ListQuer
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "UserCreateReq"))]
 pub struct CreateReq {
     username: String,
-    password: String,
+    /// The first password, which the person changes when signing in. Required in the browser; an API token never sets
+    /// one: the account then signs in with single sign-on, or gets a password from an administrator in the browser
+    #[serde(default)]
+    password: Option<String>,
     #[serde(default)]
     display_name: String,
     #[serde(default = "default_role")]
@@ -154,8 +159,19 @@ pub async fn get_row(st: &AppState, id: i64) -> AppResult<UserRow> {
 pub async fn create(State(st): State<AppState>, Admin(me): Admin, Json(mut req): Json<CreateReq>) -> AppResult<Json<UserRow>> {
     let username = req.username.trim();
     validate_username(username)?;
-    validate_password(&req.password, min_password(&st))?;
     let role = UserRole::parse(&req.role)?;
+    // An API token (#758) makes no administrators and sets no password: what hands over an account stays in the browser
+    // (the registry refuses those fields before an approval is kept; this is the handler's own check)
+    let password = match (me.api_token.is_some(), req.password.take().filter(|p| !p.is_empty())) {
+        (true, Some(_)) => return Err(AppError::forbidden("An API token can't set a password").with_code("browser_only_field")),
+        (true, None) if role == UserRole::Admin => return Err(AppError::forbidden("An API token can't make an administrator").with_code("browser_only_field")),
+        (true, None) => None,
+        (false, None) => return Err(AppError::bad_request("Enter a password")),
+        (false, Some(p)) => Some(p),
+    };
+    if let Some(p) = &password {
+        validate_password(p, min_password(&st))?;
+    }
     if req.guest && (role == UserRole::Admin || req.personal_space == Some(true)) {
         return Err(AppError::bad_request("Guests can't be administrators or have My files"));
     }
@@ -163,7 +179,10 @@ pub async fn create(State(st): State<AppState>, Admin(me): Admin, Json(mut req):
     if role == UserRole::Admin {
         std::mem::take(&mut req.me).check(&st, &me).await?;
     }
-    let password_hash = hash_password(req.password.clone()).await?;
+    let password_hash = match password {
+        Some(p) => hash_password(p).await?,
+        None => crate::auth::NO_PASSWORD.to_string(),
+    };
     crate::personal::check_ahead(&st, req.personal_space, req.personal_location.as_deref()).await;
     let id = {
         let _w = st.write_lock.lock().await;
@@ -204,6 +223,8 @@ pub async fn create(State(st): State<AppState>, Admin(me): Admin, Json(mut req):
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "UserUpdateReq"))]
 pub struct UpdateReq {
     password: Option<String>,
     display_name: Option<String>,
@@ -518,7 +539,7 @@ mod tests {
     fn req(name: &str, quota: Option<i64>) -> Json<CreateReq> {
         Json(CreateReq {
             username: name.into(),
-            password: testutil::password().into(),
+            password: Some(testutil::password().into()),
             display_name: String::new(),
             role: "user".into(),
             guest: false,
@@ -676,7 +697,7 @@ mod tests {
         assert!(saved.min_password_length == 12 && saved.require_two_factor);
 
         let mut short = req("carol", None);
-        short.password = "elevenchars".into();
+        short.password = Some("elevenchars".into());
         let err = create(State(env.st.clone()), Admin(admin.clone()), short).await.map(|_| ()).unwrap_err();
         assert_eq!(err.message, "Password must be at least 12 characters");
         let amy = env.user("amy", true).await;

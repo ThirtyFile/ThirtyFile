@@ -540,6 +540,8 @@ pub async fn list(State(st): State<AppState>, _: Admin) -> AppResult<Json<MovesL
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "MoveCreateReq"))]
 pub struct CreateReq {
     drive_ids: Vec<String>,
     location_id: String,
@@ -728,6 +730,8 @@ pub async fn cancel(State(st): State<AppState>, Admin(user): Admin, Path(id): Pa
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "MoveSettingsReq"))]
 pub struct SettingsReq {
     /// Moves that run at the same time
     concurrency: i64,

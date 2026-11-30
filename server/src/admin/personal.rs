@@ -18,6 +18,8 @@ use crate::{
 };
 
 #[derive(Deserialize, Default)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "PersonalSpaceReq"))]
 pub struct AddReq {
     /// The storage location; None = the policy's (Control panel › General)
     #[serde(default)]

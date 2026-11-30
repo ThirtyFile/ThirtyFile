@@ -180,6 +180,7 @@ fn can_create_drive(st: &AppState, user: &User) -> bool {
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct CreateDriveReq {
     name: String,
     #[serde(default)]
@@ -330,6 +331,7 @@ pub async fn manageable_drive(conn: &mut SqliteConnection, user: &User, id: &str
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct UpdateDriveReq {
     name: Option<String>,
     quota_bytes: Option<i64>,
@@ -909,6 +911,7 @@ pub async fn list_groups(State(st): State<AppState>, _: Admin) -> AppResult<Json
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct GroupReq {
     name: Option<String>,
     description: Option<String>,

@@ -70,7 +70,8 @@ fn tools() -> Value {
             "title": "Find ThirtyFile operations",
             "description": "Find the operations of the ThirtyFile server for a task, such as \"move files into a folder\". Answers each \
     operation's id, summary, arguments (name, type, whether it is required, whether it names an item), permission, level, and the tool \
-    that runs it: read for one that only reads, execute for one that changes something. An empty query lists every operation briefly.",
+    that runs it: read for one that only reads, execute for one that changes something. What only a person does in the web interface \
+    is found too, with tool none and why: no tool runs it, so tell the user to do it there. An empty query lists every operation briefly.",
             "inputSchema": {
                 "type": "object",
                 "properties": { "query": { "type": "string", "description": "The task in a few words" } },
@@ -98,7 +99,7 @@ fn tools() -> Value {
     search, such as moving to the trash) isn't confirmed again, unlike on the command line where it needs --force. What protects the files \
     is the token's permissions, the folder it may be limited to and the server's approvals, so run only what the user asked for. Pass \
     dry_run: true to see the request without sending it. A name that is taken is refused unless on_conflict is keep (both stay) or replace. \
-    Operations of level approval (deleting for good, sharing, changing access) wait for the user's approval in the browser: execute answers at once with the approval and its url; tell the user, and follow it with read of approvals.get. Never ask for their password. files.upload \
+    Operations of level approval (deleting for good, sharing, changing access, most changes to the Control panel) wait for the user's approval in the browser: execute answers at once with the approval and its url; tell the user, and follow it with read of approvals.get. Never ask for their password. files.upload \
     takes path (the new file's folder and name) and text or base64, up to {} MB; upload larger files with the command line: \
     tfile files upload <file> <folder>. {DATA}", CONTENT_LIMIT >> 20),
             "inputSchema": run_schema("files.folders.create, files.upload, files.move, files.trash, ..."),
@@ -186,7 +187,16 @@ fn described(op: &Operation) -> Value {
     if op.level == "approval" {
         out["note"] = "It waits for the user's approval in the browser: the answer is the approval and its url; follow it with approvals.get".into();
     }
+    if !op.browser_only_fields.is_empty() {
+        let fields: Vec<String> = op.browser_only_fields.iter().map(|(field, reason)| format!("{field} ({reason})")).collect();
+        out["browser_only_fields"] = format!("Never send these: only the user sends them, in the web interface: {}", fields.join(", ")).into();
+    }
     out
+}
+
+/// What only a person does in the web interface, as a search describes it
+fn browser_only(b: &crate::spec::BrowserOnly) -> Value {
+    json!({ "operation": b.id, "summary": b.summary, "tool": "none", "browser_only": b.told() })
 }
 
 /// A value given over MCP, as the type its field has (text is read as the command line reads it)
@@ -421,10 +431,13 @@ impl Server {
                 .operations
                 .iter()
                 .map(|op| json!({ "operation": op.id, "summary": op.summary, "tool": if reads_only(op) { "read" } else { "execute" } }))
+                .chain(self.spec.browser_only.iter().map(browser_only))
                 .collect();
             return Ok(json!({ "operations": all }));
         }
-        let found: Vec<Value> = discover::operations(&self.spec, query).into_iter().take(FOUND).map(described).collect();
+        let mut found: Vec<Value> = discover::operations(&self.spec, query).into_iter().take(FOUND).map(described).collect();
+        // What only a person does in the web interface, said so: no tool runs it
+        found.extend(discover::browser_only(&self.spec, query).into_iter().take(3).map(browser_only));
         let mut out = json!({ "operations": found });
         if found.is_empty() {
             out["hint"] = "Nothing matches: search with other words, or with an empty query for every operation".into();
@@ -444,6 +457,9 @@ impl Server {
         };
         if let Some(name) = arguments.keys().find(|k| !matches!(k.as_str(), "operation" | "arguments")) {
             return Err(Error::usage(format!("Put \"{name}\" inside arguments")));
+        }
+        if let Some(b) = self.spec.browser_only.iter().find(|b| b.id == id).filter(|_| self.spec.by_id(id).is_none()) {
+            return Err(Error::new(Exit::Forbidden, "browser_only", b.told()));
         }
         let Some(op) = self.spec.by_id(id) else {
             return Err(Error::new(Exit::NotFound, "unknown_operation", format!("The server describes no operation \"{id}\": find it with search")));
@@ -624,7 +640,15 @@ mod tests {
         assert_eq!((list["tool"].as_str(), list["paged"].as_bool()), (Some("read"), Some(true)));
         assert!(list["arguments"].as_array().unwrap().iter().any(|a| a["name"] == "id" && a["item"] == true && a["required"] == false));
         let (_, every) = call(&mut s, "search", json!({})).await;
-        assert_eq!(every["operations"].as_array().unwrap().len(), Spec::built_in().operations.len());
+        let spec = Spec::built_in();
+        assert_eq!(every["operations"].as_array().unwrap().len(), spec.operations.len() + spec.browser_only.len());
+        // What only a person does in the browser is found, said so, and never runs
+        let (_, found) = call(&mut s, "search", json!({ "query": "change the email server" })).await;
+        let email = found["operations"].as_array().unwrap().iter().find(|o| o["operation"] == "settings.email.update").cloned().unwrap_or_default();
+        assert_eq!(email["tool"], "none", "{found}");
+        assert!(email["browser_only"].as_str().unwrap().starts_with("browser only: "), "{found}");
+        let (failed, refused) = call(&mut s, "execute", json!({ "operation": "settings.email.update" })).await;
+        assert!(failed && refused["error"]["code"] == "browser_only", "{refused}");
         assert!(every["operations"].as_array().unwrap().iter().all(|o| o["summary"].is_string()));
     }
 

@@ -2,7 +2,7 @@ import { type FormEvent } from "react";
 import { useParams } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2Icon, FileIcon, FolderIcon, Loader2Icon, ShieldCheckIcon, XCircleIcon } from "lucide-react";
-import { api, type Approval, type ApprovalDetails } from "@/api";
+import { api, type Approval, type ApprovalDetails, type ApprovalSubject } from "@/api";
 import { keys } from "@/api/queryKeys";
 import { Frame } from "@/components/Frame";
 import { Button } from "@/components/ui/button";
@@ -53,6 +53,55 @@ function Items({ a }: { a: ApprovalDetails }) {
   );
 }
 
+/** What a kind of subject of the Control panel is called */
+function subjectKind(kind: ApprovalSubject["kind"]): string {
+  switch (kind) {
+    case "account":
+      return t("Account");
+    case "group":
+      return t("Group");
+    case "space":
+      return t("Space");
+    case "storage":
+      return t("Storage location");
+    case "webhook":
+      return t("File webhook");
+    case "backup":
+      return t("Backup");
+    case "replica":
+      return t("Replica");
+  }
+}
+
+/** What of the Control panel it names (accounts, spaces, storage locations…), and what it sends */
+function Subjects({ a }: { a: ApprovalDetails }) {
+  const subjects = a.subjects ?? [];
+  const p = a.parameters;
+  const sends = !a.items.length && !!p && typeof p === "object" && !Array.isArray(p) && Object.keys(p).length > 0;
+  if (!subjects.length && !sends) return null;
+  return (
+    <div className="grid gap-2 text-sm">
+      {subjects.length > 0 && (
+        <ul className="grid max-h-40 gap-1 overflow-y-auto rounded-lg border p-2">
+          {subjects.map((s) => (
+            <li key={`${s.kind}:${s.id}`} className="flex gap-2">
+              <span className="shrink-0 text-muted-foreground">{subjectKind(s.kind)}</span>
+              {/* Names are data: shown as text */}
+              <span className="min-w-0 break-all">{s.name}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {sends && (
+        <div className="grid gap-1">
+          <p className="text-xs text-muted-foreground">{t("What it sends:")}</p>
+          <pre className="max-h-48 overflow-auto rounded-lg border p-2 text-xs break-all whitespace-pre-wrap">{JSON.stringify(p, null, 2)}</pre>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /**
  * `/approvals/:id`: what one of the person's API tokens asks for that can't be undone. They see exactly what it would
  * change and approve with their password, or refuse. Opened from the notification (in the app or by email).
@@ -98,6 +147,7 @@ export function ApprovalPage() {
           <p className="text-xs text-muted-foreground">{t("Asked {time}. It expires {end} if nobody answers.", { time: formatDateTime(a.created_at), end: formatDateTime(a.expires_at) })}</p>
         </div>
         <Items a={a} />
+        <Subjects a={a} />
         <p className="text-xs text-muted-foreground">{t("This can't be undone. Approve only what you expected the program to do.")}</p>
         {identity.fields(t("For your security, approvals need your password, or a sign-in within the last 10 minutes."), approve.error, "ap-error")}
         <ErrorText id="ap-error">{approve.error?.message ?? refuse.error?.message}</ErrorText>

@@ -11,7 +11,7 @@
 use std::{collections::HashMap, sync::LazyLock};
 
 use axum::{
-    extract::{MatchedPath, Request, State},
+    extract::{FromRequestParts, MatchedPath, Request, State},
     http::{Method, header},
     middleware::Next,
     response::{IntoResponse, Response},
@@ -20,9 +20,11 @@ use axum::{
 use crate::{
     VERSION,
     auth::{User, app_passwords},
+    error::AppError,
     state::AppState,
 };
 
+mod browser_only;
 #[cfg(test)]
 mod describe;
 mod list;
@@ -31,6 +33,7 @@ mod not_offered;
 #[cfg(test)]
 mod tests;
 
+pub use browser_only::{BROWSER_ONLY, BrowserOnly};
 pub use list::OPERATIONS;
 
 /// What an operation is to a program using the API
@@ -62,6 +65,14 @@ pub enum Permission {
     AccessManage,
     /// Read the Control panel: settings, accounts, logs, usage, storage, backups (administrators only, #757)
     AdminRead,
+    /// Change accounts and groups (#758)
+    AdminUsers,
+    /// Create, change and remove spaces, and people's My files
+    AdminSpaces,
+    /// Storage locations, moves between them, backups and replicas
+    AdminStorage,
+    /// The site's settings, its look, alerts, webhooks, legal holds and logs
+    AdminSettings,
 }
 
 impl Permission {
@@ -77,9 +88,13 @@ impl Permission {
             Permission::SharesManage => "shares.manage",
             Permission::AccessManage => "access.manage",
             Permission::AdminRead => "admin.read",
+            Permission::AdminUsers => "admin.users",
+            Permission::AdminSpaces => "admin.spaces",
+            Permission::AdminStorage => "admin.storage",
+            Permission::AdminSettings => "admin.settings",
         }
     }
-    pub const ALL: [Permission; 8] = [
+    pub const ALL: [Permission; 12] = [
         Permission::FilesRead,
         Permission::FilesWrite,
         Permission::FilesTrash,
@@ -88,6 +103,10 @@ impl Permission {
         Permission::SharesManage,
         Permission::AccessManage,
         Permission::AdminRead,
+        Permission::AdminUsers,
+        Permission::AdminSpaces,
+        Permission::AdminStorage,
+        Permission::AdminSettings,
     ];
     pub fn parse(name: &str) -> Option<Permission> {
         Permission::ALL.into_iter().find(|p| p.name() == name)
@@ -100,6 +119,8 @@ impl Permission {
             Permission::FilesTrash => Some(Permission::FilesWrite),
             Permission::FilesPurge => Some(Permission::FilesTrash),
             Permission::SharesManage | Permission::AccessManage => Some(Permission::SharesRead),
+            // Changing the Control panel needs seeing it
+            Permission::AdminUsers | Permission::AdminSpaces | Permission::AdminStorage | Permission::AdminSettings => Some(Permission::AdminRead),
         }
     }
     /// About files (or needing nothing): the only operations app passwords, which tell reading from changing files and
@@ -110,7 +131,7 @@ impl Permission {
     /// Administration: only an administrator's token can have it, never limited to a folder, for at most 90 days, and
     /// it stops working when the account is no longer an administrator (api_tokens.rs, auth/api_tokens.rs)
     pub fn admin(self) -> bool {
-        matches!(self, Permission::AdminRead)
+        matches!(self, Permission::AdminRead | Permission::AdminUsers | Permission::AdminSpaces | Permission::AdminStorage | Permission::AdminSettings)
     }
 }
 
@@ -144,6 +165,35 @@ impl Cli {
     pub const NONE: Cli = Cli { positional: &[], items: &[], new_item: None, destructive: false };
 }
 
+/// A body field an operation takes from a person in the browser only (#758): a token sending it is refused as a whole,
+/// before an approval is even kept, with the code `browser_only_field`
+#[derive(Debug, Clone, Copy)]
+pub struct BrowserOnlyField {
+    /// The field, `config.password` for one inside another
+    pub field: &'static str,
+    /// The one value a token may send (as JSON: `"user"`, `false`); None: no value at all (null and "" are no value)
+    pub allowed: Option<&'static str>,
+    /// Why, as the description and the refusal say it
+    pub reason: &'static str,
+}
+
+impl BrowserOnlyField {
+    /// Whether a request's body sends this field with a value a token may not send
+    fn sent_in(&self, body: &serde_json::Value) -> bool {
+        let value = self.field.split('.').fold(body, |at, part| &at[part]);
+        if value.is_null() || value == "" {
+            return false;
+        }
+        self.allowed.and_then(|a| serde_json::from_str::<serde_json::Value>(a).ok()).is_none_or(|allowed| *value != allowed)
+    }
+}
+
+/// The refusal of a request that sends a field a token may not send, or None
+pub fn browser_only_field(operation: &Operation, body: &serde_json::Value) -> Option<AppError> {
+    let field = operation.browser_only_fields.iter().find(|f| f.sent_in(body))?;
+    Some(AppError::forbidden(format!("An API token can't send {}: {}. Do it in the web interface", field.field, field.reason)).with_code("browser_only_field"))
+}
+
 /// One operation of the API
 #[derive(Debug)]
 #[cfg_attr(not(test), allow(dead_code, reason = "some of what describes an operation is read only by the test that writes server/openapi.json"))]
@@ -165,6 +215,8 @@ pub struct Operation {
     /// Answers with the content of a file
     pub file: bool,
     pub cli: Cli,
+    /// Body fields only a person in the browser may send (`BrowserOnlyField`)
+    pub browser_only_fields: &'static [BrowserOnlyField],
     /// The handler the route calls, which the request and the answer are described from
     #[cfg(test)]
     pub handler: describe::Handler,
@@ -181,10 +233,39 @@ pub fn find(method: &Method, path: &str) -> Option<&'static Operation> {
 #[derive(Clone, Copy)]
 pub struct Matched(pub &'static Operation);
 
+/// The largest body read to check the fields only the browser sends
+const MAX_CHECKED: usize = 1 << 20;
+
 /// Middleware of the API: requests for a registered operation may sign in with a token
 pub async fn tokens(State(st): State<AppState>, matched: Option<MatchedPath>, mut req: Request, next: Next) -> Response {
-    let operation = matched.as_ref().and_then(|m| m.as_str().strip_prefix("/api")).and_then(|path| find(req.method(), path));
-    let Some(operation) = operation else { return next.run(req).await };
+    let path = matched.as_ref().and_then(|m| m.as_str().strip_prefix("/api"));
+    let Some(operation) = path.and_then(|path| find(req.method(), path)) else {
+        // What only a person does in the browser: a program is told so, rather than that it isn't signed in
+        if let Some(entry) = path.and_then(|path| browser_only::find(req.method(), path))
+            && app_passwords::credential(req.headers()).is_some()
+        {
+            return browser_only::refusal(entry).into_response();
+        }
+        return next.run(req).await;
+    };
+    // Fields only a person sends (#758): a token sending one is refused as a whole, before an approval is kept
+    if !operation.browser_only_fields.is_empty() && app_passwords::credential(req.headers()).is_some() {
+        let (mut parts, body) = req.into_parts();
+        let Ok(bytes) = axum::body::to_bytes(body, MAX_CHECKED).await else {
+            return AppError::new(axum::http::StatusCode::PAYLOAD_TOO_LARGE, "The request is too large").into_response();
+        };
+        if let Some(refused) = browser_only_field(operation, &serde_json::from_slice(&bytes).unwrap_or_default()) {
+            // A token that doesn't sign in, or lacks the permission, is told that first
+            parts.extensions.insert(Matched(operation));
+            parts.extensions.insert(app_passwords::AllowAppPasswords);
+            parts.extensions.insert(crate::auth::api_tokens::Approving::Capture);
+            if let Err(e) = User::from_request_parts(&mut parts, &st).await {
+                return e.into_response();
+            }
+            return refused.into_response();
+        }
+        req = Request::from_parts(parts, axum::body::Body::from(bytes));
+    }
     // What can't be undone, asked for with an API token, waits for its owner to approve (approvals.rs)
     let api_token = matches!(app_passwords::credential(req.headers()), Some(app_passwords::Credential::Bearer(t)) if t.starts_with(crate::auth::api_tokens::PREFIX));
     if operation.level == Level::Approval && api_token && req.extensions().get::<crate::auth::api_tokens::Approving>().is_none() {

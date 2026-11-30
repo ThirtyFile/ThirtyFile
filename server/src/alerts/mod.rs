@@ -183,6 +183,8 @@ pub async fn get(State(st): State<AppState>, _: Admin) -> AppResult<Json<Info>> 
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "AlertsChange"))]
 pub struct Change {
     #[serde(flatten)]
     pub config: Config,
@@ -243,6 +245,8 @@ pub async fn save(State(st): State<AppState>, Admin(user): Admin, Json(req): Jso
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "AlertsTest"))]
 pub struct Test {
     /// "email" (to the administrator asking) or "webhook"
     pub channel: String,

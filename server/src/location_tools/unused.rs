@@ -212,6 +212,8 @@ pub async fn scan(st: &AppState, id: &str, s: &dyn Storage, cutoff: i64, seen: &
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "UnusedRemoveReq"))]
 pub struct RemoveReq {
     /// The search whose list was confirmed
     scan_id: String,

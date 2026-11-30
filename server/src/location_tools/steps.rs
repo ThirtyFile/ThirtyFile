@@ -39,6 +39,8 @@ const LARGE_MIN: Duration = Duration::from_secs(5);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "StorageTestOutcome"))]
 pub enum Outcome {
     Ok,
     Error,
@@ -46,6 +48,8 @@ pub enum Outcome {
 }
 
 #[derive(Debug, Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "StorageTestStep"))]
 pub struct Step {
     /// connect, write, read, write_large, read_large, delete, cleanup
     pub id: &'static str,
@@ -61,6 +65,8 @@ pub struct Step {
 }
 
 #[derive(Debug, Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "StorageTestReport"))]
 pub struct Report {
     pub ok: bool,
     pub steps: Vec<Step>,

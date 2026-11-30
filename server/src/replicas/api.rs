@@ -159,6 +159,8 @@ pub async fn list(State(st): State<AppState>, _: Admin) -> AppResult<Json<Overvi
 // ───────────── Policies ─────────────
 
 #[derive(Deserialize, Clone)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "ReplicaTargetReq"))]
 pub struct TargetReq {
     location: String,
     #[serde(default)]
@@ -170,6 +172,8 @@ pub struct TargetReq {
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "ReplicaPolicyReq"))]
 pub struct PolicyReq {
     #[serde(default)]
     name: Option<String>,
@@ -422,6 +426,8 @@ fn pause_running(st: &AppState, policy: &str) {
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "ReplicaLocationReq"))]
 pub struct TargetQuery {
     #[serde(default)]
     location: Option<String>,
@@ -541,6 +547,8 @@ async fn unneeded_on(st: &AppState, location: &str) -> AppResult<Vec<String>> {
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "ReplicaPurgeReq"))]
 pub struct PurgeReq {
     location: String,
 }
@@ -757,6 +765,8 @@ pub async fn promote_preview(State(st): State<AppState>, _: Admin, Path(id): Pat
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "ReplicaPromoteReq"))]
 pub struct PromoteReq {
     target: String,
     /// Content without a copy on the target stays on the old location, unreadable while it is: accepted

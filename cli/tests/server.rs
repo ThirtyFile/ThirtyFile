@@ -720,6 +720,67 @@ async fn an_administrator_reads_the_control_panel_with_a_token_for_it() {
     ops.run(&["spaces", "list"]).fails(3, "token_not_admin");
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn an_administrator_changes_the_control_panel_with_approvals_and_the_browser_keeps_the_rest() {
+    let server = start().await;
+    let here = server.folder.join("work");
+    std::fs::create_dir_all(&here).unwrap();
+    let administer = token(&server, &["files.read", "admin.read", "admin.users", "admin.spaces", "admin.storage", "admin.settings"]).await;
+    let t = Tfile { config: server.folder.join("config"), here, env: vec![("THIRTYFILE_URL", server.address.clone()), ("THIRTYFILE_TOKEN", administer)] };
+
+    // A change that can be undone runs at once
+    let space = t.run(&["spaces", "create", "Agent space"]).ok();
+    assert_eq!(space["name"], "Agent space", "{space}");
+    // Making an account waits for the administrator's approval in the browser
+    let asked = t.run(&["users", "create", "bob", "--display-name", "Bob", "--no-wait"]).ok();
+    assert_eq!(asked["approval"]["operation"], "users.create", "{asked}");
+    let id = asked["approval"]["id"].as_str().unwrap().to_string();
+    assert!(!t.run(&["users", "list"]).ok().to_string().contains("\"bob\""), "not made yet");
+    let cookie = sign_in(&server).await;
+    let approved = reqwest::Client::new()
+        .post(format!("{}/api/approvals/{id}/approve", server.address))
+        .header("cookie", &cookie)
+        .header("content-type", "application/json")
+        .body(json!({ "password": server.password }).to_string())
+        .send()
+        .await
+        .unwrap();
+    assert!(approved.status().is_success(), "{}", approved.status());
+    let made = t.run(&["approvals", "wait", &id]).ok();
+    assert_eq!(made["username"], "bob", "{made}");
+    // A password, or an administrator: refused at once, nothing waits
+    t.run(&["users", "create", "eve", "--password", "eve-password-123"]).fails(5, "browser_only_field");
+    t.run(&["users", "create", "eve", "--role", "admin"]).fails(5, "browser_only_field");
+
+    // What only a person does in the web interface: found and described as such, and never run
+    let found = t.run(&["cli", "search", "change the email server"]).ok();
+    let email = found.as_array().unwrap().iter().find(|f| f["command"] == "tfile settings email update").cloned().unwrap_or_default();
+    assert!(email["browser_only"].as_str().unwrap_or_default().starts_with("browser only: "), "{found}");
+    let described = t.run(&["schema", "settings", "email", "update"]).ok();
+    assert!(described["browser_only"].as_str().unwrap().ends_with("do it in the web interface"), "{described}");
+    t.run(&["settings", "email", "update"]).fails(5, "browser_only");
+    let users = t.run(&["schema", "users", "create"]).ok();
+    assert!(users["browser_only_fields"]["password"].is_string(), "{users}");
+    // Over MCP too
+    let answers = t.mcp(&[call(2, "search", json!({ "query": "change the email server" })), call(3, "execute", json!({ "operation": "settings.email.update" }))]);
+    let (_, found) = tool_result(&answers, 2);
+    assert!(found["operations"].as_array().unwrap().iter().any(|o| o["operation"] == "settings.email.update" && o["tool"] == "none"), "{found}");
+    let (failed, refused) = tool_result(&answers, 3);
+    assert!(failed && refused["error"]["code"] == "browser_only", "{refused}");
+    // The server refuses it whatever asks
+    let refused = reqwest::Client::new()
+        .put(format!("{}/api/admin/email", server.address))
+        .header("authorization", format!("Bearer {}", t.env[1].1))
+        .header("content-type", "application/json")
+        .body(json!({ "enabled": false }).to_string())
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(refused.status(), 403);
+    let refused: Value = serde_json::from_slice(&refused.bytes().await.unwrap()).unwrap();
+    assert_eq!(refused["code"], "browser_only", "{refused}");
+}
+
 /// Sets how much the administrator's own space may hold (0: no limit)
 async fn set_quota(server: &Server, bytes: i64) {
     let http = reqwest::Client::new();
