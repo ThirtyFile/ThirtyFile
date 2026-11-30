@@ -83,6 +83,7 @@ pub async fn validate_grant(conn: &mut SqliteConnection, actor: &User, kind: Pri
 }
 
 #[derive(Serialize, sqlx::FromRow)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct UnsafeGroup {
     pub group_id: i64,
     pub group_name: String,
@@ -122,6 +123,7 @@ fn require_safe_groups(problems: &[UnsafeGroup]) -> AppResult<()> {
 }
 
 #[derive(Serialize, sqlx::FromRow)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct GrantChange {
     pub id: i64,
     pub item_name: String,
@@ -134,6 +136,7 @@ pub struct GrantChange {
 }
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct ConversionPreview {
     pub revision: String,
     pub max_days: i64,

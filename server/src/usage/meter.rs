@@ -247,6 +247,7 @@ pub enum Outcome {
 
 /// Operations running now on a location
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Active {
     /// Calls waiting for the storage
     pub calls: i64,

@@ -6,6 +6,7 @@ use super::*;
 use crate::auth::User;
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct SystemInfo {
     pub(super) shared_enabled: bool,
     pub(super) shared_root_id: String,
@@ -38,6 +39,7 @@ pub struct SystemInfo {
 }
 
 #[derive(Serialize, sqlx::FromRow)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct SystemStats {
     pub(super) users: i64,
     pub(super) groups: i64,

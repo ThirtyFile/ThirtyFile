@@ -12,6 +12,8 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Default, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(default)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "SftpConfig"))]
 pub struct Config {
     pub enabled: bool,
     pub keys_enabled: bool,
@@ -34,6 +36,8 @@ pub async fn load(st: &AppState) -> AppResult<Config> {
 }
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "SftpInfo"))]
 pub struct Info {
     #[serde(flatten)]
     pub config: Config,

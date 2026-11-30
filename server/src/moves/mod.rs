@@ -69,6 +69,7 @@ impl Default for Memory {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, sqlx::Type)]
 #[serde(rename_all = "lowercase")]
 #[sqlx(rename_all = "lowercase")]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub enum MoveState {
     /// Waiting for its turn
     Queued,
@@ -474,6 +475,7 @@ async fn remove_copies(st: &AppState, job: &Job) -> AppResult<()> {
 // ───────────── API ─────────────
 
 #[derive(Serialize, sqlx::FromRow)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct MoveInfo {
     id: String,
     drive_id: String,
@@ -509,6 +511,7 @@ pub struct MoveInfo {
 }
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct MovesList {
     moves: Vec<MoveInfo>,
     /// Moves that run at the same time

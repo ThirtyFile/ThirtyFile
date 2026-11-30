@@ -207,6 +207,8 @@ pub fn required<'a>(targets: &'a [Target], copies: i64, primary: &str) -> Vec<&'
 
 /// A target of a policy
 #[derive(Debug, Clone, sqlx::FromRow, Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "ReplicaTarget"))]
 pub struct Target {
     pub location_id: String,
     pub priority: i64,
@@ -260,6 +262,8 @@ pub(crate) async fn stamp(conn: &mut SqliteConnection) -> Result<String, sqlx::E
 
 /// A policy as the database has it
 #[derive(Debug, Clone, sqlx::FromRow, Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "ReplicaPolicy"))]
 pub struct Policy {
     pub id: String,
     pub name: String,

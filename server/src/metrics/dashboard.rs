@@ -188,6 +188,7 @@ async fn run(st: AppState) {
 // ───────────── The page ─────────────
 
 #[derive(Deserialize, Default)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Span {
     /// Seconds to look back: a day (the default) or a week
     span: Option<i64>,

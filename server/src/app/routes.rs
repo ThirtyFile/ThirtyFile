@@ -447,14 +447,14 @@ mod tests {
             (Method::PUT, "/api/auth/password", Some(serde_json::json!({ "current": "a", "new": "abcdefgh" }))),
             (Method::GET, "/api/auth/identities", None),
             (Method::POST, "/api/auth/sso/google/link", Some(serde_json::json!({}))),
-            (Method::GET, "/api/admin/users", None),
             (Method::PATCH, "/api/admin/settings", Some(serde_json::json!({ "allow_user_drives": true }))),
             (Method::POST, "/api/drives", Some(serde_json::json!({ "name": "Team" }))),
         ] {
             assert_eq!(call(&app, method, uri, &bearer(), body).await.status(), StatusCode::UNAUTHORIZED, "{uri}");
         }
-        // Sharing takes an API token that may share: app passwords stay the files' (#756)
-        for uri in ["/api/shares", "/api/directory", "/api/activity"] {
+        // Sharing and reading the Control panel take an API token with that permission: app passwords stay the files'
+        // (#756, #757)
+        for uri in ["/api/shares", "/api/directory", "/api/activity", "/api/admin/users", "/api/admin/settings"] {
             assert_eq!(call(&app, Method::GET, uri, &bearer(), None).await.status(), StatusCode::FORBIDDEN, "{uri}");
         }
     }

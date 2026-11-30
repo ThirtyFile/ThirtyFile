@@ -51,6 +51,7 @@ const HOLD_COLS: &str = "h.id, h.scope, h.label, h.reason, h.created_by_name, h.
                   ELSE EXISTS (SELECT 1 FROM users WHERE id = h.user_id) END AS present";
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct ListQuery {
     /// active (default), released, or all
     state: Option<String>,
@@ -186,6 +187,7 @@ pub struct HeldItem {
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct ItemsQuery {
     limit: Option<i64>,
 }

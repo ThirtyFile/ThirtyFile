@@ -138,6 +138,7 @@ fn missing_is_empty(r: io::Result<Vec<Entry>>) -> io::Result<Vec<Entry>> {
 /// What an item in a location is
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub enum EntryKind {
     Folder,
     File,
@@ -147,6 +148,7 @@ pub enum EntryKind {
 
 /// An item in a location's folder
 #[derive(Debug, Clone, Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Entry {
     pub name: String,
     pub kind: EntryKind,

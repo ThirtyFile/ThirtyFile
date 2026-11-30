@@ -37,6 +37,7 @@ const PAGE: usize = 200;
 const MAX_PAGE: usize = 1000;
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct BrowseQuery {
     /// The folder ("" for the top), parts with '/' between them
     #[serde(default)]
@@ -48,6 +49,8 @@ pub struct BrowseQuery {
 
 /// A space, as the tools show it
 #[derive(Debug, Clone, Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "StoredSpaceRef"))]
 pub struct SpaceRef {
     pub id: String,
     pub name: String,
@@ -61,6 +64,7 @@ pub struct SpaceRef {
 
 /// What uses a content
 #[derive(Debug, Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Usage {
     /// used (by a file), version (an earlier version of a file), trash (a file in the trash), replica (a copy kept as a
     /// replica of content kept elsewhere), pending (waiting to be deleted) or unused
@@ -73,6 +77,7 @@ pub struct Usage {
 }
 
 #[derive(Debug, Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Item {
     #[serde(flatten)]
     pub entry: Entry,
@@ -85,6 +90,7 @@ pub struct Item {
 }
 
 #[derive(Debug, Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Page {
     pub path: String,
     pub items: Vec<Item>,

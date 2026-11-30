@@ -115,7 +115,7 @@ export default {
   "API token “{name}” ({access}), last used {time}": "API 權杖「{name}」（{access}），上次使用：{time}",
   "API tokens": "API 權杖",
   "API token removed": "已移除 API 權杖",
-  "For programs and AI agents that use the API. Each token can only do what you choose here, always ends, and can't delete anything for good, share, change your account or administer. WebDAV and SFTP take app passwords instead.": "供使用 API 的程式和 AI Agent 使用。每個權杖只能做你在這裡選擇的事、一定會到期，而且不能永久刪除任何內容、分享、變更你的帳號或進行管理。WebDAV 和 SFTP 請改用應用程式密碼。",
+  "For programs and AI agents that use the API. Each token can only do what you choose here, always ends, and never changes your account or the Control panel; deleting for good and sharing wait for your approval. WebDAV and SFTP take app passwords instead.": "供使用 API 的程式和 AI Agent 使用。每個權杖只能做你在這裡選擇的事，一定會到期，也永遠不會變更你的帳號或控制台；永久刪除和分享要等你核准。WebDAV 和 SFTP 請改用應用程式密碼。",
   "API token \"{name}\" created": "已建立 API 權杖「{name}」",
   "API token": "API 權杖",
   "Show API token": "顯示 API 權杖",
@@ -187,4 +187,8 @@ export default {
   "Connect an AI agent": "連接 AI Agent",
   "“{name}” asks to connect to your account.": "「{name}」要求連接你的帳號。",
   "After you approve, it continues at {host}. Approve only an agent you are setting up yourself.": "核准後會回到 {host} 繼續。只核准你自己正在設定的 Agent。",
+  "View administration: read the Control panel": "檢視管理：讀取控制台",
+  "A token for administration reaches the whole server, lasts at most 90 days, and stops working if your account is no longer an administrator.": "管理用的權杖可觸及整台伺服器，最長有效 90 天；你的帳號不再是管理員時，權杖就會失效。",
+  "See what a folder held in a backup": "查看備份中某個資料夾的內容",
+  "See the objects kept on a storage location": "查看儲存位置上存放的物件",
 } satisfies Record<string, string>;

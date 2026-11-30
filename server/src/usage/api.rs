@@ -30,6 +30,7 @@ const MIN_OPS_FOR_ALERT: u64 = 20;
 
 /// When the page raises alerts (0 turns one off). Stored in the settings table.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Thresholds {
     /// A disk more full than this (percent)
     pub disk_percent: f64,
@@ -67,6 +68,7 @@ pub async fn set_thresholds(State(st): State<AppState>, Admin(user): Admin, Json
 
 /// Operations of one kind, summed over a period
 #[derive(Debug, Serialize, PartialEq)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Summary {
     pub op: &'static str,
     pub work: &'static str,
@@ -77,6 +79,7 @@ pub struct Summary {
 /// Counted operations, with their durations in milliseconds; the durations are None without any operation (idle is
 /// not "0 ms")
 #[derive(Debug, Serialize, PartialEq)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Figures {
     pub count: u64,
     pub errors: u64,
@@ -148,6 +151,7 @@ async fn recent(st: &AppState, now: i64) -> AppResult<Windows> {
 
 /// A capacity sample, and whether it is older than the sampler should have left it
 #[derive(Debug, Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Sampled {
     #[serde(flatten)]
     pub capacity: Capacity,
@@ -155,6 +159,7 @@ pub struct Sampled {
 }
 
 #[derive(Debug, Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct LocationUsage {
     pub id: String,
     pub name: String,
@@ -173,6 +178,7 @@ pub struct LocationUsage {
 
 /// Work waiting or running that uses the storage
 #[derive(Debug, Default, Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Queue {
     pub moves_queued: i64,
     pub moves_running: i64,
@@ -183,6 +189,7 @@ pub struct Queue {
 }
 
 #[derive(Debug, Serialize, PartialEq)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Alert {
     /// "disk" (fuller than the threshold), "errors" (more failures than the threshold), "offline" or "stale"
     pub kind: &'static str,
@@ -193,6 +200,8 @@ pub struct Alert {
 }
 
 #[derive(Debug, Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "UsageOverview"))]
 pub struct Overview {
     pub now: i64,
     pub ops_span: i64,
@@ -328,6 +337,7 @@ fn alerts(t: &Thresholds, locations: &[LocationUsage], total: Option<&Sampled>) 
 // ───────────── History ─────────────
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct HistoryQuery {
     /// A location's id; blank for all of them together
     #[serde(default)]
@@ -340,6 +350,7 @@ pub struct HistoryQuery {
 
 /// A capacity sample in a history: the period it stands for
 #[derive(Debug, Serialize, sqlx::FromRow)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct CapacityPoint {
     pub at: i64,
     #[sqlx(flatten)]
@@ -348,6 +359,7 @@ pub struct CapacityPoint {
 }
 
 #[derive(Debug, Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct OpsPoint {
     pub at: i64,
     #[serde(flatten)]
@@ -355,6 +367,7 @@ pub struct OpsPoint {
 }
 
 #[derive(Debug, Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct OpsSeries {
     pub op: &'static str,
     /// Only periods with operations: a period without any has no point
@@ -363,6 +376,7 @@ pub struct OpsSeries {
 
 /// When the disk is expected to be full at the pace it filled over `window_days`
 #[derive(Debug, Serialize, PartialEq)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Forecast {
     /// Days until full; None when it can't be told (`reason`)
     pub days: Option<f64>,
@@ -373,6 +387,7 @@ pub struct Forecast {
 }
 
 #[derive(Debug, Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct History {
     pub location: String,
     pub range: String,

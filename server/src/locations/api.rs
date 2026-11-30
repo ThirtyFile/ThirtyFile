@@ -3,6 +3,7 @@
 use super::*;
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct LocationInfo {
     pub(super) id: String,
     pub(super) name: String,
@@ -133,6 +134,7 @@ pub async fn list(State(st): State<AppState>, _: Admin) -> AppResult<Json<Vec<Lo
 /// A space on a storage location, as its list shows it: what the space is, not what is in it (administrators don't
 /// see into personal spaces)
 #[derive(Serialize, sqlx::FromRow)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct LocationSpace {
     pub(super) id: String,
     pub(super) name: String,

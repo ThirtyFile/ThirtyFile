@@ -27,6 +27,7 @@ use crate::{
 const HISTORY: i64 = 300;
 
 #[derive(Serialize, sqlx::FromRow)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct SetInfo {
     id: String,
     kind: String,
@@ -50,6 +51,8 @@ pub struct SetInfo {
 
 /// A backup policy as Control panel › Backups shows it
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "BackupPolicyView"))]
 pub struct PolicyView {
     #[serde(flatten)]
     settings: super::policy::Policy,
@@ -60,6 +63,7 @@ pub struct PolicyView {
 }
 
 #[derive(Serialize, sqlx::FromRow)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct SnapshotInfo {
     id: String,
     #[serde(skip)]
@@ -79,6 +83,8 @@ pub struct SnapshotInfo {
 }
 
 #[derive(Serialize, sqlx::FromRow)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "BackupJob"))]
 pub struct JobInfo {
     id: String,
     kind: String,
@@ -112,6 +118,8 @@ pub struct JobInfo {
 }
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "BackupsOverview"))]
 pub struct Overview {
     sets: Vec<SetInfo>,
     jobs: Vec<JobInfo>,
@@ -192,6 +200,7 @@ pub async fn list(State(st): State<AppState>, _: Admin) -> AppResult<Json<Overvi
 // ───────────── Copy everything ─────────────
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct CopyReq {
     /// The location whose spaces are copied, and the location the copy goes to
     source: String,
@@ -202,6 +211,7 @@ pub struct CopyReq {
 }
 
 #[derive(Serialize, sqlx::FromRow)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct CopySpace {
     id: String,
     name: String,
@@ -212,6 +222,7 @@ pub struct CopySpace {
 }
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct CopyPreview {
     source_name: String,
     dest_name: String,
@@ -582,6 +593,7 @@ async fn save_settings(conn: &mut SqliteConnection, set: &str, s: &Settings) -> 
 
 /// The next times a schedule makes snapshots, in its time zone (for the page to show)
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct NextRunsReq {
     schedule: Value,
     tz: String,
@@ -970,6 +982,7 @@ pub async fn import(State(st): State<AppState>, Admin(user): Admin, Json(req): J
 // ───────────── Restoring ─────────────
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct RestoreReq {
     /// The space of the snapshot to restore
     space: String,
@@ -1000,6 +1013,7 @@ pub struct RestoreReq {
 }
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct RestorePreview {
     /// The space as the snapshot has it
     space: SpaceInfo,
@@ -1022,6 +1036,8 @@ pub struct RestorePreview {
 }
 
 #[derive(Serialize, sqlx::FromRow)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "RestoreTarget"))]
 pub struct Target {
     id: String,
     name: String,
@@ -1191,6 +1207,7 @@ pub async fn restore(State(st): State<AppState>, Admin(user): Admin, Path(id): P
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct BrowseQuery {
     space: String,
     /// A folder of the space (its id in the snapshot); none: its top folder
@@ -1200,6 +1217,7 @@ pub struct BrowseQuery {
 
 /// An item of a snapshot, as browsing shows it
 #[derive(Debug, Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct BrowseItem {
     id: String,
     name: String,
@@ -1210,6 +1228,7 @@ pub struct BrowseItem {
 }
 
 #[derive(Debug, Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct BrowsePage {
     /// The folders from the top of the space to this one: (id, name)
     path: Vec<(String, String)>,

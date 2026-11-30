@@ -454,6 +454,7 @@ fn word(s: &str, max: usize) -> String {
 // ───────────── Viewing ─────────────
 
 #[derive(Serialize, sqlx::FromRow)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct ErrorRow {
     pub(super) id: i64,
     pub(super) at: i64,
@@ -477,6 +478,7 @@ pub struct ErrorRow {
 }
 
 #[derive(Deserialize, Default)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct ErrorQuery {
     /// backend, frontend
     pub(super) source: Option<String>,

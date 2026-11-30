@@ -30,6 +30,10 @@ export function approvalWhat(operation: string | undefined, summary: string | un
       return t("Change an FTP receive folder");
     case "ftp-folders.delete":
       return t("Remove an FTP receive folder");
+    case "backups.snapshots.browse":
+      return t("See what a folder held in a backup");
+    case "storage.objects.list":
+      return t("See the objects kept on a storage location");
     default:
       return summary ?? operation ?? "";
   }

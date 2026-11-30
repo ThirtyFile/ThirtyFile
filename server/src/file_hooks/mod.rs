@@ -169,6 +169,7 @@ pub async fn queue_deleted(conn: &mut SqliteConnection, actor: Option<&User>, no
 // ───────────── The page ─────────────
 
 #[derive(Serialize, sqlx::FromRow)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Delivery {
     pub id: i64,
     pub event: String,
@@ -190,6 +191,7 @@ struct Row {
 }
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Webhook {
     pub id: String,
     pub url: String,
@@ -205,6 +207,8 @@ pub struct Webhook {
 }
 
 #[derive(Serialize, sqlx::FromRow)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "WebhookSpace"))]
 pub struct Space {
     pub id: String,
     pub name: String,
@@ -212,6 +216,8 @@ pub struct Space {
 }
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "WebhooksInfo"))]
 pub struct Info {
     pub webhooks: Vec<Webhook>,
     /// The events that can be chosen

@@ -26,6 +26,7 @@ use crate::{
 const HISTORY: i64 = 300;
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct TargetView {
     #[serde(flatten)]
     target: Target,
@@ -34,6 +35,8 @@ pub struct TargetView {
 }
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "ReplicaPolicyView"))]
 pub struct PolicyView {
     #[serde(flatten)]
     policy: Policy,
@@ -47,6 +50,8 @@ pub struct PolicyView {
 }
 
 #[derive(Serialize, sqlx::FromRow)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "ReplicaJob"))]
 pub struct JobInfo {
     id: String,
     kind: String,
@@ -75,6 +80,8 @@ pub struct JobInfo {
 }
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "ReplicasOverview"))]
 pub struct Overview {
     policies: Vec<PolicyView>,
     jobs: Vec<JobInfo>,
@@ -620,12 +627,14 @@ pub async fn cancel_job(State(st): State<AppState>, Admin(user): Admin, Path(id)
 // ───────────── Promoting a target ─────────────
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct PromoteQuery {
     target: String,
 }
 
 /// What promoting a target would do, before it is done
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Preflight {
     source: String,
     source_name: String,

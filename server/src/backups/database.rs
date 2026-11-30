@@ -61,6 +61,8 @@ const SEAL: &str = "settings:database_backup";
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 #[serde(default)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "DatabaseBackupConfig"))]
 pub struct Config {
     pub enabled: bool,
     /// The storage location copies are kept on
@@ -94,6 +96,7 @@ impl Default for Config {
 
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
 #[serde(default)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Status {
     pub next_run_at: Option<i64>,
     pub last_attempt_at: Option<i64>,
@@ -140,6 +143,8 @@ fn schedule_of(c: &Config) -> AppResult<(policy::Schedule, TimeZone)> {
 // ───────────── Settings ─────────────
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "DatabaseBackupInfo"))]
 pub struct Info {
     #[serde(flatten)]
     pub config: Config,
@@ -223,6 +228,7 @@ pub async fn run_now(State(st): State<AppState>, _: Admin) -> AppResult<Json<Inf
 }
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Copy {
     pub name: String,
     pub size: u64,

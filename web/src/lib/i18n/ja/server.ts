@@ -1277,4 +1277,10 @@ export default {
   "This address isn't one the MCP client registered": "このアドレスは MCP クライアントが登録したものではありません",
   "The MCP client asked for a sign-in this server doesn't do (a code with PKCE S256)": "MCP クライアントが求めたサインイン方法にはこのサーバーは対応していません（PKCE S256 の認可コードが必要です）",
   "An API token can't sign in an MCP client": "API トークンでは MCP クライアントをサインインできません",
+  "Choose what the API token may do: read files, also change them, also move them to the trash, or also delete for good; whether it sees or manages sharing; and whether it reads the Control panel": "API トークンにできることを選んでください：ファイルの読み取り、変更も、ごみ箱への移動も、完全な削除も。共有を見る・管理するかどうか、コントロールパネルを読み取るかどうかも",
+  "An app password can't do this: make an API token with the permission for it": "アプリパスワードではできません。この権限を持つ API トークンを作成してください",
+  "Only administrators can give an API token permissions for administration": "API トークンに管理の権限を与えられるのは管理者だけです",
+  "An API token with permissions for administration can be valid for 1 to 90 days": "管理の権限を持つ API トークンの有効期間は 1〜90 日です",
+  "An API token with permissions for administration can't be limited to a folder": "管理の権限を持つ API トークンはフォルダーに限定できません",
+  "The account of this API token is no longer an administrator": "この API トークンのアカウントは管理者ではなくなりました",
 } satisfies Record<string, string>;

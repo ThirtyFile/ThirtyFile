@@ -22,6 +22,7 @@ use crate::{
 };
 
 #[derive(Serialize, sqlx::FromRow)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct UserRow {
     pub id: i64,
     pub username: String,
@@ -75,6 +76,7 @@ const USER_ROW_SQL: &str =
      FROM users u";
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct ListQuery {
     /// Paging: only accounts with an id above this one
     after: Option<i64>,

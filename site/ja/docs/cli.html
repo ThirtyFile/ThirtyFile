@@ -165,7 +165,7 @@ tfile complete powershell | Out-String | Invoke-Expression</code></pre>
   <li>時間のかかる処理は終わるまで追います。<code>--no-wait</code> ですぐ戻り、後から <code>tfile jobs wait</code> で追えます。</li>
 </ul><pre><code>tfile files move Reports/q3.pdf Archive --dry-run
 tfile files upload q3.pdf Reports --on-conflict keep
-tfile files content update Reports/notes.txt notes.txt --if-version 1790000000</code></pre><p>API トークンでは、コントロールパネルの利用はできません。その権限を持つトークンでの共有（<code>tfile shares</code>、<code>access</code>、<code>buckets</code>、<code>ftp-folders</code>）、完全な削除、ごみ箱を空にする操作は、ブラウザーでのあなたの承認を待ちます。tfile はアドレスを表示し、承認か拒否まで待ってから結果を表示します。<code>--no-wait</code> では承認をすぐに表示し、<code>tfile approvals wait &lt;id&gt;</code> で後から追えます。<code>--force</code> でも承認は省略されません。</p>
+tfile files content update Reports/notes.txt notes.txt --if-version 1790000000</code></pre><p>API トークンでは、コントロールパネルの変更はできません。<strong>管理の閲覧</strong>（<code>admin.read</code>）を持つ管理者のトークンは、コントロールパネルを読み取れます。<code>tfile users list</code>、<code>tfile settings get</code>、<code>tfile logs sign-ins list</code>、<code>tfile usage get</code>、<code>tfile storage list</code>、<code>tfile backups list</code> のほか、<code>tfile cli search</code> で見つかるコマンドです。このトークンの有効期間は最長 90 日で、フォルダーに限定できず、アカウントが管理者でなくなると使えなくなります。パスワードやキーなどの秘密情報は応答に含まれません。バックアップや保存場所の中身の一覧（<code>tfile backups snapshots browse</code>、<code>tfile storage objects list</code>）は、次の操作と同じくあなたの承認を待ちます。その権限を持つトークンでの共有（<code>tfile shares</code>、<code>access</code>、<code>buckets</code>、<code>ftp-folders</code>）、完全な削除、ごみ箱を空にする操作は、ブラウザーでのあなたの承認を待ちます。tfile はアドレスを表示し、承認か拒否まで待ってから結果を表示します。<code>--no-wait</code> では承認をすぐに表示し、<code>tfile approvals wait &lt;id&gt;</code> で後から追えます。<code>--force</code> でも承認は省略されません。</p>
 <h2 id="output">出力と終了コード</h2>
 <p>結果は JSON で標準出力に、メッセージとエラーは標準エラーに出力します。一覧は <code>{"items": […], "next": …}</code> で 1 ページ 50 件です。検索も 1 ページずつ返します。</p><pre><code>tfile files list Reports --limit 20
 tfile files list Reports --limit 20 --cursor "…"
@@ -197,6 +197,7 @@ tfile files list Reports --all</code></pre><p>エラーは <code>{"error": {"cod
               <tr><td><code>token_permission</code></td><td><code>5</code></td><td>API トークンに権限がない</td></tr>
               <tr><td><code>token_folder</code></td><td><code>5</code></td><td>トークンがフォルダーに限定されている（その外、またはフォルダー自体）</td></tr>
               <tr><td><code>token_folder_gone</code></td><td><code>3</code></td><td>トークンのフォルダーがなくなったか、アカウントから開けない</td></tr>
+              <tr><td><code>token_not_admin</code></td><td><code>3</code></td><td>管理用のトークンで、そのアカウントが管理者でなくなった</td></tr>
               <tr><td><code>approval_refused</code></td><td><code>5</code></td><td>ブラウザーで拒否された（何も変わっていない）</td></tr>
               <tr><td><code>approval_expired</code></td><td><code>7</code></td><td>10 分以内に誰も承認しなかった</td></tr>
               <tr><td><code>approval_failed</code></td><td><code>1</code></td><td>承認されたが実行されなかった（その間に対象が変わった）</td></tr>

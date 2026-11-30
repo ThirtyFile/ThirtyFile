@@ -321,6 +321,7 @@ pub async fn queue_verify(st: &AppState, p: &Policy, location: &str, t: i64, act
 
 /// How a target is doing
 #[derive(Debug, Clone, Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct TargetHealth {
     pub location_id: String,
     /// current (holds every change of the spaces), behind (changes wait), syncing, initializing (never synced), offline
@@ -340,6 +341,8 @@ pub struct TargetHealth {
 
 /// How a policy is doing: its targets, how many copies are wanted and how many targets are current
 #[derive(Debug, Clone, Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "ReplicaHealth"))]
 pub struct Health {
     pub targets: Vec<TargetHealth>,
     /// Copies wanted besides the primary, and targets current now

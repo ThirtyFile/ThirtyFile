@@ -32,6 +32,7 @@ pub const MARGIN: i64 = 24 * 3600;
 const SHOWN: usize = 500;
 
 #[derive(Debug, Clone, Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct UnusedItem {
     pub hash: String,
     /// Its path in the location
@@ -43,6 +44,7 @@ pub struct UnusedItem {
 /// Where a search for unused content is
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub enum Phase {
     Scanning,
     /// Found what is unused: waits for the removal to be confirmed
@@ -54,6 +56,8 @@ pub enum Phase {
 
 /// A search for unused content, and its removal once confirmed
 #[derive(Debug, Clone, Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "UnusedSearch"))]
 pub struct Job {
     /// Identifies this search: removal is confirmed for it, not for a later one
     pub scan_id: String,

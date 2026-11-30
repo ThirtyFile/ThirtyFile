@@ -124,6 +124,8 @@ pub fn next_after(s: &Schedule, tz: &TimeZone, after: i64) -> Option<i64> {
 
 /// A policy as the database has it
 #[derive(Debug, Clone, sqlx::FromRow, Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "BackupPolicy"))]
 pub struct Policy {
     #[serde(skip)]
     pub set_id: String,
@@ -392,6 +394,8 @@ async fn queue_verify(st: &AppState, set: &str, t: i64) -> AppResult<()> {
 
 /// How a policy is doing, as Control panel › Backups shows it
 #[derive(Debug, Clone, Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "BackupHealth"))]
 pub struct Health {
     /// protected, catching_up (changes wait for a snapshot), running, waiting (a location can't be reached), failing,
     /// overdue (no complete snapshot for longer than the policy allows), paused, never (no complete snapshot yet)
