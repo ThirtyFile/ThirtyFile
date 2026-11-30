@@ -129,6 +129,7 @@ pub async fn reseal_secrets(db: &SqlitePool, new_key: &[u8; 32]) -> Result<usize
 pub async fn load_system_settings(db: &SqlitePool) -> Result<SystemSettings, sqlx::Error> {
     let (shared_root_id, disabled): (String, bool) = sqlx::query_as("SELECT root_id, disabled FROM drives WHERE kind = 'company' LIMIT 1").fetch_one(db).await?;
     let allow_user_drives = get_setting(db, "allow_user_drives").await?.as_deref() == Some("1");
+    let mcp_enabled = get_setting(db, "mcp_enabled").await?.as_deref() == Some("1");
     let default_user_quota = get_setting(db, "default_user_quota").await?.and_then(|v| v.parse().ok()).unwrap_or(0).max(0);
     let personal_spaces = get_setting(db, "personal_spaces").await?.as_deref() != Some("0");
     let personal_location = get_setting(db, "personal_location").await?.unwrap_or_default();
@@ -156,6 +157,7 @@ pub async fn load_system_settings(db: &SqlitePool) -> Result<SystemSettings, sql
         shared_enabled: !disabled,
         shared_root_id,
         allow_user_drives,
+        mcp_enabled,
         default_user_quota,
         personal_spaces,
         personal_location,

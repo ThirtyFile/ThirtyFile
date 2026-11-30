@@ -562,4 +562,6 @@ export default {
   "{n} item is held and stays in the trash|{n} items are held and stay in the trash": "{n} 个项目受到保留，留在回收站",
   "and {n} more": "另有 {n} 个",
   "Permanently deleted items can't be recovered. What a legal hold or a retention period keeps stays in the trash.": "永久删除的项目无法恢复。受法律保留或保留期限保护的项目会留在回收站。",
+  "Let AI agents connect with MCP": "允许 AI Agent 通过 MCP 连接",
+  "MCP clients connect at {address}. Each person signs in and chooses what the agent may do, in which folder and for how long; it gets an API token they can remove at any time.": "MCP 客户端从 {address} 连接。每个人自己登录，选择 Agent 能做什么、在哪个文件夹、多久到期；它会得到一个 API 令牌，随时可以移除。",
 } satisfies Record<string, string>;

@@ -1984,6 +1984,7 @@ export interface SystemSettingsReq {
   guest_max_days?: number;
   shared_enabled?: boolean;
   allow_user_drives?: boolean;
+  mcp_enabled?: boolean;
   default_user_quota?: number;
   personal_spaces?: boolean;
   /** A storage location's id, or "" for the default location */
@@ -2009,6 +2010,8 @@ export interface SystemInfo {
   shared_enabled: boolean;
   shared_root_id: string;
   allow_user_drives: boolean;
+  /** MCP clients may connect at /mcp, signing in with OAuth */
+  mcp_enabled: boolean;
   /** Default personal space quota for new users (bytes, 0 = unlimited) */
   default_user_quota: number;
   /** New users get a personal space ("My files") */

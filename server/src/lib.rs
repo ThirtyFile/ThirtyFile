@@ -48,6 +48,7 @@ mod location_tools;
 mod locations;
 mod logs;
 mod mail;
+mod mcp;
 mod metrics;
 mod moves;
 mod nodes;

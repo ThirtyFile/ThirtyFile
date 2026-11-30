@@ -32,6 +32,8 @@ pub const ACCOUNT: &[&str] = &[
     "POST /auth/api-tokens",
     "DELETE /auth/api-tokens/{id}",
     "POST /auth/device",
+    "GET /oauth/authorize",
+    "POST /oauth/authorize",
     "GET /approvals/{id}/details",
     "POST /approvals/{id}/approve",
     "POST /approvals/{id}/refuse",

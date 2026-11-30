@@ -10,6 +10,8 @@ pub struct SystemInfo {
     pub(super) shared_enabled: bool,
     pub(super) shared_root_id: String,
     pub(super) allow_user_drives: bool,
+    /// MCP clients may connect at /mcp, signing in with OAuth
+    pub(super) mcp_enabled: bool,
     /// Default capacity of new users' personal spaces (bytes, 0 = unlimited)
     pub(super) default_user_quota: i64,
     /// New users get a personal space ("My files")
@@ -82,6 +84,7 @@ pub(super) async fn system_info(st: &AppState) -> AppResult<SystemInfo> {
         shared_enabled: s.shared_enabled,
         shared_root_id: s.shared_root_id,
         allow_user_drives: s.allow_user_drives,
+        mcp_enabled: s.mcp_enabled,
         default_user_quota: s.default_user_quota,
         personal_spaces: s.personal_spaces,
         personal_location: s.personal_location,
@@ -109,6 +112,7 @@ pub async fn get_settings(State(st): State<AppState>, _: Admin) -> AppResult<Jso
 pub struct SettingsReq {
     pub(super) shared_enabled: Option<bool>,
     pub(super) allow_user_drives: Option<bool>,
+    pub(super) mcp_enabled: Option<bool>,
     pub(super) default_user_quota: Option<i64>,
     pub(super) personal_spaces: Option<bool>,
     /// A storage location's id, or blank for the default location
@@ -174,6 +178,10 @@ async fn save_spaces(tx: &mut SqliteConnection, user: &User, req: &SettingsReq) 
     if let Some(enabled) = req.shared_enabled {
         sqlx::query("UPDATE drives SET disabled = ? WHERE kind = 'company'").bind(!enabled).execute(&mut *tx).await?;
         logs::record_activity(tx, user, None, "settings", if enabled { "Enabled All files" } else { "Disabled All files" }).await?;
+    }
+    if let Some(on) = req.mcp_enabled {
+        set_setting(tx, "mcp_enabled", if on { "1" } else { "0" }).await?;
+        logs::record_activity(tx, user, None, "settings", if on { "Turned on MCP for AI agents" } else { "Turned off MCP for AI agents" }).await?;
     }
     if let Some(allow) = req.allow_user_drives {
         set_setting(tx, "allow_user_drives", if allow { "1" } else { "0" }).await?;
@@ -377,5 +385,8 @@ fn apply(s: &mut crate::state::SystemSettings, req: SettingsReq, public_url: Opt
     }
     if let Some(allow) = req.allow_user_drives {
         s.allow_user_drives = allow;
+    }
+    if let Some(on) = req.mcp_enabled {
+        s.mcp_enabled = on;
     }
 }

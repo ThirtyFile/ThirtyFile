@@ -38,6 +38,13 @@ pub fn router(state: AppState) -> Router {
         // WebDAV (dav/): outside the request timeout too, as it receives and sends whole files
         // Monitoring (metrics/): off until an administrator turns it on, and then asks for its token
         .route("/metrics", get(crate::metrics::scrape))
+        // MCP for AI agents (mcp/): off until an administrator turns it on; clients sign in with OAuth
+        .route("/mcp", post(crate::mcp::endpoint).get(crate::mcp::no_stream))
+        .route("/.well-known/oauth-authorization-server", get(crate::mcp::oauth::authorization_server))
+        .route("/.well-known/oauth-protected-resource", get(crate::mcp::oauth::protected_resource))
+        .route("/.well-known/oauth-protected-resource/mcp", get(crate::mcp::oauth::protected_resource))
+        .route("/oauth/register", post(crate::mcp::oauth::register))
+        .route("/oauth/token", post(crate::mcp::oauth::token))
         .route(dav::PREFIX, any(dav::handle))
         .route("/dav/", any(dav::handle))
         .route("/dav/{*path}", any(dav::handle))
@@ -192,6 +199,8 @@ fn account_api() -> Router<AppState> {
         .route("/auth/api-tokens", get(api_tokens::list).post(api_tokens::create))
         .route("/auth/api-tokens/{id}", delete(api_tokens::delete))
         .route("/auth/token", delete(api_tokens::revoke_own))
+        // An MCP client signing in with OAuth: the page the person approves on (mcp/oauth.rs)
+        .route("/oauth/authorize", get(crate::mcp::oauth::describe).post(crate::mcp::oauth::approve))
         // What an API token asks for that can't be undone, waiting for its owner (approvals.rs)
         .route("/approvals/{id}", get(crate::approvals::get))
         .route("/approvals/{id}/details", get(crate::approvals::details))

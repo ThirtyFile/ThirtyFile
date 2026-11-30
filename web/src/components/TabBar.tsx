@@ -55,6 +55,7 @@ function describe(path: string, personal: boolean): { icon: LucideIcon; title: s
   if (p === "/trash") return { icon: Trash2Icon, title: t("Trash") };
   if (p === "/device") return { icon: TerminalIcon, title: t("Sign in a command line") };
   if (p.startsWith("/approvals/")) return { icon: ShieldCheckIcon, title: t("Approval") };
+  if (p === "/oauth/authorize") return { icon: ShieldCheckIcon, title: t("Connect an AI agent") };
   if (p === "/admin") return { icon: SettingsIcon, title: t("Control panel") };
   const cp = CONTROL_PANEL_ITEMS.find((i) => i.to === p);
   if (cp) return { icon: cp.icon, title: cp.title };

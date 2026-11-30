@@ -113,6 +113,8 @@ pub struct SystemSettings {
     pub shared_root_id: String,
     /// Whether standard users can create team spaces themselves
     pub allow_user_drives: bool,
+    /// The server answers MCP at /mcp, and MCP clients sign in with OAuth (mcp/); off until an administrator turns it on
+    pub mcp_enabled: bool,
     /// Default capacity of new users' personal spaces (bytes, 0 = unlimited)
     pub default_user_quota: i64,
     /// New users get a personal space ("My files") unless the administrator or a sign-in domain rule says otherwise

@@ -86,6 +86,7 @@
             <li><a href="#setup">設定する</a></li>
             <li><a href="#tell">使い方を伝える</a></li>
             <li><a href="#mcp">MCP サーバーとしてつなぐ</a></li>
+            <li><a href="#remote-mcp">ネットワーク経由でつなぐ</a></li>
             <li><a href="#protection">守りになる仕組み</a></li>
             <li><a href="#instructions">ファイルに隠された指示</a></li>
           </ol>
@@ -121,6 +122,14 @@ tfile files move --help</code></pre>
   <li><strong>execute</strong> は、変更を伴う操作を実行します。フォルダーの作成、小さなファイルのアップロード、名前の変更、移動、ごみ箱への移動です。</li>
 </ul>
 <p>読み取りと変更は別のツールなので、AI ツールに <strong>read</strong> は自由に使わせ、<strong>execute</strong> のたびに確認させることができます。MCP では、ごみ箱への移動も、コマンドラインの <code>--force</code> のように改めて確認されることはありません。エージェントを制限するのは、下で説明するトークンの権限です。</p>
+<h2 id="remote-mcp">ネットワーク経由でつなぐ</h2>
+<p>このコンピューターでプログラムを実行できない AI ツール（ブラウザー上やほかのマシンのもの）は、サーバー自体の <code>https://your.server/mcp</code> に接続できます。先に管理者が <strong>コントロールパネル › 設定 › AI エージェントの MCP 接続を許可</strong> をオンにします。それまでこのアドレスは何も応答しません。</p>
+<ol>
+  <li>AI ツールにこのアドレスをリモート MCP サーバーとして追加します（例：<code>claude mcp add --transport http thirtyfile https://drive.example.com/mcp</code>）。</li>
+  <li>ツールがブラウザーを開きます。いつもどおりサインインし、ツールの名前と戻り先を確認して、できること、フォルダー、有効期限を選び、パスワードで承認するか拒否します。</li>
+  <li>ツールは API トークンを受け取ります。アカウントメニューの <strong>API トークン</strong> に表示され、削除すればすぐに接続が切れます。</li>
+</ol>
+<p>ツールは <code>tfile mcp</code> と同じ 3 つで、同じ決まりが適用されます：トークンの権限、フォルダー、元に戻せない操作やアクセスを広げる操作へのあなたの承認。サインインには PKCE 付きの OAuth 2.1 を使い、ツールがあなたのパスワードを見ることはありません。</p>
 <h2 id="protection">守りになる仕組み</h2>
 <ul>
   <li>エージェントが何を要求しても、サーバーは毎回トークンとアカウントの権限で確認します。</li>

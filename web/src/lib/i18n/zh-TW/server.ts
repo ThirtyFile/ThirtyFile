@@ -1273,4 +1273,8 @@ export default {
   "Something it names changed after it was asked for: it didn't run. Ask again.": "它指定的項目在要求之後有變動：沒有執行。請重新要求。",
   "Choose what the API token may do: read files, also change them, also move them to the trash, or also delete for good; and whether it sees or manages sharing": "選擇 API 權杖能做什麼：讀取檔案、也能變更、也能移到垃圾桶，或也能永久刪除；以及能否查看或管理分享",
   "An app password can't do this: make an API token that may share": "應用程式密碼不能做這件事：請建立可以分享的 API 權杖",
+  "This MCP client isn't registered here: connect it again": "這個 MCP 用戶端沒有在這裡註冊：請重新連線",
+  "This address isn't one the MCP client registered": "這個網址不是 MCP 用戶端註冊過的",
+  "The MCP client asked for a sign-in this server doesn't do (a code with PKCE S256)": "MCP 用戶端要求的登入方式這台伺服器不支援（需使用 PKCE S256 的授權碼）",
+  "An API token can't sign in an MCP client": "API 權杖不能讓 MCP 用戶端登入",
 } satisfies Record<string, string>;

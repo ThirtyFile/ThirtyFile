@@ -16,8 +16,19 @@ const SPEC: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/openapi.json");
 
 /// The routes of the API as app/routes.rs declares them: "METHOD /path" below `/api`, with the handler's name
 fn declared() -> BTreeMap<String, String> {
-    // Outside the API (see `router`): monitoring and WebDAV
-    const OUTSIDE: [&str; 4] = ["/metrics", "/", "/dav/", "/dav/{*path}"];
+    // Outside the API (see `router`): monitoring, WebDAV, and MCP with its OAuth sign-in (mcp/)
+    const OUTSIDE: [&str; 10] = [
+        "/metrics",
+        "/",
+        "/dav/",
+        "/dav/{*path}",
+        "/mcp",
+        "/.well-known/oauth-authorization-server",
+        "/.well-known/oauth-protected-resource",
+        "/.well-known/oauth-protected-resource/mcp",
+        "/oauth/register",
+        "/oauth/token",
+    ];
     let source = include_str!("../app/routes.rs").split("#[cfg(test)]").next().unwrap();
     let mut routes = BTreeMap::new();
     for (start, _) in source.match_indices(".route(") {
