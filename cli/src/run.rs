@@ -66,6 +66,9 @@ pub struct Options {
     pub cursor: Option<String>,
     pub all: bool,
     pub no_wait: bool,
+    /// What waits for the owner's approval is answered at once with the approval, not waited for (over MCP: a call
+    /// can't wait ten minutes; the agent follows it with `approvals.get`)
+    pub approvals_answered: bool,
     pub timeout: Option<u64>,
     pub if_version: Option<String>,
     pub on_conflict: Option<String>,
@@ -80,6 +83,7 @@ impl Options {
             cursor: text(matches, "cursor").map(str::to_string),
             all: flag(matches, "all"),
             no_wait: flag(matches, "no-wait"),
+            approvals_answered: false,
             timeout: matches.try_get_one::<u64>("timeout").ok().flatten().copied(),
             if_version: text(matches, "if-version").map(str::to_string),
             on_conflict: text(matches, "on-conflict").map(str::to_string),
@@ -375,6 +379,27 @@ pub async fn follow(context: &Context, options: &Options, mut job: Value) -> Res
     Ok(job)
 }
 
+/// Waits while an approval waits for the token's owner, then gives what the operation answered once it ran
+pub async fn approved(context: &Context, mut approval: Value) -> Result<Value> {
+    let client = context.client()?;
+    let id = approval["id"].as_str().unwrap_or_default().to_string();
+    if matches!(approval["stage"].as_str(), Some("waiting" | "running")) {
+        eprintln!("This waits for your approval: open {}{}", client.server, approval["url"].as_str().unwrap_or_default());
+        eprintln!("Waiting (it expires in ten minutes; tfile approvals wait {id} follows it later)…");
+    }
+    while matches!(approval["stage"].as_str(), Some("waiting" | "running")) {
+        tokio::time::sleep(Duration::from_secs(2)).await;
+        approval = client.json(&Request::get(format!("/api/approvals/{}", path_part(&id)?))).await?;
+    }
+    let error = |exit, code: &str, fallback: &str| Error::new(exit, code, approval["error"].as_str().unwrap_or(fallback).to_string());
+    match approval["stage"].as_str() {
+        Some("done") => Ok(approval["result"].clone()),
+        Some("refused") => Err(error(Exit::Forbidden, "approval_refused", "It was refused in the browser: nothing changed")),
+        Some("expired") => Err(error(Exit::Later, "approval_expired", "Nobody approved it within ten minutes: nothing changed. Run it again")),
+        _ => Err(error(Exit::Failed, "approval_failed", "It didn't run")),
+    }
+}
+
 /// What an operation answered
 pub enum Outcome {
     /// JSON, or nothing (null)
@@ -429,7 +454,11 @@ pub async fn perform(context: &Context, op: &Operation, mut asked: Asked, option
         return Ok(Outcome::File(request));
     }
     let mut answer = client.json(&request).await?;
-    if op.job {
+    // What can't be undone waits for the token's owner (the server's approvals)
+    if let Some(approval) = answer.get("approval").filter(|a| a["stage"] == "waiting").cloned() {
+        answer = if options.no_wait || options.approvals_answered { json!({ "approval": approval }) } else { approved(context, approval).await? };
+    }
+    if op.job && answer.get("approval").is_none() {
         answer = follow(context, options, answer).await?;
     }
     if options.all {

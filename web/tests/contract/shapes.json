@@ -529,6 +529,10 @@
         "email": false,
         "in_app": false
       },
+      "approval": {
+        "email": false,
+        "in_app": false
+      },
       "backup": {
         "email": false,
         "in_app": false

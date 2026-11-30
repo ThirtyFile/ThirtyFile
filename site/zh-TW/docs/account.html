@@ -163,15 +163,16 @@ curl -u "amy:tfa_…" -o report.pdf "https://drive.example.com/api/files/&lt;fil
           <li><strong>只能讀取檔案</strong>：瀏覽、搜尋和下載。</li>
           <li><strong>可讀取及變更檔案</strong>：另可上傳、建立、重新命名、搬移、複製、製作和解壓縮 ZIP 檔、修改 PDF 檔和標籤。它不能把任何東西移到垃圾桶，所以無法取代同名項目，也不能把項目搬到其他空間。</li>
           <li><strong>讀取、變更，以及移到垃圾桶和還原</strong>：再加上這些。</li>
+          <li><strong>也能永久刪除（須經你核准）</strong>：永久刪除垃圾桶中的項目，以及清空垃圾桶。權杖只能提出要求：你會收到通知，開啟後可以看到確切會刪除什麼（完整路徑、多少檔案和資料夾），然後用密碼核准或拒絕。要求依送出時的原樣保存，只能用一次，十分鐘後失效；一個權杖最多同時有五個在等待。如果它指定的項目在這期間有變動，就不會執行。活動紀錄會寫明權杖和核准的人。</li>
           <li><strong>資料夾</strong>：可以把它限定在一個資料夾和其中的內容。它就看不到這個資料夾以外的任何東西：清單、搜尋、最近的檔案、我的最愛、標籤和智慧型資料夾中都不會出現，用路徑或 ID 也找不到。它不能重新命名、搬移或刪除這個資料夾本身，也不能建立、變更或刪除標籤和智慧型資料夾，因為它們涉及整個帳號。資料夾被搬移或重新命名後權杖會跟著它；資料夾被刪除，或你再也開不了它時，權杖就停止運作。權杖清單會顯示各自的資料夾。</li>
           <li><a href="cli.html">命令列</a>也可以自己申請：<code>tfile auth login</code> 會開啟一個顯示它的名稱和代碼的頁面。確認代碼和命令列顯示的相同，做和這裡一樣的選擇後核准，或拒絕。只核准你自己發起的登入。</li>
-          <li>任何 API 權杖都不能永久刪除內容、清空垃圾桶、分享、變更你的帳號或使用控制台，能做的事也永遠不超過你的帳號當下的權限。</li>
+          <li>任何 API 權杖都不能分享、變更你的帳號或使用控制台，沒有你的核准也不會永久刪除任何東西，能做的事也永遠不超過你的帳號當下的權限。</li>
           <li><a href="logs.html">活動紀錄</a>會寫明變更是透過哪個權杖做的，讓你分得出哪些是程式做的、哪些是你做的。</li>
           <li><strong>移除</strong>後，使用它的程式立即停止運作。修改或重設密碼會移除所有 API 權杖，和應用程式密碼相同。</li>
         </ul>
         <p>用 <code>Authorization</code> 標頭傳送。它只能用於 API：<a href="webdav.html">WebDAV</a> 和 <a href="protocols.html">SFTP</a> 使用應用程式密碼。</p>
         <pre><code>curl -H "Authorization: Bearer tft_…" https://drive.example.com/api/auth/me</code></pre>
-        <p>超出權杖權限的要求會回 <code>403</code> 和代碼 <code>token_permission</code>；只有本人能做的操作則是 <code>approval_required</code>。</p>
+        <p>超出權杖權限的要求會回 <code>403</code> 和代碼 <code>token_permission</code>；只有本人能做的操作則是 <code>approval_required</code>。等待你核准的操作會回 <code>202</code> 和核准要求（<code>approval</code>：它的 ID 和回應的頁面）；<code>GET /api/approvals/{id}</code> 可查看進度，執行後還有結果。</p>
 
         <h2 id="language">語言</h2>
         <p>帳號選單中的<strong>語言</strong>決定 ThirtyFile 的顯示語言。選擇會隨帳號儲存，因此在其他電腦和手機登入後也會使用同一語言。尚未選擇時，使用管理員設定的預設語言或瀏覽器語言。登入頁和分享連結使用瀏覽器語言，或頁面底部清單中選擇的語言。</p>

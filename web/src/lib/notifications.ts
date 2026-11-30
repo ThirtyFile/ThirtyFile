@@ -3,6 +3,7 @@ import { tServer } from "@/lib/i18n";
 import { ROLE_LABEL } from "@/lib/drives";
 import { t } from "@/lib/i18n";
 import { formatBytes, formatDateTime } from "@/lib/utils";
+import { approvalWhat } from "@/lib/approvals";
 
 /** The kinds of notification, in the order the settings list them */
 export const NOTIFICATION_KINDS: { kind: NotificationKind; label: string; desc: string }[] = [
@@ -11,6 +12,7 @@ export const NOTIFICATION_KINDS: { kind: NotificationKind; label: string; desc: 
   { kind: "access_expiring", label: t("Access ending"), desc: t("Your access to something shared with you ends within 3 days") },
   { kind: "link_upload", label: t("Files received through a link"), desc: t("Someone uploads files through a link you made that accepts files") },
   { kind: "app_password", label: t("New app password or API token"), desc: t("An app password or API token is created for your account") },
+  { kind: "approval", label: t("Approvals"), desc: t("One of your API tokens asks for something that waits for your approval") },
   { kind: "sign_in_method", label: t("New sign-in method"), desc: t("A Microsoft, Google, GitHub or other account is linked to yours") },
   { kind: "backup", label: t("Backups"), desc: t("Administrators: a backup fails, can't reach its location or is overdue, and when it works again") },
   { kind: "access_review", label: t("Access review"), desc: t("Administrators: a review of who can reach what is due") },
@@ -64,6 +66,11 @@ export function notificationText(n: AppNotification): { title: string; detail: s
         title: t("An app password “{name}” was created for your account", { name }),
         detail: t("From {ip}. If you didn't create it, remove it under App passwords and change your password.", { ip: d.ip || "—" }),
       };
+    case "approval":
+      return {
+        title: t("The API token “{name}” asks for your approval", { name }),
+        detail: t("{what}. Open it within ten minutes to see what it would change.", { what: approvalWhat(d.operation, d.summary) }),
+      };
     case "sign_in_method":
       return {
         title: t("A {provider} account was linked to your account", { provider: d.label ?? "" }),
@@ -102,6 +109,7 @@ export function notificationLink(n: AppNotification): string | null {
   if (n.kind === "backup") return "/admin/backups";
   if (n.kind === "replica") return "/admin/replicas";
   if (n.kind === "access_review") return "/admin/access";
+  if (n.kind === "approval" && n.data.id) return `/approvals/${encodeURIComponent(n.data.id)}`;
   if (!n.node_id) return null;
   return n.data.item === "file" ? `/view/${encodeURIComponent(n.node_id)}` : `/files/${encodeURIComponent(n.node_id)}`;
 }

@@ -14,6 +14,8 @@ import type {
   ApiPermission,
   NewApiToken,
   DeviceSignIn,
+  Approval,
+  ApprovalDetails,
 } from "@/api/types";
 import type { Lang } from "@/lib/i18n";
 import type { StyleChoice } from "@/lib/style/device";
@@ -69,6 +71,10 @@ export const authApi = {
   approveDeviceSignIn: (code: string, req: { name: string; permissions: ApiPermission[]; expires_days: number; folder_id?: string; password?: string; code?: string }) =>
     post<{ ok: true; api_token: ApiToken }>(`/auth/device/${encodeURIComponent(code)}/approve`, req),
   denyDeviceSignIn: (code: string) => post<{ ok: true }>(`/auth/device/${encodeURIComponent(code)}/deny`, {}),
+  /** What an API token asks for that waits for the person's approval (approvals.rs) */
+  approval: (id: string) => get<ApprovalDetails>(`/approvals/${encodeURIComponent(id)}/details`),
+  approve: (id: string, req: { password?: string; code?: string }) => post<Approval>(`/approvals/${encodeURIComponent(id)}/approve`, req),
+  refuseApproval: (id: string) => post<Approval>(`/approvals/${encodeURIComponent(id)}/refuse`, {}),
   ssoProviders: () => get<SsoProvider[]>("/auth/sso/providers"),
   /** Start a third-party login (full-page redirect); link = link to the currently signed-in account */
   ssoStartUrl: (provider: string, next: string) => enc`/api/auth/sso/${provider}/start` + qs({ next }),

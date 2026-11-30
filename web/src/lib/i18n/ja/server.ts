@@ -1262,4 +1262,13 @@ export default {
   "Waiting for the sign-in to be approved in the browser": "ブラウザーでサインインが承認されるのを待っています",
   "The sign-in was denied in the browser": "ブラウザーでサインインが拒否されました",
   "No sign-in is waiting with this code. Check it, or start again on the command line.": "このコードで待機中のサインインはありません。コードを確認するか、コマンドラインでやり直してください。",
+  "Choose what the API token may do: read files, also change them, also move them to the trash, or also delete for good": "API トークンにできることを選んでください：ファイルの読み取り、変更も、ごみ箱への移動も、完全な削除も",
+  "The request is too large to wait for an approval": "リクエストが大きすぎて承認を待てません",
+  "Five approvals of this API token are waiting already: answer them first": "この API トークンの承認依頼がすでに 5 件待っています。先に応答してください",
+  "This approval doesn't exist, or ended more than ten minutes ago": "この承認依頼は存在しないか、終了してから 10 分以上たっています",
+  "This approval was answered already, or it expired": "この承認依頼はすでに応答済みか、期限切れです",
+  "An API token can't approve": "API トークンは承認できません",
+  "An API token can't refuse": "API トークンは拒否できません",
+  "The API token was removed or has expired meanwhile": "その間に API トークンが削除されたか期限切れになりました",
+  "Something it names changed after it was asked for: it didn't run. Ask again.": "依頼の後に対象が変更されたため、実行されませんでした。もう一度依頼してください。",
 } satisfies Record<string, string>;

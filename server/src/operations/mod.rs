@@ -11,7 +11,7 @@
 use std::{collections::HashMap, sync::LazyLock};
 
 use axum::{
-    extract::{MatchedPath, Request},
+    extract::{MatchedPath, Request, State},
     http::{Method, header},
     middleware::Next,
     response::{IntoResponse, Response},
@@ -20,6 +20,7 @@ use axum::{
 use crate::{
     VERSION,
     auth::{User, app_passwords},
+    state::AppState,
 };
 
 #[cfg(test)]
@@ -139,9 +140,14 @@ pub fn find(method: &Method, path: &str) -> Option<&'static Operation> {
 pub struct Matched(pub &'static Operation);
 
 /// Middleware of the API: requests for a registered operation may sign in with a token
-pub async fn tokens(matched: Option<MatchedPath>, mut req: Request, next: Next) -> Response {
+pub async fn tokens(State(st): State<AppState>, matched: Option<MatchedPath>, mut req: Request, next: Next) -> Response {
     let operation = matched.as_ref().and_then(|m| m.as_str().strip_prefix("/api")).and_then(|path| find(req.method(), path));
     let Some(operation) = operation else { return next.run(req).await };
+    // What can't be undone, asked for with an API token, waits for its owner to approve (approvals.rs)
+    let api_token = matches!(app_passwords::credential(req.headers()), Some(app_passwords::Credential::Bearer(t)) if t.starts_with(crate::auth::api_tokens::PREFIX));
+    if operation.level == Level::Approval && api_token && req.extensions().get::<crate::auth::api_tokens::Approving>().is_none() {
+        return crate::approvals::capture(&st, operation, req).await;
+    }
     req.extensions_mut().insert(Matched(operation));
     app_passwords::allow(req, next).await
 }

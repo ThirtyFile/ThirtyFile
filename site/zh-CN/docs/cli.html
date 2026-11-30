@@ -165,7 +165,7 @@ tfile complete powershell | Out-String | Invoke-Expression</code></pre>
   <li>耗时任务会跟踪到完成。<code>--no-wait</code> 立即返回，之后用 <code>tfile jobs wait</code> 跟踪。</li>
 </ul><pre><code>tfile files move Reports/q3.pdf Archive --dry-run
 tfile files upload q3.pdf Reports --on-conflict keep
-tfile files content update Reports/notes.txt notes.txt --if-version 1790000000</code></pre><p>API 令牌不能永久删除、清空回收站、分享或使用控制面板。</p>
+tfile files content update Reports/notes.txt notes.txt --if-version 1790000000</code></pre><p>API 令牌不能分享或使用控制面板。有此权限的令牌要永久删除或清空回收站时，会等待你在浏览器中批准：tfile 显示地址并等到你批准或拒绝，再显示结果。<code>--no-wait</code> 会立即显示批准请求，之后可用 <code>tfile approvals wait &lt;id&gt;</code> 跟进。<code>--force</code> 不会跳过批准。</p>
 <h2 id="output">输出和退出码</h2>
 <p>结果以 JSON 写到标准输出，消息和错误写到标准错误。列表格式为 <code>{"items": […], "next": …}</code>，每页 50 项。搜索也一页一页返回。</p><pre><code>tfile files list Reports --limit 20
 tfile files list Reports --limit 20 --cursor "…"
@@ -197,6 +197,10 @@ tfile files list Reports --all</code></pre><p>错误格式为 <code>{"error": {"
               <tr><td><code>token_permission</code></td><td><code>5</code></td><td>API 令牌缺少权限</td></tr>
               <tr><td><code>token_folder</code></td><td><code>5</code></td><td>令牌限定在一个文件夹：超出范围，或是文件夹本身</td></tr>
               <tr><td><code>token_folder_gone</code></td><td><code>3</code></td><td>令牌的文件夹已不存在，或账号已无法打开它</td></tr>
+              <tr><td><code>approval_refused</code></td><td><code>5</code></td><td>在浏览器中被拒绝：没有任何更改</td></tr>
+              <tr><td><code>approval_expired</code></td><td><code>7</code></td><td>十分钟内无人批准</td></tr>
+              <tr><td><code>approval_failed</code></td><td><code>1</code></td><td>已批准但没有执行（它指定的项目在此期间有变动）</td></tr>
+              <tr><td><code>too_many_approvals</code></td><td><code>7</code></td><td>这个令牌已有五个批准请求在等待</td></tr>
               <tr><td><code>too_many_items</code></td><td><code>2</code></td><td>超过一次请求能处理的项目数</td></tr>
               <tr><td><code>content_search_off</code></td><td><code>6</code></td><td>文件内搜索已关闭</td></tr>
             </tbody>

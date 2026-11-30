@@ -33,7 +33,7 @@ pub fn router(state: AppState) -> Router {
                 // The error log records the route that answered, not the path asked for (logs/errors.rs)
                 .route_layer(middleware::from_fn(error::note_route))
                 // Which routes take a token (an app password) is in the registry of operations (operations/list.rs)
-                .route_layer(middleware::from_fn(operations::tokens)),
+                .route_layer(middleware::from_fn_with_state(state.clone(), operations::tokens)),
         )
         // WebDAV (dav/): outside the request timeout too, as it receives and sends whole files
         // Monitoring (metrics/): off until an administrator turns it on, and then asks for its token
@@ -192,6 +192,11 @@ fn account_api() -> Router<AppState> {
         .route("/auth/api-tokens", get(api_tokens::list).post(api_tokens::create))
         .route("/auth/api-tokens/{id}", delete(api_tokens::delete))
         .route("/auth/token", delete(api_tokens::revoke_own))
+        // What an API token asks for that can't be undone, waiting for its owner (approvals.rs)
+        .route("/approvals/{id}", get(crate::approvals::get))
+        .route("/approvals/{id}/details", get(crate::approvals::details))
+        .route("/approvals/{id}/approve", post(crate::approvals::approve))
+        .route("/approvals/{id}/refuse", post(crate::approvals::refuse))
         // Signing a command line in through the browser (device_login.rs)
         .route("/auth/device", post(crate::device_login::start))
         .route("/auth/device/token", post(crate::device_login::poll))

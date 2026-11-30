@@ -39,9 +39,9 @@ impl ApiToken {
 }
 
 /// Operations a token limited to a folder can't call: they change the whole account (tags and smart folders hold items
-/// from everywhere), or tell about all of it (what emptying the trash would delete)
+/// from everywhere), or tell about all of it or act on all of it (emptying the trash)
 const ACCOUNT_WIDE: &[&str] =
-    &["tags.create", "tags.update", "tags.delete", "smart-folders.create", "smart-folders.update", "smart-folders.delete", "trash.empty-preview"];
+    &["tags.create", "tags.update", "tags.delete", "smart-folders.create", "smart-folders.update", "smart-folders.delete", "trash.empty-preview", "trash.empty"];
 
 /// The refusal of what a token limited to a folder can't reach or change
 pub fn outside_folder() -> AppError {
@@ -66,9 +66,27 @@ struct Row {
     disabled: bool,
 }
 
+/// How a request of an operation of the approval level is handled (approvals.rs)
+#[derive(Clone, Debug)]
+pub enum Approving {
+    /// It is kept for the token's owner to approve: the token is checked, but the operation doesn't run
+    Capture,
+    /// The owner approved: the kept request runs, signed in as the token (its secret isn't kept), once
+    Run {
+        /// The token's public id
+        token: String,
+        /// Who approved, for the activity log
+        approved_by: String,
+    },
+}
+
 /// Looks the token up by its public id
 async fn find(st: &AppState, token: &str) -> AppResult<Option<(String, Row)>> {
     let Some((id, _)) = token.strip_prefix(PREFIX).and_then(|t| t.split_once('_')) else { return Ok(None) };
+    find_id(st, id).await
+}
+
+async fn find_id(st: &AppState, id: &str) -> AppResult<Option<(String, Row)>> {
     if id.len() != ID_LEN || !id.chars().all(|c| c.is_ascii_alphanumeric()) {
         return Ok(None);
     }
@@ -114,19 +132,33 @@ pub async fn authenticate(parts: &Parts, st: &AppState, token: &str) -> AppResul
             return Err(AppError::new(StatusCode::UNAUTHORIZED, "Wrong or expired API token"));
         }
     };
-    let allowed = ApiToken { id: id.clone(), permissions: row.permissions.split_whitespace().filter_map(Permission::parse).collect(), folder: row.folder_id };
-    // What can't be undone is for a person: no permission of a token covers it
-    if operation.level == Level::Approval {
+    if row.last_used_at.is_none_or(|t| now() - t >= auth::SESSION_TOUCH) {
+        touch(st.clone(), id.clone(), ip);
+    }
+    // What can't be undone waits for a person to approve it (approvals.rs): only a request being kept for that passes here
+    if operation.level == Level::Approval && !matches!(parts.extensions.get::<Approving>(), Some(Approving::Capture)) {
         return Err(AppError::forbidden("An API token can't do this: do it in the browser").with_code("approval_required"));
     }
+    signed_in(st, operation, id, row, None).await
+}
+
+/// Signs in the request its owner approved (approvals.rs): the token is looked up by its id, and must still work
+pub async fn authenticate_approved(parts: &Parts, st: &AppState, token: &str, approved_by: &str) -> AppResult<User> {
+    let Some(Matched(operation)) = parts.extensions.get::<Matched>().copied() else { return Err(AppError::unauthorized()) };
+    let Some((id, row)) = find_id(st, token).await?.filter(|(_, r)| r.expires_at > now() && !r.disabled) else {
+        return Err(AppError::new(StatusCode::UNAUTHORIZED, "The API token was removed or has expired meanwhile"));
+    };
+    signed_in(st, operation, id, row, Some(approved_by)).await
+}
+
+/// The account a valid token signs in, after the checks of what it may do
+async fn signed_in(st: &AppState, operation: &crate::operations::Operation, id: String, row: Row, approved_by: Option<&str>) -> AppResult<User> {
+    let allowed = ApiToken { id: id.clone(), permissions: row.permissions.split_whitespace().filter_map(Permission::parse).collect(), folder: row.folder_id };
     if !allowed.permits(operation.permission) {
         return Err(lacks(operation.permission));
     }
     if allowed.folder.is_some() && ACCOUNT_WIDE.contains(&operation.id) {
         return Err(outside_folder());
-    }
-    if row.last_used_at.is_none_or(|t| now() - t >= auth::SESSION_TOUCH) {
-        touch(st.clone(), id, ip);
     }
     let mut conn = st.db.acquire().await?;
     let mut user = auth::user_by_id(st, &mut conn, row.user_id).await?.ok_or_else(AppError::unauthorized)?;
@@ -141,7 +173,10 @@ pub async fn authenticate(parts: &Parts, st: &AppState, token: &str) -> AppResul
     user.can_share = false;
     user.api_token = Some(allowed);
     // Named in the activity log, so what a program did can be told from what the person did
-    user.activity_source = Some(format!("API token {}", row.name));
+    user.activity_source = Some(match approved_by {
+        Some(person) => format!("API token {}, approved by {person}", row.name),
+        None => format!("API token {}", row.name),
+    });
     Ok(user)
 }
 

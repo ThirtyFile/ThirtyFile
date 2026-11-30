@@ -596,6 +596,19 @@ pub struct EmptyTrashSpace {
     pub(super) items: i64,
 }
 
+/// The items Empty trash would delete now: what an approval of it was shown, compared again before it runs (approvals.rs)
+pub async fn emptying(conn: &mut SqliteConnection, user: &User) -> AppResult<Vec<String>> {
+    let drive_ids = empty_trash_drives(conn, user).await?;
+    let rows: Vec<(String,)> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "SELECT n.id FROM nodes n WHERE n.trash_root = 1 AND n.drive_id IN (SELECT value FROM json_each(?)) AND {NOT_PURGING} AND {} ORDER BY n.id",
+        trash_visible(user)
+    )))
+    .bind(serde_json::to_string(&drive_ids).unwrap())
+    .fetch_all(conn)
+    .await?;
+    Ok(rows.into_iter().map(|(id,)| id).collect())
+}
+
 /// What Empty trash would delete: the number of items per space, so the page can ask about exactly that
 pub async fn empty_trash_preview(State(st): State<AppState>, user: User) -> AppResult<Json<Vec<EmptyTrashSpace>>> {
     let mut c = st.db.acquire().await?;

@@ -13,6 +13,7 @@ mod alerts;
 mod analytics;
 mod api_tokens;
 pub mod app;
+mod approvals;
 mod archive;
 mod auth;
 mod backups;

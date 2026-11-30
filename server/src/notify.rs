@@ -9,6 +9,7 @@
 //!   short an expiry in the first place: the `shared` notification already said when it ends
 //! - `app_password`: an app password or an API token was made for their account (so one made by someone else doesn't go
 //!   unnoticed)
+//! - `approval`: one of their API tokens asks for something that waits for their approval (approvals.rs)
 //! - `sign_in_method`: a Microsoft, Google, GitHub or other account was linked to theirs, and can now sign in to it
 //! - `link_upload`: files arrived through a share link they made that accepts files. Files through the same link
 //!   within an hour count up the unread notification instead of adding one (and send no further email)
@@ -40,7 +41,8 @@ use crate::{
     util::{format_bytes, now},
 };
 
-pub const KINDS: [&str; 9] = ["shared", "space_full", "access_expiring", "app_password", "sign_in_method", "link_upload", "backup", "replica", "access_review"];
+pub const KINDS: [&str; 10] =
+    ["shared", "space_full", "access_expiring", "app_password", "approval", "sign_in_method", "link_upload", "backup", "replica", "access_review"];
 /// Files through one link within this long are told in one notification
 const LINK_UPLOAD_BATCH: i64 = 3600;
 /// A space is almost full from this share of its size (percent)…
@@ -464,6 +466,7 @@ pub fn render(n: &Notice, lang: Lang, tz_offset: i64, site: &str, base_url: &str
         "replica" => replica_text(d, lang),
         "link_upload" => link_upload_text(d, &name, lang),
         "app_password" => app_password_text(d, lang),
+        "approval" => approval_text(d, base_url, lang),
         "sign_in_method" => sign_in_method_text(d, lang),
         "access_review" => access_review_text(d, lang),
         _ => expiring_text(&name, &role, &ends.unwrap_or_default(), lang),
@@ -554,6 +557,19 @@ fn app_password_text(d: &Value, lang: Lang) -> (String, String) {
     let access = tr(lang, if read_only { Text::AppPasswordReadOnly } else { Text::AppPasswordReadWrite }, &[]);
     let vars = [("name", d["name"].as_str().unwrap_or_default()), ("access", &access), ("ip", d["ip"].as_str().unwrap_or_default())];
     (tr(lang, Text::AppPasswordSubject, &vars), tr(lang, Text::AppPasswordBody, &vars))
+}
+
+/// An API token asks its owner to approve something (approvals.rs)
+fn approval_text(d: &Value, base_url: &str, lang: Lang) -> (String, String) {
+    let link = format!("{base_url}/approvals/{}", d["id"].as_str().unwrap_or_default());
+    // What it asks for, in the person's language where the operation has its words
+    let summary = match d["operation"].as_str() {
+        Some("trash.delete") => tr(lang, Text::ApprovalTrashDelete, &[]),
+        Some("trash.empty") => tr(lang, Text::ApprovalTrashEmpty, &[]),
+        _ => d["summary"].as_str().unwrap_or_default().to_string(),
+    };
+    let vars = [("name", d["name"].as_str().unwrap_or_default()), ("summary", summary.as_str()), ("link", link.as_str())];
+    (tr(lang, Text::ApprovalSubject, &vars), tr(lang, Text::ApprovalBody, &vars))
 }
 
 /// An access review is due (access_review.rs)
