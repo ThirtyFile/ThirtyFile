@@ -316,6 +316,37 @@ async fn a_token_limited_to_a_folder_starts_its_paths_there() {
     t.run(&["files", "rename", ".", "Other"]).fails(5, "token_folder");
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn the_token_can_be_kept_in_the_system_keychain() {
+    let server = start().await;
+    let t = Tfile { config: server.folder.join("config"), here: server.folder.clone(), env: Vec::new() };
+    let full = token(&server, &["files.read", "files.write"]).await;
+    let signed = t.run_with(&full, &["auth", "login", "--server", &server.address, "--use-keyring"]);
+    if signed.code != 0 && signed.err.contains("The system keychain can't be used") {
+        eprintln!("no system keychain here: {}", signed.err.trim());
+        return;
+    }
+    assert_eq!(signed.ok()["keyring"], true);
+    let file = || std::fs::read_to_string(t.config.join("config.json")).unwrap();
+    assert!(!file().contains(&full), "the token isn't in the file");
+    let who = t.run(&["auth", "whoami"]).ok();
+    assert_eq!((who["credential"].as_str(), who["keyring"].as_bool()), (Some("api_token"), Some(true)));
+    t.run(&["files", "folders", "create", "Kept"]).ok();
+    assert_eq!(t.run(&["auth", "list"]).ok()["items"][0]["keyring"], true);
+    // Signing in again keeps it there; --no-use-keyring brings it back to the file
+    t.run_with(&full, &["auth", "login"]).ok();
+    assert!(!file().contains(&full));
+    assert_eq!(t.run_with(&full, &["auth", "login", "--no-use-keyring"]).ok()["keyring"], false);
+    assert!(file().contains(&full));
+    // And back; signing out removes it from the keychain
+    t.run_with(&full, &["auth", "login", "--use-keyring"]).ok();
+    t.run(&["auth", "logout", "--quiet"]).ok();
+    t.run(&["files", "list"]).fails(3, "not_signed_in");
+    t.run_with(&full, &["auth", "login", "--use-keyring"]).ok();
+    t.run(&["auth", "delete", "default", "--force"]).ok();
+    t.run(&["auth", "login", "--server", &server.address, "--no-token", "--use-keyring"]).fails(2, "usage");
+}
+
 /// Sets how much the administrator's own space may hold (0: no limit)
 async fn set_quota(server: &Server, bytes: i64) {
     let http = reqwest::Client::new();

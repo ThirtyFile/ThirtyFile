@@ -146,6 +146,15 @@ tfile files text get Reports/q3.docx</code></pre><ul>
   <li><code>files upload</code> takes files and folders. A folder goes with everything in it, except links and empty folders. If the connection breaks, the upload goes on by itself; if the command stops, run the same command again: what already arrived isn't sent twice. This works for a week, as long as the files haven't changed.</li>
   <li>The commands come from your server's description of its API, kept when you sign in. After the server is updated, run <code>tfile auth whoami</code> to get new ones.</li>
 </ul>
+<h3 id="completion">Tab completion</h3>
+<p><code>tfile complete</code> prints a completion script for bash, zsh, fish, PowerShell or elvish, with the commands of the server you signed in to. Load it from your shell's start-up file, and make it again after the server is updated.</p><pre><code># bash (~/.bashrc)
+source &lt;(tfile complete bash)
+# zsh (~/.zshrc)
+source &lt;(tfile complete zsh)
+# fish
+tfile complete fish &gt; ~/.config/fish/completions/tfile.fish
+# PowerShell ($PROFILE)
+tfile complete powershell | Out-String | Invoke-Expression</code></pre>
 <h2 id="safety">Changing things safely</h2>
 <ul>
   <li><code>--dry-run</code> shows the request and sends nothing.</li>
@@ -197,7 +206,8 @@ tfile auth activate work ~/projects/reports
 tfile auth list
 tfile files list --profile work</code></pre><ul>
   <li>A command uses, in this order: <code>THIRTYFILE_TOKEN</code> with <code>THIRTYFILE_URL</code>, <code>--profile</code>, <code>THIRTYFILE_PROFILE</code>, the profile of the current folder, the default one.</li>
-  <li>Profiles are kept in <code>~/.config/tfile</code> (Linux), <code>~/Library/Application Support/tfile</code> (macOS) or <code>%APPDATA%\tfile</code> (Windows); <code>THIRTYFILE_CONFIG_DIR</code> changes it. The token is in a file only your user can read, without encryption.</li>
+  <li>Profiles are kept in <code>~/.config/tfile</code> (Linux), <code>~/Library/Application Support/tfile</code> (macOS) or <code>%APPDATA%\tfile</code> (Windows); <code>THIRTYFILE_CONFIG_DIR</code> changes it. The token is in a file only your user can read, without encryption, unless you sign in with <code>--use-keyring</code>.</li>
+  <li><code>tfile auth login --use-keyring</code> keeps the token in the system's keychain instead: the Keychain on macOS, the Credential Manager on Windows, and on Linux the Secret Service (GNOME Keyring, KWallet) through the <code>secret-tool</code> program (package <code>libsecret-tools</code>). Later sign-ins keep it there; <code>--no-use-keyring</code> moves it back to the file. <code>tfile auth whoami</code> says where it is.</li>
   <li><code>tfile auth logout</code> forgets a token on this computer. To stop it from working at all, remove it in the web interface.</li>
 </ul>
 <h2 id="single-user">Single-user mode</h2>

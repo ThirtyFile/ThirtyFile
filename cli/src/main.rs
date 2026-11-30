@@ -9,6 +9,7 @@ mod command;
 mod config;
 mod discover;
 mod error;
+mod keyring;
 mod paths;
 mod resume;
 mod run;
@@ -70,6 +71,13 @@ async fn start(arguments: Vec<String>) -> Result<()> {
         ("auth", name) => return auth::command(name, leaf, &env, &dir, &here).await,
         ("cli", "search") => {
             run::print(&discover::search(&spec, &run::texts(leaf, "task").join(" ")));
+            return Ok(());
+        }
+        ("complete", _) => {
+            // The commands of the profile in use: run again after signing in to another server, or after it is updated
+            if let Some(shell) = leaf.get_one::<clap_complete::Shell>("shell") {
+                clap_complete::generate(*shell, &mut command::build(&spec), "tfile", &mut std::io::stdout());
+            }
             return Ok(());
         }
         ("schema", _) => {
