@@ -115,7 +115,7 @@ export default {
   "API token “{name}” ({access}), last used {time}": "API 令牌“{name}”（{access}），上次使用：{time}",
   "API tokens": "API 令牌",
   "API token removed": "已移除 API 令牌",
-  "For programs and AI agents that use the API. Each token can only do what you choose here, always ends, and can't delete anything for good, share, change your account or administer. WebDAV and SFTP take app passwords instead.": "供使用 API 的程序和 AI Agent 使用。每个令牌只能做你在这里选择的事、一定会到期，并且不能永久删除任何内容、分享、更改你的账号或进行管理。WebDAV 和 SFTP 请改用应用密码。",
+  "For programs and AI agents that use the API. Each token can only do what you choose here, always ends, and never changes your account or the Control panel; deleting for good and sharing wait for your approval. WebDAV and SFTP take app passwords instead.": "供使用 API 的程序和 AI Agent 使用。每个令牌只能做你在这里选择的事，一定会到期，也永远不会更改你的账号或控制面板；永久删除和分享要等你批准。WebDAV 和 SFTP 请改用应用密码。",
   "API token \"{name}\" created": "已创建 API 令牌“{name}”",
   "API token": "API 令牌",
   "Show API token": "显示 API 令牌",
@@ -187,4 +187,8 @@ export default {
   "Connect an AI agent": "连接 AI Agent",
   "“{name}” asks to connect to your account.": "“{name}”请求连接你的账号。",
   "After you approve, it continues at {host}. Approve only an agent you are setting up yourself.": "批准后会回到 {host} 继续。只批准你自己正在设置的 Agent。",
+  "View administration: read the Control panel": "查看管理：读取控制面板",
+  "A token for administration reaches the whole server, lasts at most 90 days, and stops working if your account is no longer an administrator.": "管理用的令牌可触及整台服务器，最长有效 90 天；你的账户不再是管理员时，令牌就会失效。",
+  "See what a folder held in a backup": "查看备份中某个文件夹的内容",
+  "See the objects kept on a storage location": "查看存储位置上存放的对象",
 } satisfies Record<string, string>;

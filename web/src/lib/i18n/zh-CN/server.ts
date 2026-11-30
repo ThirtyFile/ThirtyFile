@@ -1277,4 +1277,10 @@ export default {
   "This address isn't one the MCP client registered": "这个地址不是 MCP 客户端注册过的",
   "The MCP client asked for a sign-in this server doesn't do (a code with PKCE S256)": "MCP 客户端请求的登录方式这台服务器不支持（需使用 PKCE S256 的授权码）",
   "An API token can't sign in an MCP client": "API 令牌不能让 MCP 客户端登录",
+  "Choose what the API token may do: read files, also change them, also move them to the trash, or also delete for good; whether it sees or manages sharing; and whether it reads the Control panel": "选择 API 令牌能做什么：读取文件、也能更改、也能移到回收站，或也能永久删除；能否查看或管理分享；以及能否读取控制面板",
+  "An app password can't do this: make an API token with the permission for it": "应用密码不能做这件事：请创建具有这项权限的 API 令牌",
+  "Only administrators can give an API token permissions for administration": "只有管理员能给 API 令牌管理权限",
+  "An API token with permissions for administration can be valid for 1 to 90 days": "具有管理权限的 API 令牌有效期为 1 到 90 天",
+  "An API token with permissions for administration can't be limited to a folder": "具有管理权限的 API 令牌不能限定在文件夹内",
+  "The account of this API token is no longer an administrator": "这个 API 令牌的账户已不是管理员",
 } satisfies Record<string, string>;

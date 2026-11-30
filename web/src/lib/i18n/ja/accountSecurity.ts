@@ -115,7 +115,7 @@ export default {
   "API token “{name}” ({access}), last used {time}": "API トークン「{name}」（{access}）、最終使用：{time}",
   "API tokens": "API トークン",
   "API token removed": "API トークンを削除しました",
-  "For programs and AI agents that use the API. Each token can only do what you choose here, always ends, and can't delete anything for good, share, change your account or administer. WebDAV and SFTP take app passwords instead.": "API を使うプログラムや AI エージェント向けです。各トークンはここで選んだ操作だけができ、必ず期限切れになります。完全な削除、共有、アカウントの変更、管理はできません。WebDAV と SFTP にはアプリパスワードを使ってください。",
+  "For programs and AI agents that use the API. Each token can only do what you choose here, always ends, and never changes your account or the Control panel; deleting for good and sharing wait for your approval. WebDAV and SFTP take app passwords instead.": "API を使うプログラムや AI エージェント向けです。各トークンはここで選んだことしかできず、必ず期限が切れ、アカウントやコントロールパネルを変更することはありません。完全な削除と共有はあなたの承認を待ちます。WebDAV と SFTP にはアプリパスワードを使ってください。",
   "API token \"{name}\" created": "API トークン「{name}」を作成しました",
   "API token": "API トークン",
   "Show API token": "API トークンを表示",
@@ -187,4 +187,8 @@ export default {
   "Connect an AI agent": "AI エージェントを接続",
   "“{name}” asks to connect to your account.": "「{name}」があなたのアカウントへの接続を求めています。",
   "After you approve, it continues at {host}. Approve only an agent you are setting up yourself.": "承認すると {host} に戻って続きます。自分で設定しているエージェントだけを承認してください。",
+  "View administration: read the Control panel": "管理の閲覧：コントロールパネルを読み取る",
+  "A token for administration reaches the whole server, lasts at most 90 days, and stops working if your account is no longer an administrator.": "管理用のトークンはサーバー全体に及び、有効期間は最長 90 日です。あなたのアカウントが管理者でなくなると使えなくなります。",
+  "See what a folder held in a backup": "バックアップ内のフォルダーの中身を見る",
+  "See the objects kept on a storage location": "保存場所に保管されているオブジェクトを見る",
 } satisfies Record<string, string>;

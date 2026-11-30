@@ -1277,4 +1277,10 @@ export default {
   "This address isn't one the MCP client registered": "這個網址不是 MCP 用戶端註冊過的",
   "The MCP client asked for a sign-in this server doesn't do (a code with PKCE S256)": "MCP 用戶端要求的登入方式這台伺服器不支援（需使用 PKCE S256 的授權碼）",
   "An API token can't sign in an MCP client": "API 權杖不能讓 MCP 用戶端登入",
+  "Choose what the API token may do: read files, also change them, also move them to the trash, or also delete for good; whether it sees or manages sharing; and whether it reads the Control panel": "選擇 API 權杖能做什麼：讀取檔案、也能變更、也能移到垃圾桶，或也能永久刪除；能否查看或管理分享；以及能否讀取控制台",
+  "An app password can't do this: make an API token with the permission for it": "應用程式密碼不能做這件事：請建立具有這項權限的 API 權杖",
+  "Only administrators can give an API token permissions for administration": "只有管理員能給 API 權杖管理權限",
+  "An API token with permissions for administration can be valid for 1 to 90 days": "具有管理權限的 API 權杖有效期間為 1 到 90 天",
+  "An API token with permissions for administration can't be limited to a folder": "具有管理權限的 API 權杖不能限定在資料夾內",
+  "The account of this API token is no longer an administrator": "這個 API 權杖的帳號已不是管理員",
 } satisfies Record<string, string>;
