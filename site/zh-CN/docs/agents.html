@@ -78,13 +78,14 @@
       </nav>
       <main id="content" class="article">
 <h1>AI Agent</h1>
-<p class="lead">能执行命令的 AI Agent 可以通过 <a href="cli.html"><code>tfile</code></a> 处理你的文件。由你决定它能做什么，并能看到它做了什么。</p>
+<p class="lead">AI Agent 可以通过 <a href="cli.html"><code>tfile</code></a> 处理你的文件：运行它的命令，或<a href="#mcp">通过 MCP</a>。由你决定它能做什么，并能看到它做了什么。</p>
         <details class="guide-toc">
           <summary>本页内容</summary>
           <ol>
             <li><a href="#token">给它专属的令牌</a></li>
             <li><a href="#setup">设置</a></li>
             <li><a href="#tell">告诉 Agent 怎么用</a></li>
+            <li><a href="#mcp">作为 MCP 服务器连接</a></li>
             <li><a href="#protection">保护你的机制</a></li>
             <li><a href="#instructions">藏在文件里的指示</a></li>
           </ol>
@@ -104,6 +105,22 @@ tfile auth activate assistant .</code></pre><div class="note">不要把令牌粘
 <p>项目提供 <a href="https://github.com/ThirtyFile/ThirtyFile/blob/main/skills/tfile/SKILL.md"><code>tfile</code> 的 skill 文件</a>。把它放进 Agent 的 skills 文件夹，或在指示中加一句：</p><pre><code>Use the tfile command for files in ThirtyFile. Find commands with `tfile cli search`, describe them with `tfile schema`, and show changes with --dry-run first.</code></pre><p>其余由 Agent 自己查：</p><pre><code>tfile cli search "move files into a folder"
 tfile schema files move
 tfile files move --help</code></pre>
+<h2 id="mcp">作为 MCP 服务器连接</h2>
+<p>支持 MCP（Model Context Protocol）的 AI 工具，例如 Claude Code、Claude Desktop、Codex 或 Cursor，可以启动 <code>tfile mcp</code>，通过它处理你的文件，无需运行命令。它和每个 <code>tfile</code> 命令一样使用当前的配置：请先按上面的说明设置好。</p>
+<p>在 Claude Code 中：</p><pre><code>claude mcp add thirtyfile -- tfile mcp</code></pre><p>其他工具大多使用这种格式的设置文件。<code>--profile</code> 可以选择默认以外的配置：</p><pre><code>{
+  "mcpServers": {
+    "thirtyfile": {
+      "command": "tfile",
+      "args": ["mcp", "--profile", "assistant"]
+    }
+  }
+}</code></pre><p>它提供三个工具：</p>
+<ul>
+  <li><strong>search</strong> 找出完成某项工作的操作，以及每个操作需要什么。</li>
+  <li><strong>read</strong> 运行只读取的操作：列出、搜索、项目的详细信息，或 1 MB 以内的文件内容。较大的文件请用 <code>tfile files download</code> 下载。</li>
+  <li><strong>execute</strong> 运行会更改内容的操作：创建文件夹、上传小文件、重命名、移动、移到回收站。</li>
+</ul>
+<p>读取和更改是分开的工具，所以你可以让 AI 工具自由使用 <strong>read</strong>，并在每次 <strong>execute</strong> 前先询问你。通过 MCP 移到回收站时，不会像在命令行那样要求 <code>--force</code> 再确认一次：限制 Agent 的是令牌的权限，如下所述。</p>
 <h2 id="protection">保护你的机制</h2>
 <ul>
   <li>无论 Agent 提出什么请求，服务器每次都按令牌权限和你的账号权限检查。</li>

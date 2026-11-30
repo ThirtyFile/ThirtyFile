@@ -78,13 +78,14 @@
       </nav>
       <main id="content" class="article">
 <h1>AI agents</h1>
-<p class="lead">An AI agent that can run commands can work with your files through <a href="cli.html"><code>tfile</code></a>. You choose what it may do, and you can see what it did.</p>
+<p class="lead">An AI agent can work with your files through <a href="cli.html"><code>tfile</code></a>, by running its commands or <a href="#mcp">over MCP</a>. You choose what it may do, and you can see what it did.</p>
         <details class="guide-toc">
           <summary>On this page</summary>
           <ol>
             <li><a href="#token">Give it its own token</a></li>
             <li><a href="#setup">Set it up</a></li>
             <li><a href="#tell">Tell the agent how</a></li>
+            <li><a href="#mcp">Connect it as an MCP server</a></li>
             <li><a href="#protection">What protects you</a></li>
             <li><a href="#instructions">Instructions hidden in files</a></li>
           </ol>
@@ -104,6 +105,22 @@ tfile auth activate assistant .</code></pre><div class="note">Don't paste a toke
 <p>The project has a <a href="https://github.com/ThirtyFile/ThirtyFile/blob/main/skills/tfile/SKILL.md">skill file for <code>tfile</code></a>. Put it in your agent's skills folder, or add a line to its instructions:</p><pre><code>Use the tfile command for files in ThirtyFile. Find commands with `tfile cli search`, describe them with `tfile schema`, and show changes with --dry-run first.</code></pre><p>The agent finds the rest itself:</p><pre><code>tfile cli search "move files into a folder"
 tfile schema files move
 tfile files move --help</code></pre>
+<h2 id="mcp">Connect it as an MCP server</h2>
+<p>AI tools that speak MCP (the Model Context Protocol), such as Claude Code, Claude Desktop, Codex or Cursor, can start <code>tfile mcp</code> and work with your files through it, without running commands. It uses the profile in use, as every <code>tfile</code> command does: set it up as above first.</p>
+<p>In Claude Code:</p><pre><code>claude mcp add thirtyfile -- tfile mcp</code></pre><p>Most other tools take a settings file in this form. <code>--profile</code> chooses a profile other than the default one:</p><pre><code>{
+  "mcpServers": {
+    "thirtyfile": {
+      "command": "tfile",
+      "args": ["mcp", "--profile", "assistant"]
+    }
+  }
+}</code></pre><p>It offers three tools:</p>
+<ul>
+  <li><strong>search</strong> finds the operations for a task, and what each needs.</li>
+  <li><strong>read</strong> runs an operation that only reads: listing, searching, an item's details, or a file's content up to 1 MB. Larger files are downloaded with <code>tfile files download</code>.</li>
+  <li><strong>execute</strong> runs an operation that changes something: making folders, uploading small files, renaming, moving, moving to the trash.</li>
+</ul>
+<p>Because reading and changing are separate tools, you can let the AI tool use <strong>read</strong> freely and have it ask you before each <strong>execute</strong>. Over MCP, moving to the trash isn't confirmed again as it is on the command line with <code>--force</code>: the token's access is what limits the agent, as described below.</p>
 <h2 id="protection">What protects you</h2>
 <ul>
   <li>The server checks every request against the token's access and your account's, whatever the agent asks for.</li>

@@ -144,6 +144,7 @@ tfile files text get Reports/q3.docx</code></pre><ul>
   <li>With a token limited to a folder, relative paths start in that folder: <code>tfile files list .</code> lists it. Nothing outside it can be found.</li>
   <li><code>files download</code> saves a folder as a ZIP file.</li>
   <li><code>files upload</code> takes files and folders. A folder goes with everything in it, except links and empty folders. If the connection breaks, the upload goes on by itself; if the command stops, run the same command again: what already arrived isn't sent twice. This works for a week, as long as the files haven't changed.</li>
+  <li><code>tfile mcp</code> lets AI tools work with your files over MCP: see <a href="agents.html#mcp">AI agents</a>.</li>
   <li>The commands come from your server's description of its API, kept when you sign in. After the server is updated, run <code>tfile auth whoami</code> to get new ones.</li>
 </ul>
 <h3 id="completion">Tab completion</h3>

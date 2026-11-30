@@ -41,12 +41,23 @@ fn words(text: &str) -> Vec<String> {
 
 /// At most five commands for a task, the likeliest first
 pub fn search(spec: &Spec, task: &str) -> Value {
-    let asked = words(task);
-    let also: Vec<String> = asked.iter().filter_map(|w| ALSO.iter().find(|(from, _)| words(from).first() == Some(w))).flat_map(|(_, to)| words(to)).collect();
     let mut all = command::own_summaries();
     all.extend(spec.operations.iter().map(|o| (o.command.join(" "), o.summary.clone())));
     all.sort();
     all.dedup_by(|a, b| a.0 == b.0);
+    ranked(all, task).into_iter().take(5).map(|(command, summary)| json!({ "command": format!("tfile {command}"), "summary": summary })).collect()
+}
+
+/// The operations of the description for a task, the likeliest first (`tfile mcp`'s search)
+pub fn operations<'a>(spec: &'a Spec, task: &str) -> Vec<&'a crate::spec::Operation> {
+    let all = spec.operations.iter().map(|o| (o.command.join(" "), o.summary.clone())).collect();
+    ranked(all, task).into_iter().filter_map(|(command, _)| spec.operations.iter().find(|o| o.command.join(" ") == command)).collect()
+}
+
+/// The commands, as `(words, summary)`, that have something to do with a task, the likeliest first
+fn ranked(all: Vec<(String, String)>, task: &str) -> Vec<(String, String)> {
+    let asked = words(task);
+    let also: Vec<String> = asked.iter().filter_map(|w| ALSO.iter().find(|(from, _)| words(from).first() == Some(w))).flat_map(|(_, to)| words(to)).collect();
     let mut scored: Vec<(u32, String, String)> = all
         .into_iter()
         .filter_map(|(command, summary)| {
@@ -61,7 +72,7 @@ pub fn search(spec: &Spec, task: &str) -> Value {
         .collect();
     // Among equals the shorter command is the plainer one
     scored.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.len().cmp(&b.1.len())).then_with(|| a.1.cmp(&b.1)));
-    scored.into_iter().take(5).map(|(_, command, summary)| json!({ "command": format!("tfile {command}"), "summary": summary })).collect()
+    scored.into_iter().map(|(_, command, summary)| (command, summary)).collect()
 }
 
 /// A schema with what it refers to written out
@@ -125,6 +136,7 @@ mod tests {
         assert_eq!(first("download a file"), "tfile files download");
         assert_eq!(first("upload files"), "tfile files upload");
         assert_eq!(first("create a folder"), "tfile files folders create");
+        assert_eq!(first("mcp server"), "tfile mcp");
         let found = search(&Spec::built_in(), "delete a file");
         assert!(found.as_array().unwrap().iter().any(|f| f["command"] == "tfile files trash"), "{found}");
         assert!(found.as_array().unwrap().len() <= 5);

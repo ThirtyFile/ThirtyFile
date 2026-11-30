@@ -16,7 +16,7 @@ path = "src/main.rs"
 
 [dependencies]
 clap = { version = "4", features = ["string"] }
-tokio = { version = "1", features = ["rt", "macros", "time", "fs", "io-util"] }
+tokio = { version = "1", features = ["rt", "macros", "time", "fs", "io-util", "io-std"] }
 # The same HTTP and TLS libraries as the server
 reqwest = { version = "0.13", default-features = false, features = ["rustls", "http2"] }
 serde = { version = "1", features = ["derive"] }

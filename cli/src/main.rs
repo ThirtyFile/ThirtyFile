@@ -11,6 +11,7 @@ mod device;
 mod discover;
 mod error;
 mod keyring;
+mod mcp;
 mod paths;
 mod resume;
 mod run;
@@ -81,6 +82,15 @@ async fn start(arguments: Vec<String>) -> Result<()> {
             }
             return Ok(());
         }
+        ("mcp", _) => {
+            // Not signed in, search still works; the reason is told when an operation is run
+            let (client, space, missing) = match connection.and_then(|c| Client::new(&c).map(|client| (client, c.space))) {
+                Ok((client, space)) => (Some(client), space, None),
+                Err(e) => (None, env.space.clone(), Some(e)),
+            };
+            let space = run::text(leaf, "space").map(str::to_string).or(space).unwrap_or_else(|| paths::DEFAULT_SPACE.into());
+            return mcp::serve(mcp::Server::new(spec, Context { client, space }, missing)).await;
+        }
         ("schema", _) => {
             run::print(&discover::schema(&spec, &run::texts(leaf, "words"))?);
             return Ok(());
@@ -109,7 +119,7 @@ async fn start(arguments: Vec<String>) -> Result<()> {
         ("jobs", "wait", 2) => {
             let id = client::path_part(run::text(leaf, "id").unwrap_or_default())?;
             let job = context.client()?.json(&Request::get(format!("/api/jobs/{id}"))).await?;
-            run::print(&run::follow(&context, leaf, job).await?);
+            run::print(&run::follow(&context, &run::Options::of(leaf), job).await?);
             Ok(())
         }
         ("files", "download", 2) => transfer::download(&context, leaf).await,

@@ -144,6 +144,7 @@ tfile files text get Reports/q3.docx</code></pre><ul>
   <li>使用限定在一個資料夾的權杖時，相對路徑從該資料夾開始（<code>tfile files list .</code> 列出它的內容），找不到資料夾以外的任何東西。</li>
   <li><code>files download</code> 下載資料夾時會存成 ZIP 檔。</li>
   <li><code>files upload</code> 可以上傳檔案和資料夾。資料夾會連同裡面的內容一起上傳（連結和空資料夾除外）。連線中斷時會自動續傳；指令中途停下時，再執行一次同樣的指令即可，已送達的部分不會重複上傳。只要檔案沒有變動，一週內都能這樣續傳。</li>
+  <li><code>tfile mcp</code> 讓 AI 工具透過 MCP 處理你的檔案：請見 <a href="agents.html#mcp">AI Agent</a>。</li>
   <li>指令來自伺服器的 API 說明，登入時儲存。伺服器更新後，執行 <code>tfile auth whoami</code> 取得新指令。</li>
 </ul>
 <h3 id="completion">按 Tab 鍵補完</h3>

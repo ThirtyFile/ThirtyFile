@@ -217,6 +217,12 @@ fn own() -> Vec<(Vec<&'static str>, Command)> {
         ),
         (vec!["version"], Command::new("version").about("The versions of tfile and of the server")),
         (
+            vec!["mcp"],
+            Command::new("mcp")
+                .about("Serve MCP on stdin and stdout: a local server for AI tools, with the tools search, read and execute")
+                .after_help("Add it to an MCP client as the command `tfile mcp` (Claude Code: claude mcp add thirtyfile -- tfile mcp).\nIt works with the profile in use, as every command does: --profile, THIRTYFILE_URL and THIRTYFILE_TOKEN choose another."),
+        ),
+        (
             vec!["complete"],
             Command::new("complete")
                 .about("Print the completion script of a shell, for the commands of the profile's server")

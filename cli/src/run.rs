@@ -55,9 +55,46 @@ pub fn texts(matches: &ArgMatches, name: &str) -> Vec<String> {
     matches.try_get_many::<String>(name).ok().flatten().map(|v| v.cloned().collect()).unwrap_or_default()
 }
 
+/// The flags every command shares, as a command line gives them or as `tfile mcp` is asked (mcp.rs)
+#[derive(Debug, Default)]
+pub struct Options {
+    /// Show the request without sending it
+    pub dry_run: bool,
+    /// Agreed beforehand to a change that takes something away: `--force`, or a call over MCP
+    pub agreed: bool,
+    pub limit: Option<u32>,
+    pub cursor: Option<String>,
+    pub all: bool,
+    pub no_wait: bool,
+    pub timeout: Option<u64>,
+    pub if_version: Option<String>,
+    pub on_conflict: Option<String>,
+}
+
+impl Options {
+    pub fn of(matches: &ArgMatches) -> Options {
+        Options {
+            dry_run: flag(matches, "dry-run"),
+            agreed: flag(matches, "force"),
+            limit: matches.try_get_one::<u32>("limit").ok().flatten().copied(),
+            cursor: text(matches, "cursor").map(str::to_string),
+            all: flag(matches, "all"),
+            no_wait: flag(matches, "no-wait"),
+            timeout: matches.try_get_one::<u64>("timeout").ok().flatten().copied(),
+            if_version: text(matches, "if-version").map(str::to_string),
+            on_conflict: text(matches, "on-conflict").map(str::to_string),
+        }
+    }
+}
+
 /// Asks before a change that takes something away; without anyone to ask, only `--force` goes on
 pub fn confirm(matches: &ArgMatches, what: &str) -> Result<()> {
-    if flag(matches, "force") {
+    agree(flag(matches, "force"), what)
+}
+
+/// `confirm`, when it is already known whether the change was agreed to
+pub fn agree(agreed: bool, what: &str) -> Result<()> {
+    if agreed {
         return Ok(());
     }
     if !std::io::stdin().is_terminal() || !std::io::stderr().is_terminal() {
@@ -93,7 +130,7 @@ fn whole_body(matches: &ArgMatches) -> Result<Option<Map<String, Value>>> {
 }
 
 /// A value written on the command line, as the type its field has
-fn typed(kind: &Kind, name: &str, given: &str) -> Result<Value> {
+pub fn typed(kind: &Kind, name: &str, given: &str) -> Result<Value> {
     let wrong = |what: &str| Error::usage(format!("{name} takes {what}, not \"{given}\""));
     Ok(match kind {
         Kind::Text => given.into(),
@@ -128,14 +165,15 @@ pub fn assign(names: &[(String, bool)], mut given: Vec<String>) -> Result<Vec<(S
     Ok(out)
 }
 
-/// What a command line asks for, before items named by path are looked up
-struct Asked {
+/// What a command line (or a call over MCP) asks for, before items named by path are looked up
+#[derive(Debug, Default)]
+pub struct Asked {
     /// Fields given on the command line
-    values: BTreeMap<String, Value>,
+    pub values: BTreeMap<String, Value>,
     /// The whole body, as given with --body
-    body: Option<Map<String, Value>>,
+    pub body: Option<Map<String, Value>>,
     /// The content of a body that isn't JSON
-    raw: Option<Vec<u8>>,
+    pub raw: Option<Vec<u8>>,
 }
 
 fn asked(op: &Operation, matches: &ArgMatches) -> Result<Asked> {
@@ -223,9 +261,9 @@ fn written(value: &Value) -> String {
     }
 }
 
-fn request(op: &Operation, matches: &ArgMatches, asked: Asked, dry: bool) -> Result<Request> {
+fn request(op: &Operation, options: &Options, asked: Asked, dry: bool) -> Result<Request> {
     let Asked { mut values, body, raw } = asked;
-    let on_conflict = text(matches, "on-conflict");
+    let on_conflict = options.on_conflict.as_deref();
     if let Some(choice) = on_conflict {
         if op.field("resolutions").is_none() {
             return Err(Error::usage(format!("{} takes no --on-conflict", op.typed())));
@@ -237,13 +275,13 @@ fn request(op: &Operation, matches: &ArgMatches, asked: Asked, dry: bool) -> Res
         }
     }
     let paged = op.field("limit").is_some();
-    if !paged && (matches.contains_id("limit") || text(matches, "cursor").is_some() || flag(matches, "all")) {
+    if !paged && (options.limit.is_some() || options.cursor.is_some() || options.all) {
         return Err(Error::usage(format!("{} doesn't come in pages: it takes no --limit, --cursor or --all", op.typed())));
     }
     if paged {
-        let limit = matches.get_one::<u32>("limit").copied().unwrap_or(if flag(matches, "all") { ALL_PAGE } else { PAGE });
+        let limit = options.limit.unwrap_or(if options.all { ALL_PAGE } else { PAGE });
         values.insert("limit".into(), limit.into());
-        if let Some(cursor) = text(matches, "cursor") {
+        if let Some(cursor) = options.cursor.as_deref() {
             values.insert("after".into(), cursor.into());
         }
     }
@@ -280,7 +318,7 @@ fn request(op: &Operation, matches: &ArgMatches, asked: Asked, dry: bool) -> Res
         return Err(Error::usage(format!("{} takes no --body", op.typed())));
     }
     let mut headers = Vec::new();
-    if let Some(version) = text(matches, "if-version") {
+    if let Some(version) = options.if_version.as_deref() {
         if !op.versioned {
             return Err(Error::usage(format!("{} takes no --if-version", op.typed())));
         }
@@ -315,11 +353,11 @@ pub fn shown(context: &Context, request: &Request) -> Value {
 }
 
 /// Follows a long task until it ends, unless asked not to wait
-pub async fn follow(context: &Context, matches: &ArgMatches, mut job: Value) -> Result<Value> {
-    if flag(matches, "no-wait") {
+pub async fn follow(context: &Context, options: &Options, mut job: Value) -> Result<Value> {
+    if options.no_wait {
         return Ok(job);
     }
-    let seconds = matches.get_one::<u64>("timeout").copied().unwrap_or(WAIT_SECONDS);
+    let seconds = options.timeout.unwrap_or(WAIT_SECONDS);
     let until = tokio::time::Instant::now() + Duration::from_secs(seconds);
     let mut pause = Duration::from_millis(300);
     while job["state"] == "running" {
@@ -337,16 +375,36 @@ pub async fn follow(context: &Context, matches: &ArgMatches, mut job: Value) -> 
     Ok(job)
 }
 
-/// Runs an operation of the server's description
+/// What an operation answered
+pub enum Outcome {
+    /// JSON, or nothing (null)
+    Answer(Value),
+    /// The content of a file, to be fetched with this request (after every check and confirmation)
+    File(Request),
+}
+
+/// Runs an operation of the server's description, as its command line asks
 pub async fn operation(context: &Context, op: &Operation, matches: &ArgMatches) -> Result<()> {
-    let dry = flag(matches, "dry-run");
-    let mut asked = asked(op, matches)?;
+    match perform(context, op, asked(op, matches)?, &Options::of(matches)).await? {
+        Outcome::Answer(answer) => {
+            if !answer.is_null() {
+                print(&answer);
+            }
+        }
+        Outcome::File(request) => transfer::save(context.client()?, &request, matches, None).await?,
+    }
+    Ok(())
+}
+
+/// Runs an operation: the items are looked up, the request is made, then shown (a dry run) or confirmed and sent; a
+/// long task is followed and pages are gathered. The command line and `tfile mcp` both come here
+pub async fn perform(context: &Context, op: &Operation, mut asked: Asked, options: &Options) -> Result<Outcome> {
+    let dry = options.dry_run;
     find_items(op, context, &mut asked.values, dry).await?;
-    let replaces = text(matches, "on-conflict") == Some("replace");
-    let mut request = request(op, matches, asked, dry)?;
+    let replaces = options.on_conflict.as_deref() == Some("replace");
+    let mut request = request(op, options, asked, dry)?;
     if dry {
-        print(&shown(context, &request));
-        return Ok(());
+        return Ok(Outcome::Answer(shown(context, &request)));
     }
     let client = context.client()?;
     // Names already taken are refused unless a choice is made: for each item (--on-conflict), or in --body
@@ -365,16 +423,16 @@ pub async fn operation(context: &Context, op: &Operation, matches: &ArgMatches) 
         }
     }
     if op.destructive || replaces {
-        confirm(matches, &format!("{}: {}", op.typed(), if replaces { "items with the same name go to the trash" } else { &op.summary }))?;
+        agree(options.agreed, &format!("{}: {}", op.typed(), if replaces { "items with the same name go to the trash" } else { &op.summary }))?;
     }
     if op.file {
-        return transfer::save(client, &request, matches, None).await;
+        return Ok(Outcome::File(request));
     }
     let mut answer = client.json(&request).await?;
     if op.job {
-        answer = follow(context, matches, answer).await?;
+        answer = follow(context, options, answer).await?;
     }
-    if flag(matches, "all") {
+    if options.all {
         // Every further page, added to the first
         while let Some(next) = answer["next"].as_str().map(str::to_string) {
             request.query.retain(|(k, _)| k != "after");
@@ -395,10 +453,7 @@ pub async fn operation(context: &Context, op: &Operation, matches: &ArgMatches) 
     if op.command.last().is_some_and(|w| w == "list") && answer.is_array() {
         answer = json!({ "items": answer, "next": null });
     }
-    if !answer.is_null() {
-        print(&answer);
-    }
-    Ok(())
+    Ok(Outcome::Answer(answer))
 }
 
 #[cfg(test)]
@@ -439,7 +494,7 @@ mod tests {
         let context = Context { client: None, space: "Team".into() };
         let mut asked = asked(op, leaf)?;
         find_items(op, &context, &mut asked.values, true).await?;
-        let request = request(op, leaf, asked, true)?;
+        let request = request(op, &Options::of(leaf), asked, true)?;
         Ok(shown(&context, &request))
     }
 
