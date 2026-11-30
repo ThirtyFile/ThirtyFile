@@ -158,6 +158,10 @@ pub fn disk_error(e: io::Error) -> AppError {
         io::ErrorKind::NotFound => AppError::not_found("The item is no longer in the folder on the server"),
         io::ErrorKind::PermissionDenied => AppError::forbidden("ThirtyFile isn't allowed to change this in the folder on the server"),
         io::ErrorKind::StorageFull => AppError::new(StatusCode::INSUFFICIENT_STORAGE, "The disk of the folder on the server is full"),
+        // A disk or a single file mounted there (the mount can't be replaced, renamed or written to)
+        io::ErrorKind::ResourceBusy | io::ErrorKind::ReadOnlyFilesystem | io::ErrorKind::CrossesDevices => {
+            AppError::conflict("This is mounted in the folder on the server and can't be changed from here")
+        }
         _ => AppError::new(StatusCode::INTERNAL_SERVER_ERROR, format!("Couldn't change the folder on the server: {e}")),
     }
 }

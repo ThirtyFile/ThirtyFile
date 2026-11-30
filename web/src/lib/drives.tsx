@@ -86,8 +86,9 @@ export function useDrives() {
   return useQuery({ queryKey: keys.drives(), queryFn: api.drives, staleTime: 30_000, refetchInterval: 30_000 });
 }
 
-/** Of the spaces, those lists show: a file system mounted in another space's folder (single-user mode) is shown there */
-const listed = (spaces: Drive[]) => spaces.filter((d) => !d.mounted_in);
+/** Of the spaces, those lists show: a file system mounted in another space's folder, or a folder links lead to
+ * (single-user mode), is reached where it is mounted or linked */
+const listed = (spaces: Drive[]) => spaces.filter((d) => !d.mounted_in && !d.linked);
 
 /** The spaces to list (`useDrives` has them all, for looking one up) */
 export function useSpaces() {

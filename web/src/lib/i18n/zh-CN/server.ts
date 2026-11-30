@@ -1040,6 +1040,7 @@ export default {
   "Folder not found": "找不到文件夹",
   "The item is no longer in the folder on the server": "服务器上的文件夹中已没有这个项目",
   "ThirtyFile isn't allowed to change this in the folder on the server": "ThirtyFile 无权修改服务器上文件夹中的这个项目",
+  "This is mounted in the folder on the server and can't be changed from here": "这是挂载在服务器文件夹里的项目，无法从这里更改",
   "The disk of the folder on the server is full": "服务器上的文件夹所在的磁盘已满",
   "Couldn't change the folder on the server: {error}": "无法修改服务器上的文件夹：{error}",
   "A file wasn't copied completely": "有文件未完整复制",

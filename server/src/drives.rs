@@ -68,6 +68,10 @@ pub struct DriveInfo {
     /// Single-user mode: the space is a file system mounted in another space's folder, shown there (not in the lists)
     #[serde(skip_serializing_if = "Option::is_none")]
     mounted_in: Option<crate::single_user::mounts::MountedIn>,
+    /// Single-user mode: the space shows a folder links lead to (THIRTYFILE_LINK_TARGETS), reached through them (not
+    /// in the lists)
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    linked: bool,
 }
 
 async fn drive_info(st: &AppState, conn: &mut SqliteConnection, d: Drive, role: Option<Role>, user: &User) -> AppResult<DriveInfo> {
@@ -128,6 +132,7 @@ async fn drive_infos(
         // polled, so the files are never added up)
         let used_bytes = if partial_usage { (d.used_bytes - tree::hidden_bytes(conn, user, &d.id).await?).max(0) } else { d.used_bytes };
         let mounted_in = crate::single_user::mounts::mounted_in(st, conn, &d).await?;
+        let linked = crate::single_user::links::is_linked(st, &d);
         out.push(DriveInfo {
             mode: d.mode,
             read_only: d.read_only,
@@ -139,6 +144,7 @@ async fn drive_infos(
             scanning: if details { crate::folders::progress(st, &d.id) } else { None },
             folder_changes: details.then(|| crate::folders::changes(st, &d.id)),
             mounted_in,
+            linked,
             used_bytes,
             partial_usage,
             id: d.id,

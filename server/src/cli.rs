@@ -262,6 +262,9 @@ mod tests {
         assert!(parse(&[]).unwrap().server.keep_history);
         assert!(parse(&["--keep-history", "false"]).unwrap().server.check_history().is_err());
         assert!(parse(&["--keep-history", "false", "--single-user", "true"]).unwrap().server.check_history().is_ok());
+        // So are folders links may lead to
+        assert!(parse(&["--link-targets", "/opt/skills"]).unwrap().server.check_history().is_err());
+        assert!(parse(&["--link-targets", "/opt/skills", "--single-user", "true"]).unwrap().server.check_history().is_ok());
     }
 
     #[test]

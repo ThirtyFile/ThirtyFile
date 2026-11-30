@@ -141,8 +141,8 @@
   -e THIRTYFILE_KEEP_HISTORY=false</code></pre>
 
         <h3 id="mounts">文件夹里的挂载与链接</h3>
-        <p>挂载在某个文件夹里的磁盘或文件夹（例如挂载到 Home 里的 <code>~/.agents/skills</code>）可以在原位置打开：不用在 <code>THIRTYFILE_FILES</code> 里列出，Home › .agents › skills 就会显示和命令行相同的文件。它作为一个独立的文件夹使用，ThirtyFile 无法写入时为只读，也不会另外列在“所有空间”里。ThirtyFile 启动时以及之后每分钟都会查找这类挂载，所以之后才挂载的会在一分钟内出现；不见了的不再显示，再次挂载后会回来。同一块磁盘的文件夹挂载在里面（绑定挂载）的，就直接是文件夹的一部分。</p>
-        <p>指向所显示的文件夹（或这类挂载）里的文件夹或文件的符号链接是快捷方式：打开它就会打开它指向的内容。快捷方式只能打开，不能在 ThirtyFile 里重命名、移动或删除。指向其他地方的链接不会被跟随。文件夹里有没显示的项目时，列表上方会注明有几个、原因是什么（这类链接、无法显示的名称、既不是文件也不是文件夹的东西），把指针移到上面会列出它们的名称。要打开链接指向的内容，请把那个文件夹另外列为一个文件夹，如上面的 <code>Assets</code>。</p>
+        <p>挂载在某个文件夹里的磁盘或文件夹（例如挂载到 Home 里的 <code>~/.agents/skills</code>）可以在原位置打开：不用在 <code>THIRTYFILE_FILES</code> 里列出，Home › .agents › skills 就会显示和命令行相同的文件。它作为一个独立的文件夹使用，ThirtyFile 无法写入时为只读，也不会另外列在“所有空间”里。ThirtyFile 启动时以及之后每分钟都会查找这类挂载，所以之后才挂载的会在一分钟内出现；不见了的不再显示，再次挂载后会回来。同一块磁盘的文件夹挂载在里面（绑定挂载）的，就直接是文件夹的一部分。单独挂载进来的一个文件（例如 <code>~/.agents/AGENTS.md</code>）会像其他文件一样显示，并能在预览中打开；能否更改取决于它的挂载。</p>
+        <p>指向所显示的文件夹（或这类挂载）里的文件夹或文件的符号链接是快捷方式：打开它就会打开它指向的内容。快捷方式只能打开，不能在 ThirtyFile 里重命名、移动或删除。指向其他地方的链接不会被跟随。不过，若链接指向的文件夹位于 <code>THIRTYFILE_LINK_TARGETS</code>（以逗号分隔的完整路径）列出的文件夹之内，就能打开那个文件夹；ThirtyFile 无法写入时为只读，也不会另外列在“所有空间”里。适合多个沙盒共用的文件夹（例如 <code>/opt</code> 里的技能），同时仍以 Home 和 Workspace 作为起点。文件夹里有没显示的项目时，列表上方会注明有几个、原因是什么（这类链接、无法显示的名称、既不是文件也不是文件夹的东西），把指针移到上面会列出它们的名称。要打开链接指向的内容，请把那个文件夹另外列为一个文件夹，如上面的 <code>Assets</code>。</p>
 
         <h2 id="reach">从你的电脑访问</h2>
         <p>在容器内，服务器监听所有地址，而 Docker 只会转发你发布的端口。使用 <code>-p 127.0.0.1:8080:8080</code> 时，在运行 Docker 的电脑上打开 <code>http://localhost:8080</code>。不用 Docker 时，服务器默认只监听 <code>127.0.0.1:8080</code>（可用 <code>THIRTYFILE_ADDR</code> 更改）。</p>
@@ -172,6 +172,7 @@
               <tr><td><code>THIRTYFILE_ADDR</code></td><td><code>127.0.0.1:8080</code></td><td>服务器监听的地址（普通服务器是 <code>0.0.0.0:8080</code>；Docker 镜像自己会设置）</td></tr>
               <tr><td><code>THIRTYFILE_ALLOWED_HOSTS</code></td><td></td><td>除了 <code>localhost</code> 之外，网页可以使用的名称，以逗号分隔</td></tr>
               <tr><td><code>THIRTYFILE_KEEP_HISTORY</code></td><td><code>true</code></td><td>设为 <code>false</code> 时不保留回收站和旧版本，删除就是永久删除（见<a href="#no-history">上文</a>）</td></tr>
+              <tr><td><code>THIRTYFILE_LINK_TARGETS</code></td><td></td><td>在 <code>THIRTYFILE_FILES</code> 之外、符号链接可以通往的文件夹，以逗号分隔的完整路径（见<a href="#mounts">上文</a>）</td></tr>
             </tbody>
           </table>
         </div>

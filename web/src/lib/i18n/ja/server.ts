@@ -1040,6 +1040,7 @@ export default {
   "Folder not found": "フォルダーが見つかりません",
   "The item is no longer in the folder on the server": "この項目はサーバー上のフォルダーにもうありません",
   "ThirtyFile isn't allowed to change this in the folder on the server": "ThirtyFile には、サーバー上のフォルダーにあるこの項目を変更する権限がありません",
+  "This is mounted in the folder on the server and can't be changed from here": "これはサーバーのフォルダーにマウントされているため、ここからは変更できません",
   "The disk of the folder on the server is full": "サーバー上のフォルダーがあるディスクがいっぱいです",
   "Couldn't change the folder on the server: {error}": "サーバー上のフォルダーを変更できません：{error}",
   "A file wasn't copied completely": "完全にコピーされなかったファイルがあります",

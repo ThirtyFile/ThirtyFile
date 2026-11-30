@@ -1040,6 +1040,7 @@ export default {
   "Folder not found": "找不到資料夾",
   "The item is no longer in the folder on the server": "伺服器的資料夾裡已經沒有這個項目",
   "ThirtyFile isn't allowed to change this in the folder on the server": "ThirtyFile 沒有權限修改伺服器資料夾裡的這個項目",
+  "This is mounted in the folder on the server and can't be changed from here": "這是掛載在伺服器資料夾裡的項目，無法從這裡變更",
   "The disk of the folder on the server is full": "伺服器資料夾所在的磁碟已滿",
   "Couldn't change the folder on the server: {error}": "無法修改伺服器上的資料夾：{error}",
   "A file wasn't copied completely": "有檔案沒有完整複製",

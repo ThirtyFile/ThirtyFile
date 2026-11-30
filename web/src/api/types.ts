@@ -324,6 +324,8 @@ export interface Drive {
   scanning?: { phase: "reading" | "indexing"; found: number; done: number; total: number; started_at: number };
   /** Single-user mode: a file system mounted in another space's folder, shown there rather than in lists of spaces */
   mounted_in?: MountedIn;
+  /** Single-user mode: a folder links lead to (`THIRTYFILE_LINK_TARGETS`), reached through them rather than listed */
+  linked?: boolean;
 }
 
 export type StorageKind = "local" | "s3" | "sftp" | "ftp";

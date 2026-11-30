@@ -87,6 +87,18 @@ pub async fn single_user_env_without_history(files: &std::path::Path) -> TestEnv
     make_env_with(true, Some(files), false).await
 }
 
+/// `single_user_env` letting links lead to the folders `targets` (`THIRTYFILE_LINK_TARGETS`)
+#[cfg(unix)]
+pub async fn single_user_env_linking(files: &std::path::Path, targets: Vec<std::path::PathBuf>) -> TestEnv {
+    LINK_TARGETS.with(|t| *t.borrow_mut() = targets);
+    make_env_with(true, Some(files), true).await
+}
+
+thread_local! {
+    /// The folders the next single-user server lets links lead to (`single_user_env_linking`)
+    static LINK_TARGETS: std::cell::RefCell<Vec<std::path::PathBuf>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
 /// A server as installed today: every space of the built-in storage is a folder space, in `blobs/company`,
 /// `blobs/teams/<name>` and `blobs/users/<name>`
 pub async fn folders_env() -> TestEnv {
@@ -140,7 +152,7 @@ async fn make_env_with(space_folders: bool, single_user: Option<&std::path::Path
             branding: Default::default(),
             sso: Default::default(),
             metrics: Default::default(),
-            single_user: single_user.map(|local| crate::single_user::Memory::new(local, "", keep_history)),
+            single_user: single_user.map(|local| crate::single_user::Memory::new(local, "", keep_history).with_link_targets(LINK_TARGETS.with(|t| t.take()))),
         }),
     });
     let _writer = crate::logs::spawn_writer(st.clone(), log_rx);

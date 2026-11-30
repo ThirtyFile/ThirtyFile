@@ -37,6 +37,10 @@ pub struct Settings {
     /// mount)
     #[arg(long, env = "THIRTYFILE_KEEP_HISTORY", default_value = "true", value_parser = clap::builder::BoolishValueParser::new(), action = clap::ArgAction::Set)]
     pub keep_history: bool,
+    /// Single-user mode: folders outside THIRTYFILE_FILES that symbolic links may lead to, as full paths separated by
+    /// commas (`/opt/skills`). A link to a folder in one of them opens it; links elsewhere aren't followed
+    #[arg(long, env = "THIRTYFILE_LINK_TARGETS")]
+    pub link_targets: Option<String>,
     /// SSH file transfer listen address; access is enabled separately in Control panel
     #[arg(long, env = "THIRTYFILE_SFTP_ADDR", default_value = "0.0.0.0:2022")]
     pub sftp_addr: String,
@@ -103,10 +107,15 @@ pub struct Settings {
 impl Settings {
     /// Keeping no trash and no versions is for single-user mode only: a server for several people keeps them
     pub fn check_history(&self) -> Result<(), String> {
-        if self.keep_history || self.single_user {
-            return Ok(());
+        if !self.keep_history && !self.single_user {
+            return Err(
+                "THIRTYFILE_KEEP_HISTORY=false is for single-user mode (THIRTYFILE_SINGLE_USER): a server for several people keeps its trash and versions".into()
+            );
         }
-        Err("THIRTYFILE_KEEP_HISTORY=false is for single-user mode (THIRTYFILE_SINGLE_USER): a server for several people keeps its trash and versions".into())
+        if self.link_targets.as_deref().is_some_and(|t| !t.trim().is_empty()) && !self.single_user {
+            return Err("THIRTYFILE_LINK_TARGETS is for single-user mode (THIRTYFILE_SINGLE_USER)".into());
+        }
+        Ok(())
     }
 
     /// Where the server listens: the loopback address only in single-user mode, unless the address is set
@@ -219,6 +228,10 @@ pub async fn start(cfg: Settings, storage: PathBuf, db: sqlx::SqlitePool) -> Res
     // New spaces of the built-in location get their folders in the storage folder
     let space_folders = std::path::absolute(&storage)?;
     cfg.check_history()?;
+    let link_targets = match cfg.link_targets.as_deref() {
+        Some(spec) => crate::single_user::links::parse_targets(spec, &cfg.data, &storage)?,
+        None => Vec::new(),
+    };
     crate::folders::state::configure(cfg.folder_state.as_deref())?;
     crate::folders::state::configure_history(cfg.keep_history);
     let single_user = accounts(&cfg, &db, &storage, &space_folders, &addr).await?;
@@ -271,7 +284,7 @@ pub async fn start(cfg: Settings, storage: PathBuf, db: sqlx::SqlitePool) -> Res
             branding,
             sso: sso_settings,
             metrics: metrics_settings,
-            single_user: single_user.map(|local| crate::single_user::Memory::new(local, &cfg.allowed_hosts, cfg.keep_history)),
+            single_user: single_user.map(|local| crate::single_user::Memory::new(local, &cfg.allowed_hosts, cfg.keep_history).with_link_targets(link_targets)),
         }),
     });
 
