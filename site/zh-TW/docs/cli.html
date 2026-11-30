@@ -203,7 +203,8 @@ tfile auth activate work ~/projects/reports
 tfile auth list
 tfile files list --profile work</code></pre><ul>
   <li>指令依序使用：<code>THIRTYFILE_TOKEN</code>（搭配 <code>THIRTYFILE_URL</code>）、<code>--profile</code>、<code>THIRTYFILE_PROFILE</code>、目前資料夾綁定的設定檔、預設設定檔。</li>
-  <li>設定檔放在 <code>~/.config/tfile</code>（Linux）、<code>~/Library/Application Support/tfile</code>（macOS）或 <code>%APPDATA%\tfile</code>（Windows），可用 <code>THIRTYFILE_CONFIG_DIR</code> 更改。權杖存在只有你能讀取的檔案中，沒有加密。</li>
+  <li>設定檔放在 <code>~/.config/tfile</code>（Linux）、<code>~/Library/Application Support/tfile</code>（macOS）或 <code>%APPDATA%\tfile</code>（Windows），可用 <code>THIRTYFILE_CONFIG_DIR</code> 更改。權杖存在只有你能讀取的檔案中，沒有加密（用 <code>--use-keyring</code> 登入時除外）。</li>
+  <li><code>tfile auth login --use-keyring</code> 會把權杖改存到系統鑰匙圈：macOS 用鑰匙圈，Windows 用認證管理員，Linux 透過 <code>secret-tool</code> 程式（套件 <code>libsecret-tools</code>）使用 Secret Service（GNOME Keyring、KWallet）。之後再登入也會存在那裡；<code>--no-use-keyring</code> 可改回檔案。<code>tfile auth whoami</code> 會顯示存放位置。</li>
   <li><code>tfile auth logout</code> 只清除這台電腦上的權杖。要讓權杖完全失效，請到網頁介面移除。</li>
 </ul>
 <h2 id="single-user">單一使用者模式</h2>

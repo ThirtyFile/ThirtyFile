@@ -203,7 +203,8 @@ tfile auth activate work ~/projects/reports
 tfile auth list
 tfile files list --profile work</code></pre><ul>
   <li>A command uses, in this order: <code>THIRTYFILE_TOKEN</code> with <code>THIRTYFILE_URL</code>, <code>--profile</code>, <code>THIRTYFILE_PROFILE</code>, the profile of the current folder, the default one.</li>
-  <li>Profiles are kept in <code>~/.config/tfile</code> (Linux), <code>~/Library/Application Support/tfile</code> (macOS) or <code>%APPDATA%\tfile</code> (Windows); <code>THIRTYFILE_CONFIG_DIR</code> changes it. The token is in a file only your user can read, without encryption.</li>
+  <li>Profiles are kept in <code>~/.config/tfile</code> (Linux), <code>~/Library/Application Support/tfile</code> (macOS) or <code>%APPDATA%\tfile</code> (Windows); <code>THIRTYFILE_CONFIG_DIR</code> changes it. The token is in a file only your user can read, without encryption, unless you sign in with <code>--use-keyring</code>.</li>
+  <li><code>tfile auth login --use-keyring</code> keeps the token in the system's keychain instead: the Keychain on macOS, the Credential Manager on Windows, and on Linux the Secret Service (GNOME Keyring, KWallet) through the <code>secret-tool</code> program (package <code>libsecret-tools</code>). Later sign-ins keep it there; <code>--no-use-keyring</code> moves it back to the file. <code>tfile auth whoami</code> says where it is.</li>
   <li><code>tfile auth logout</code> forgets a token on this computer. To stop it from working at all, remove it in the web interface.</li>
 </ul>
 <h2 id="single-user">Single-user mode</h2>

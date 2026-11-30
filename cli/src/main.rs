@@ -9,6 +9,7 @@ mod command;
 mod config;
 mod discover;
 mod error;
+mod keyring;
 mod paths;
 mod resume;
 mod run;

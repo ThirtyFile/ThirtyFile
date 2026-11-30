@@ -165,9 +165,26 @@ fn own() -> Vec<(Vec<&'static str>, Command)> {
     let folder = || item("folder").value_name("DIR").help("The folder (this one when left out)");
     let server = || Arg::new("server").long("server").value_name("URL").help("The server's address, https://…");
     let no_token = || Arg::new("no-token").long("no-token").action(ArgAction::SetTrue).help("Single-user mode on this computer: no token");
+    let keyring =
+        || Arg::new("use-keyring").long("use-keyring").action(ArgAction::SetTrue).conflicts_with("no-token").help("Keep the token in the system's keychain");
+    let no_keyring = || {
+        Arg::new("no-use-keyring").long("no-use-keyring").action(ArgAction::SetTrue).conflicts_with("use-keyring").help("Keep the token in the configuration file")
+    };
     vec![
-        (vec!["auth", "login"], Command::new("login").about("Sign in: paste an API token for a profile").arg(server()).arg(no_token())),
-        (vec!["auth", "create"], Command::new("create").about("Make another profile and sign it in").arg(name()).arg(server().required(true)).arg(no_token())),
+        (
+            vec!["auth", "login"],
+            Command::new("login").about("Sign in: paste an API token for a profile").arg(server()).arg(no_token()).arg(keyring()).arg(no_keyring()),
+        ),
+        (
+            vec!["auth", "create"],
+            Command::new("create")
+                .about("Make another profile and sign it in")
+                .arg(name())
+                .arg(server().required(true))
+                .arg(no_token())
+                .arg(keyring())
+                .arg(no_keyring()),
+        ),
         (vec!["auth", "activate"], Command::new("activate").about("Use a profile in a folder and the folders in it").arg(name()).arg(folder())),
         (vec!["auth", "deactivate"], Command::new("deactivate").about("Stop using a profile in a folder").arg(folder())),
         (vec!["auth", "delete"], Command::new("delete").about("Remove a profile").arg(name())),

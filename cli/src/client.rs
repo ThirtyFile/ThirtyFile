@@ -77,7 +77,20 @@ impl Client {
             .connect_timeout(std::time::Duration::from_secs(20))
             .build()
             .map_err(|e| Error::failed(e.to_string()))?;
-        Ok(Client { http, server: connection.server.clone(), token: connection.token.clone() })
+        let token = match (&connection.token, &connection.profile) {
+            (None, Some(profile)) if connection.keyring => Some(crate::keyring::get(profile)?),
+            (token, _) => token.clone(),
+        };
+        Ok(Client { http, server: connection.server.clone(), token })
+    }
+
+    /// What it signs in with: an API token, an app password, or nothing (single-user mode)
+    pub fn credential(&self) -> &'static str {
+        match &self.token {
+            Some(t) if t.starts_with("tft_") => "api_token",
+            Some(_) => "app_password",
+            None => "none",
+        }
     }
 
     /// Sends a request and gives the answer of a success; anything else is the command's error

@@ -203,7 +203,8 @@ tfile auth activate work ~/projects/reports
 tfile auth list
 tfile files list --profile work</code></pre><ul>
   <li>命令依次使用：<code>THIRTYFILE_TOKEN</code>（搭配 <code>THIRTYFILE_URL</code>）、<code>--profile</code>、<code>THIRTYFILE_PROFILE</code>、当前文件夹绑定的配置、默认配置。</li>
-  <li>配置保存在 <code>~/.config/tfile</code>（Linux）、<code>~/Library/Application Support/tfile</code>（macOS）或 <code>%APPDATA%\tfile</code>（Windows），可用 <code>THIRTYFILE_CONFIG_DIR</code> 更改。令牌存在只有你能读取的文件中，未加密。</li>
+  <li>配置保存在 <code>~/.config/tfile</code>（Linux）、<code>~/Library/Application Support/tfile</code>（macOS）或 <code>%APPDATA%\tfile</code>（Windows），可用 <code>THIRTYFILE_CONFIG_DIR</code> 更改。令牌存在只有你能读取的文件中，未加密（用 <code>--use-keyring</code> 登录时除外）。</li>
+  <li><code>tfile auth login --use-keyring</code> 会把令牌改存到系统钥匙串：macOS 用钥匙串，Windows 用凭据管理器，Linux 通过 <code>secret-tool</code> 程序（软件包 <code>libsecret-tools</code>）使用 Secret Service（GNOME Keyring、KWallet）。之后再登录也会存在那里；<code>--no-use-keyring</code> 可改回文件。<code>tfile auth whoami</code> 会显示存放位置。</li>
   <li><code>tfile auth logout</code> 只清除这台电脑上的令牌。要让令牌彻底失效，请到网页界面移除。</li>
 </ul>
 <h2 id="single-user">单用户模式</h2>
