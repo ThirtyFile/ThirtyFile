@@ -165,9 +165,26 @@ fn own() -> Vec<(Vec<&'static str>, Command)> {
     let folder = || item("folder").value_name("DIR").help("The folder (this one when left out)");
     let server = || Arg::new("server").long("server").value_name("URL").help("The server's address, https://…");
     let no_token = || Arg::new("no-token").long("no-token").action(ArgAction::SetTrue).help("Single-user mode on this computer: no token");
+    let keyring =
+        || Arg::new("use-keyring").long("use-keyring").action(ArgAction::SetTrue).conflicts_with("no-token").help("Keep the token in the system's keychain");
+    let no_keyring = || {
+        Arg::new("no-use-keyring").long("no-use-keyring").action(ArgAction::SetTrue).conflicts_with("use-keyring").help("Keep the token in the configuration file")
+    };
     vec![
-        (vec!["auth", "login"], Command::new("login").about("Sign in: paste an API token for a profile").arg(server()).arg(no_token())),
-        (vec!["auth", "create"], Command::new("create").about("Make another profile and sign it in").arg(name()).arg(server().required(true)).arg(no_token())),
+        (
+            vec!["auth", "login"],
+            Command::new("login").about("Sign in: paste an API token for a profile").arg(server()).arg(no_token()).arg(keyring()).arg(no_keyring()),
+        ),
+        (
+            vec!["auth", "create"],
+            Command::new("create")
+                .about("Make another profile and sign it in")
+                .arg(name())
+                .arg(server().required(true))
+                .arg(no_token())
+                .arg(keyring())
+                .arg(no_keyring()),
+        ),
         (vec!["auth", "activate"], Command::new("activate").about("Use a profile in a folder and the folders in it").arg(name()).arg(folder())),
         (vec!["auth", "deactivate"], Command::new("deactivate").about("Stop using a profile in a folder").arg(folder())),
         (vec!["auth", "delete"], Command::new("delete").about("Remove a profile").arg(name())),
@@ -182,6 +199,12 @@ fn own() -> Vec<(Vec<&'static str>, Command)> {
                 .arg(Arg::new("words").value_name("COMMAND").required(true).num_args(1..)),
         ),
         (vec!["version"], Command::new("version").about("The versions of tfile and of the server")),
+        (
+            vec!["complete"],
+            Command::new("complete")
+                .about("Print the completion script of a shell, for the commands of the profile's server")
+                .arg(Arg::new("shell").value_name("SHELL").required(true).value_parser(clap::value_parser!(clap_complete::Shell))),
+        ),
         (vec!["jobs", "wait"], Command::new("wait").about("Wait for a long task to end").arg(Arg::new("id").value_name("ID").required(true))),
         (
             vec!["files", "download"],
@@ -243,6 +266,23 @@ pub fn build(spec: &Spec) -> Command {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_shell_completes_the_commands() {
+        let spec = Spec::built_in();
+        for shell in
+            [clap_complete::Shell::Bash, clap_complete::Shell::Zsh, clap_complete::Shell::Fish, clap_complete::Shell::PowerShell, clap_complete::Shell::Elvish]
+        {
+            let mut script = Vec::new();
+            clap_complete::generate(shell, &mut build(&spec), "tfile", &mut script);
+            let script = String::from_utf8(script).unwrap();
+            for word in ["upload", "on-conflict", "complete"] {
+                assert!(script.contains(word), "{shell}: no {word}");
+            }
+            // (the scripts of PowerShell and elvish offer no values)
+            assert!(matches!(shell, clap_complete::Shell::PowerShell | clap_complete::Shell::Elvish) || script.contains("replace"), "{shell}: no values");
+        }
+    }
 
     #[test]
     fn the_syntax_of_every_command_is_sound() {

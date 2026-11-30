@@ -33,6 +33,9 @@ pub struct Profile {
     pub single_user: bool,
     /// The space relative paths start in; "My files" when left out
     pub space: Option<String>,
+    /// The token is in the system's keychain, not here (--use-keyring)
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub keyring: bool,
 }
 
 /// The environment variables a command reads, taken once so tests can give their own
@@ -59,6 +62,8 @@ pub struct Connection {
     /// The profile it came from; None when the environment gave it
     pub profile: Option<String>,
     pub space: Option<String>,
+    /// The token is read from the system's keychain when the first request is made
+    pub keyring: bool,
 }
 
 /// The configuration folder: `THIRTYFILE_CONFIG_DIR`, else the system's place for a program's settings
@@ -140,7 +145,7 @@ fn is_local(server: &str) -> bool {
 /// `--profile`, by `THIRTYFILE_PROFILE`, bound to this folder or one above it, or the default one
 pub fn connection(config: &Config, env: &Env, flag: Option<&str>, folder: &Path) -> Result<Connection> {
     let from_env = |server: &str, token: Option<String>| -> Result<Connection> {
-        Ok(Connection { server: server_address(server)?, token, profile: None, space: env.space.clone() })
+        Ok(Connection { server: server_address(server)?, token, profile: None, space: env.space.clone(), keyring: false })
     };
     if let Some(token) = &env.token {
         let Some(url) = &env.url else { return Err(Error::usage("THIRTYFILE_TOKEN is set: set THIRTYFILE_URL to the server it is for")) };
@@ -164,10 +169,11 @@ pub fn connection(config: &Config, env: &Env, flag: Option<&str>, folder: &Path)
     };
     // A saved address is checked again: the file may have been edited
     let server = server_address(&profile.server)?;
-    if profile.token.is_none() && !(profile.single_user && is_local(&server)) {
+    if profile.token.is_none() && !profile.keyring && !(profile.single_user && is_local(&server)) {
         return Err(Error::new(Exit::Auth, "not_signed_in", format!("The profile \"{name}\" has no token: tfile auth login --profile {name}")));
     }
-    Ok(Connection { server, token: profile.token.clone(), profile: Some(name), space: env.space.clone().or_else(|| profile.space.clone()) })
+    let space = env.space.clone().or_else(|| profile.space.clone());
+    Ok(Connection { server, token: profile.token.clone(), profile: Some(name), space, keyring: profile.keyring })
 }
 
 #[cfg(test)]
@@ -175,7 +181,7 @@ mod tests {
     use super::*;
 
     fn profile(server: &str, token: &str) -> Profile {
-        Profile { server: server.into(), token: Some(token.into()), single_user: false, space: None }
+        Profile { server: server.into(), token: Some(token.into()), single_user: false, space: None, keyring: false }
     }
 
     fn config() -> Config {

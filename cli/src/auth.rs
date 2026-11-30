@@ -12,7 +12,7 @@ use crate::{
     client::{Client, Request},
     config::{self, Config, Connection, Env, Profile},
     error::{Error, Exit, Result},
-    run,
+    keyring, run,
     spec::{self, Spec},
 };
 
@@ -70,9 +70,12 @@ async fn sign_in(dir: &Path, config: &mut Config, name: &str, matches: &ArgMatch
         },
     };
     let single_user = run::flag(matches, "no-token");
+    // Where the token is kept: as asked, else where this profile kept it
+    let was_in_keyring = known.is_some_and(|p| p.keyring);
+    let in_keyring = !single_user && (run::flag(matches, "use-keyring") || (was_in_keyring && !run::flag(matches, "no-use-keyring")));
     let token = if single_user { None } else { Some(read_token()?) };
     let space = run::text(matches, "space").map(str::to_string).or_else(|| known.and_then(|p| p.space.clone()));
-    let client = Client::new(&Connection { server: server.clone(), token: token.clone(), profile: None, space: None })?;
+    let client = Client::new(&Connection { server: server.clone(), token: token.clone(), profile: None, space: None, keyring: false })?;
     let me = client.json(&Request::get("/api/auth/me")).await.map_err(|mut e| {
         if e.exit == Exit::Auth {
             e.message = "The server doesn't accept this token".into();
@@ -80,10 +83,21 @@ async fn sign_in(dir: &Path, config: &mut Config, name: &str, matches: &ArgMatch
         e
     })?;
     keep_description(&client, dir, name).await?;
-    config.profiles.insert(name.to_string(), Profile { server: server.clone(), token, single_user, space });
+    let token = match token {
+        Some(token) if in_keyring => {
+            keyring::set(name, &token)?;
+            None
+        }
+        token => token,
+    };
+    config.profiles.insert(name.to_string(), Profile { server: server.clone(), token, single_user, space, keyring: in_keyring });
     config.default.get_or_insert_with(|| name.to_string());
     config.save(dir)?;
-    run::print(&json!({ "profile": name, "server": server, "username": me["username"] }));
+    // Not left behind where it is no longer read
+    if was_in_keyring && !in_keyring {
+        keyring::delete(name)?;
+    }
+    run::print(&json!({ "profile": name, "server": server, "username": me["username"], "keyring": in_keyring }));
     Ok(())
 }
 
@@ -140,8 +154,9 @@ pub async fn command(name: &str, matches: &ArgMatches, env: &Env, dir: &Path, he
         "delete" => {
             let name = named();
             run::confirm(matches, &format!("tfile auth delete: the profile \"{name}\" and its token are removed from this computer"))?;
-            if config.profiles.remove(&name).is_none() {
-                return Err(unknown(&name));
+            let Some(removed) = config.profiles.remove(&name) else { return Err(unknown(&name)) };
+            if removed.keyring {
+                keyring::delete(&name)?;
             }
             config.folders.retain(|_, p| *p != name);
             if config.default.as_deref() == Some(&name) {
@@ -159,8 +174,9 @@ pub async fn command(name: &str, matches: &ArgMatches, env: &Env, dir: &Path, he
                 .iter()
                 .map(|(name, p)| {
                     let folders: Vec<&String> = config.folders.iter().filter(|(_, p)| *p == name).map(|(f, _)| f).collect();
-                    let signed_in = p.token.is_some() || p.single_user;
-                    json!({ "name": name, "server": p.server, "signed_in": signed_in, "default": config.default.as_ref() == Some(name), "folders": folders })
+                    let signed_in = p.token.is_some() || p.single_user || p.keyring;
+                    let default = config.default.as_ref() == Some(name);
+                    json!({ "name": name, "server": p.server, "signed_in": signed_in, "keyring": p.keyring, "default": default, "folders": folders })
                 })
                 .collect();
             run::print(&json!({ "items": items, "next": null }));
@@ -169,7 +185,11 @@ pub async fn command(name: &str, matches: &ArgMatches, env: &Env, dir: &Path, he
         "logout" => {
             let name = selected(&config).ok_or_else(|| Error::usage("There is no profile to sign out"))?;
             let profile = config.profiles.get_mut(&name).ok_or_else(|| unknown(&name))?;
-            (profile.token, profile.single_user) = (None, false);
+            let in_keyring = profile.keyring;
+            (profile.token, profile.single_user, profile.keyring) = (None, false, false);
+            if in_keyring {
+                keyring::delete(&name)?;
+            }
             config.save(dir)?;
             if !run::flag(matches, "quiet") {
                 eprintln!("The token was removed from this computer. It still works until you remove it in the web interface, under API tokens.");
@@ -184,18 +204,14 @@ pub async fn command(name: &str, matches: &ArgMatches, env: &Env, dir: &Path, he
             if let Some(profile) = &connection.profile {
                 keep_description(&client, dir, profile).await?;
             }
-            let credential = match &connection.token {
-                Some(t) if t.starts_with("tft_") => "api_token",
-                Some(_) => "app_password",
-                None => "none",
-            };
             run::print(&json!({
                 "profile": connection.profile,
                 "server": connection.server,
                 "server_version": me["version"],
                 "username": me["username"],
                 "display_name": me["display_name"],
-                "credential": credential,
+                "credential": client.credential(),
+                "keyring": connection.keyring,
             }));
             Ok(())
         }

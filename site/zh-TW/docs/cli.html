@@ -145,6 +145,15 @@ tfile files text get Reports/q3.docx</code></pre><ul>
   <li><code>files upload</code> 可以上傳檔案和資料夾。資料夾會連同裡面的內容一起上傳（連結和空資料夾除外）。連線中斷時會自動續傳；指令中途停下時，再執行一次同樣的指令即可，已送達的部分不會重複上傳。只要檔案沒有變動，一週內都能這樣續傳。</li>
   <li>指令來自伺服器的 API 說明，登入時儲存。伺服器更新後，執行 <code>tfile auth whoami</code> 取得新指令。</li>
 </ul>
+<h3 id="completion">按 Tab 鍵補完</h3>
+<p><code>tfile complete</code> 會依你登入的伺服器的指令，輸出 bash、zsh、fish、PowerShell 或 elvish 的補完腳本。在 shell 的啟動檔中載入它；伺服器更新後重新產生。</p><pre><code># bash (~/.bashrc)
+source &lt;(tfile complete bash)
+# zsh (~/.zshrc)
+source &lt;(tfile complete zsh)
+# fish
+tfile complete fish &gt; ~/.config/fish/completions/tfile.fish
+# PowerShell ($PROFILE)
+tfile complete powershell | Out-String | Invoke-Expression</code></pre>
 <h2 id="safety">安全地變更</h2>
 <ul>
   <li><code>--dry-run</code> 只顯示要求，不會送出。</li>
@@ -194,7 +203,8 @@ tfile auth activate work ~/projects/reports
 tfile auth list
 tfile files list --profile work</code></pre><ul>
   <li>指令依序使用：<code>THIRTYFILE_TOKEN</code>（搭配 <code>THIRTYFILE_URL</code>）、<code>--profile</code>、<code>THIRTYFILE_PROFILE</code>、目前資料夾綁定的設定檔、預設設定檔。</li>
-  <li>設定檔放在 <code>~/.config/tfile</code>（Linux）、<code>~/Library/Application Support/tfile</code>（macOS）或 <code>%APPDATA%\tfile</code>（Windows），可用 <code>THIRTYFILE_CONFIG_DIR</code> 更改。權杖存在只有你能讀取的檔案中，沒有加密。</li>
+  <li>設定檔放在 <code>~/.config/tfile</code>（Linux）、<code>~/Library/Application Support/tfile</code>（macOS）或 <code>%APPDATA%\tfile</code>（Windows），可用 <code>THIRTYFILE_CONFIG_DIR</code> 更改。權杖存在只有你能讀取的檔案中，沒有加密（用 <code>--use-keyring</code> 登入時除外）。</li>
+  <li><code>tfile auth login --use-keyring</code> 會把權杖改存到系統鑰匙圈：macOS 用鑰匙圈，Windows 用認證管理員，Linux 透過 <code>secret-tool</code> 程式（套件 <code>libsecret-tools</code>）使用 Secret Service（GNOME Keyring、KWallet）。之後再登入也會存在那裡；<code>--no-use-keyring</code> 可改回檔案。<code>tfile auth whoami</code> 會顯示存放位置。</li>
   <li><code>tfile auth logout</code> 只清除這台電腦上的權杖。要讓權杖完全失效，請到網頁介面移除。</li>
 </ul>
 <h2 id="single-user">單一使用者模式</h2>
