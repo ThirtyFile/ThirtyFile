@@ -184,4 +184,7 @@ export default {
   "Remove an access key of an S3 bucket": "移除 S3 bucket 的访问密钥",
   "Change an FTP receive folder": "更改 FTP 接收文件夹",
   "Remove an FTP receive folder": "移除 FTP 接收文件夹",
+  "Connect an AI agent": "连接 AI Agent",
+  "“{name}” asks to connect to your account.": "“{name}”请求连接你的账号。",
+  "After you approve, it continues at {host}. Approve only an agent you are setting up yourself.": "批准后会回到 {host} 继续。只批准你自己正在设置的 Agent。",
 } satisfies Record<string, string>;

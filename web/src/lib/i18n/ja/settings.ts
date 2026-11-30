@@ -562,4 +562,6 @@ export default {
   "{n} item is held and stays in the trash|{n} items are held and stay in the trash": "{n} 件の項目は保持されており、ごみ箱に残ります",
   "and {n} more": "ほか {n} 件",
   "Permanently deleted items can't be recovered. What a legal hold or a retention period keeps stays in the trash.": "完全に削除した項目は元に戻せません。リーガルホールドや保持期間で保持されているものはごみ箱に残ります。",
+  "Let AI agents connect with MCP": "AI エージェントの MCP 接続を許可",
+  "MCP clients connect at {address}. Each person signs in and chooses what the agent may do, in which folder and for how long; it gets an API token they can remove at any time.": "MCP クライアントは {address} に接続します。各自がサインインして、エージェントにできること、フォルダー、有効期限を選びます。エージェントには API トークンが渡され、いつでも削除できます。",
 } satisfies Record<string, string>;

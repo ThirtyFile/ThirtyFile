@@ -761,6 +761,7 @@
     "default_lang": "",
     "default_user_quota": 0,
     "guest_max_days": 0,
+    "mcp_enabled": false,
     "min_password_length": 0,
     "personal_location": "",
     "personal_spaces": false,

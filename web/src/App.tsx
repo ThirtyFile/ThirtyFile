@@ -45,6 +45,7 @@ const SharesPage = page(() => import("@/pages/SharesPage"), "SharesPage");
 const TrashPage = page(() => import("@/pages/TrashPage"), "TrashPage");
 const DevicePage = page(() => import("@/pages/DevicePage"), "DevicePage");
 const ApprovalPage = page(() => import("@/pages/ApprovalPage"), "ApprovalPage");
+const OauthPage = page(() => import("@/pages/OauthPage"), "OauthPage");
 const ControlPanelPage = page(() => import("@/admin/ControlPanelPage"), "ControlPanelPage");
 /** The administration pages, at their Control panel item's address */
 const ADMIN_ROUTES = (Object.keys(ADMIN_PAGES) as ControlPanelKey[]).map((key) => ({
@@ -192,6 +193,7 @@ export function App() {
             <Route path="/trash" element={<TrashPage />} />
             <Route path="/device" element={<DevicePage />} />
             <Route path="/approvals/:id" element={<ApprovalPage />} />
+            <Route path="/oauth/authorize" element={<OauthPage />} />
             <Route
               path="/admin"
               element={

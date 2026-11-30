@@ -86,6 +86,7 @@
             <li><a href="#setup">設定</a></li>
             <li><a href="#tell">告訴 Agent 怎麼用</a></li>
             <li><a href="#mcp">以 MCP 伺服器連接</a></li>
+            <li><a href="#remote-mcp">透過網路連接</a></li>
             <li><a href="#protection">保護你的機制</a></li>
             <li><a href="#instructions">藏在檔案裡的指示</a></li>
           </ol>
@@ -121,6 +122,14 @@ tfile files move --help</code></pre>
   <li><strong>execute</strong> 執行會變更內容的操作：建立資料夾、上傳小檔案、重新命名、移動、移到垃圾桶。</li>
 </ul>
 <p>讀取和變更是分開的工具，所以你可以讓 AI 工具自由使用 <strong>read</strong>，並在每次 <strong>execute</strong> 前先詢問你。透過 MCP 移到垃圾桶時，不會像在命令列那樣要求 <code>--force</code> 再確認一次：限制 Agent 的是權杖的權限，如下所述。</p>
+<h2 id="remote-mcp">透過網路連接</h2>
+<p>不能在你電腦上執行程式的 AI 工具（在瀏覽器裡或在另一台機器上的）可以直接連到伺服器本身：<code>https://your.server/mcp</code>。管理員要先在 <strong>控制台 › 設定 › 允許 AI Agent 透過 MCP 連線</strong> 中開啟；在那之前這個網址不會有任何回應。</p>
+<ol>
+  <li>在 AI 工具中把這個網址加為遠端 MCP 伺服器，例如 <code>claude mcp add --transport http thirtyfile https://drive.example.com/mcp</code>。</li>
+  <li>工具會開啟你的瀏覽器。照常登入，確認工具的名稱和返回的位置，選擇它能做什麼、限定哪個資料夾、多久到期，然後用密碼核准，或拒絕。</li>
+  <li>工具會得到一個 API 權杖：它列在帳號選單的 <strong>API 權杖</strong> 中，移除後工具立即斷線。</li>
+</ol>
+<p>它提供和 <code>tfile mcp</code> 相同的三個工具，規則也相同：權杖的權限、它的資料夾，以及無法復原或開放存取的操作需要你核准。登入使用帶 PKCE 的 OAuth 2.1：工具永遠看不到你的密碼。</p>
 <h2 id="protection">保護你的機制</h2>
 <ul>
   <li>不論 Agent 提出什麼要求，伺服器每次都依權杖權限和你的帳號權限檢查。</li>

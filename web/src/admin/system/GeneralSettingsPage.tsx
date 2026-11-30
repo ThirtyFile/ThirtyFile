@@ -14,6 +14,7 @@ import {
   HistoryIcon,
   LanguagesIcon,
   Link2Icon,
+  BotIcon,
 } from "lucide-react";
 import { Link } from "react-router";
 import { toast } from "sonner";
@@ -252,6 +253,21 @@ export function GeneralSettingsPage() {
                 disabled={save.isPending}
                 onChange={(v) => save.mutate({ allow_user_drives: v })}
               />
+            </div>
+            <div className="flex items-start gap-4 border-t p-4">
+              <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-violet-500/10 text-violet-600 dark:text-violet-300">
+                <BotIcon className="size-4" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="font-medium">{t("Let AI agents connect with MCP")}</div>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                  {t(
+                    "MCP clients connect at {address}. Each person signs in and chooses what the agent may do, in which folder and for how long; it gets an API token they can remove at any time.",
+                    { address: `${window.location.origin}/mcp` },
+                  )}
+                </p>
+              </div>
+              <Toggle label={t("Let AI agents connect with MCP")} checked={q.data.mcp_enabled} disabled={save.isPending} onChange={(v) => save.mutate({ mcp_enabled: v })} />
             </div>
           </Section>
         </>

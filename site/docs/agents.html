@@ -86,6 +86,7 @@
             <li><a href="#setup">Set it up</a></li>
             <li><a href="#tell">Tell the agent how</a></li>
             <li><a href="#mcp">Connect it as an MCP server</a></li>
+            <li><a href="#remote-mcp">Connect over the network</a></li>
             <li><a href="#protection">What protects you</a></li>
             <li><a href="#instructions">Instructions hidden in files</a></li>
           </ol>
@@ -121,6 +122,14 @@ tfile files move --help</code></pre>
   <li><strong>execute</strong> runs an operation that changes something: making folders, uploading small files, renaming, moving, moving to the trash.</li>
 </ul>
 <p>Because reading and changing are separate tools, you can let the AI tool use <strong>read</strong> freely and have it ask you before each <strong>execute</strong>. Over MCP, moving to the trash isn't confirmed again as it is on the command line with <code>--force</code>: the token's access is what limits the agent, as described below.</p>
+<h2 id="remote-mcp">Connect over the network</h2>
+<p>An AI tool that can't run programs on your computer (one in a browser, or on another machine) can connect to the server itself, at <code>https://your.server/mcp</code>. An administrator turns this on first, under <strong>Control panel › Settings › Let AI agents connect with MCP</strong>; until then the address answers nothing.</p>
+<ol>
+  <li>Add the address to the AI tool as a remote MCP server, for example <code>claude mcp add --transport http thirtyfile https://drive.example.com/mcp</code>.</li>
+  <li>The tool opens your browser. Sign in as usual, check the tool's name and where it returns to, choose what it may do, in which folder and for how long, and approve with your password; or deny.</li>
+  <li>The tool gets an API token: it is listed under <strong>API tokens</strong> in the account menu, and removing it disconnects the tool at once.</li>
+</ol>
+<p>It offers the same three tools as <code>tfile mcp</code>, and the same rules hold: the token's access, its folder, and your approval for what can't be undone or opens access. The sign-in uses OAuth 2.1 with PKCE: the tool never sees your password.</p>
 <h2 id="protection">What protects you</h2>
 <ul>
   <li>The server checks every request against the token's access and your account's, whatever the agent asks for.</li>

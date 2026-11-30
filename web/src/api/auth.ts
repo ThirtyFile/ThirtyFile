@@ -71,6 +71,9 @@ export const authApi = {
   approveDeviceSignIn: (code: string, req: { name: string; permissions: ApiPermission[]; expires_days: number; folder_id?: string; password?: string; code?: string }) =>
     post<{ ok: true; api_token: ApiToken }>(`/auth/device/${encodeURIComponent(code)}/approve`, req),
   denyDeviceSignIn: (code: string) => post<{ ok: true }>(`/auth/device/${encodeURIComponent(code)}/deny`, {}),
+  /** An MCP client signing in with OAuth (mcp/oauth.rs): what the page shows, and approving it */
+  oauthClient: (query: string) => get<{ client_name: string; redirect_host: string }>(`/oauth/authorize?${query}`),
+  approveOauth: (req: Record<string, unknown>) => post<{ redirect: string }>("/oauth/authorize", req),
   /** What an API token asks for that waits for the person's approval (approvals.rs) */
   approval: (id: string) => get<ApprovalDetails>(`/approvals/${encodeURIComponent(id)}/details`),
   approve: (id: string, req: { password?: string; code?: string }) => post<Approval>(`/approvals/${encodeURIComponent(id)}/approve`, req),

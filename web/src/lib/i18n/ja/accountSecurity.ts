@@ -184,4 +184,7 @@ export default {
   "Remove an access key of an S3 bucket": "S3 バケットのアクセスキーを削除",
   "Change an FTP receive folder": "FTP 受信フォルダーを変更",
   "Remove an FTP receive folder": "FTP 受信フォルダーを削除",
+  "Connect an AI agent": "AI エージェントを接続",
+  "“{name}” asks to connect to your account.": "「{name}」があなたのアカウントへの接続を求めています。",
+  "After you approve, it continues at {host}. Approve only an agent you are setting up yourself.": "承認すると {host} に戻って続きます。自分で設定しているエージェントだけを承認してください。",
 } satisfies Record<string, string>;

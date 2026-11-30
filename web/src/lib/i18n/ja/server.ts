@@ -1273,4 +1273,8 @@ export default {
   "Something it names changed after it was asked for: it didn't run. Ask again.": "依頼の後に対象が変更されたため、実行されませんでした。もう一度依頼してください。",
   "Choose what the API token may do: read files, also change them, also move them to the trash, or also delete for good; and whether it sees or manages sharing": "API トークンにできることを選んでください：ファイルの読み取り、変更も、ごみ箱への移動も、完全な削除も。共有を見る・管理するかどうかも",
   "An app password can't do this: make an API token that may share": "アプリパスワードではできません。共有できる API トークンを作成してください",
+  "This MCP client isn't registered here: connect it again": "この MCP クライアントはここに登録されていません。もう一度接続してください",
+  "This address isn't one the MCP client registered": "このアドレスは MCP クライアントが登録したものではありません",
+  "The MCP client asked for a sign-in this server doesn't do (a code with PKCE S256)": "MCP クライアントが求めたサインイン方法にはこのサーバーは対応していません（PKCE S256 の認可コードが必要です）",
+  "An API token can't sign in an MCP client": "API トークンでは MCP クライアントをサインインできません",
 } satisfies Record<string, string>;

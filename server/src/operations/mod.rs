@@ -136,7 +136,7 @@ impl Cli {
 
 /// One operation of the API
 #[derive(Debug)]
-#[cfg_attr(not(test), expect(dead_code, reason = "what only describes the operation is read by the test that writes server/openapi.json"))]
+#[cfg_attr(not(test), allow(dead_code, reason = "some of what describes an operation is read only by the test that writes server/openapi.json"))]
 pub struct Operation {
     pub method: &'static str,
     /// The route below `/api`

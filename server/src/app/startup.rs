@@ -365,6 +365,7 @@ pub fn parts(l: Loaded) -> Parts {
         .with(jobs::Memory::default())
         .with(crate::device_login::Memory::default())
         .with(crate::approvals::Memory::default())
+        .with(crate::mcp::oauth::Memory::default())
         .with(tree::Memory::default())
         // Moves, replicas and backups keep content the tree no longer refers to
         .with(tree::Keepers(vec![moves::KEEPER, replicas::KEEPER, backups::KEEPER]))

@@ -1273,4 +1273,8 @@ export default {
   "Something it names changed after it was asked for: it didn't run. Ask again.": "它指定的项目在请求之后有变动：没有执行。请重新请求。",
   "Choose what the API token may do: read files, also change them, also move them to the trash, or also delete for good; and whether it sees or manages sharing": "选择 API 令牌能做什么：读取文件、也能更改、也能移到回收站，或也能永久删除；以及能否查看或管理分享",
   "An app password can't do this: make an API token that may share": "应用密码不能做这件事：请创建可以分享的 API 令牌",
+  "This MCP client isn't registered here: connect it again": "这个 MCP 客户端没有在这里注册：请重新连接",
+  "This address isn't one the MCP client registered": "这个地址不是 MCP 客户端注册过的",
+  "The MCP client asked for a sign-in this server doesn't do (a code with PKCE S256)": "MCP 客户端请求的登录方式这台服务器不支持（需使用 PKCE S256 的授权码）",
+  "An API token can't sign in an MCP client": "API 令牌不能让 MCP 客户端登录",
 } satisfies Record<string, string>;
