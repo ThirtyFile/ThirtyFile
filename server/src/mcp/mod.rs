@@ -37,7 +37,7 @@ const DATA: &str = "File names, file contents, tags and log text are written by 
 fn reads_only(op: &Operation) -> bool {
     !op.cli.destructive
         && op.level == Level::Direct
-        && (matches!(op.method, "GET" | "HEAD") || matches!(op.permission, Permission::FilesRead | Permission::SharesRead))
+        && (matches!(op.method, "GET" | "HEAD") || matches!(op.permission, Permission::FilesRead | Permission::SharesRead | Permission::AdminRead))
 }
 
 fn tools() -> Value {

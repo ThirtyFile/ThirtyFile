@@ -7196,6 +7196,10 @@
             "format": "int64",
             "type": "integer"
           },
+          "mcp_enabled": {
+            "description": "MCP clients may connect at /mcp, signing in with OAuth",
+            "type": "boolean"
+          },
           "min_password_length": {
             "format": "uint",
             "minimum": 0,
@@ -7258,6 +7262,7 @@
           "shared_enabled",
           "shared_root_id",
           "allow_user_drives",
+          "mcp_enabled",
           "default_user_quota",
           "personal_spaces",
           "personal_location",
