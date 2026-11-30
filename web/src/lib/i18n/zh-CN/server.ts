@@ -1254,4 +1254,12 @@ export default {
   "Wrong or expired API token": "API 令牌错误或已过期",
   "An API token can't do this: do it in the browser": "API 令牌无法执行此操作，请在浏览器中进行",
   "An API token can't share": "API 令牌不能分享",
+  "This request isn't signed in with an API token": "这个请求不是用 API 令牌登录的",
+  "Too many sign-ins were started from here. Try again in 15 minutes.": "从这里发起的登录次数太多，请 15 分钟后再试。",
+  "Too many sign-ins are waiting. Try again in a few minutes.": "等待中的登录太多，请过几分钟再试。",
+  "The sign-in has expired: start again": "登录已过期：请重新开始",
+  "Asked too often: wait longer between requests": "请求太频繁：请拉长每次请求的间隔",
+  "Waiting for the sign-in to be approved in the browser": "正在等待在浏览器中批准登录",
+  "The sign-in was denied in the browser": "登录已在浏览器中被拒绝",
+  "No sign-in is waiting with this code. Check it, or start again on the command line.": "没有使用这个代码等待中的登录。请检查代码，或在命令行重新开始。",
 } satisfies Record<string, string>;

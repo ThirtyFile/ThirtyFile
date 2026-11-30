@@ -88,6 +88,7 @@ pub trait Part {
 impl Part for State<AppState> {}
 impl Part for User {}
 impl Part for HeaderMap {}
+impl Part for axum::extract::ConnectInfo<std::net::SocketAddr> {}
 
 impl Part for Bytes {
     fn describe(into: &mut Description, _: &mut Schemas) {

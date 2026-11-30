@@ -1254,4 +1254,12 @@ export default {
   "Wrong or expired API token": "API 權杖錯誤或已過期",
   "An API token can't do this: do it in the browser": "API 權杖無法執行這個操作，請在瀏覽器中進行",
   "An API token can't share": "API 權杖不能分享",
+  "This request isn't signed in with an API token": "這個要求不是用 API 權杖登入的",
+  "Too many sign-ins were started from here. Try again in 15 minutes.": "從這裡啟動的登入次數太多，請 15 分鐘後再試。",
+  "Too many sign-ins are waiting. Try again in a few minutes.": "等待中的登入太多，請過幾分鐘再試。",
+  "The sign-in has expired: start again": "登入已過期：請重新開始",
+  "Asked too often: wait longer between requests": "要求太頻繁：請拉長每次要求的間隔",
+  "Waiting for the sign-in to be approved in the browser": "正在等候在瀏覽器中核准登入",
+  "The sign-in was denied in the browser": "登入已在瀏覽器中被拒絕",
+  "No sign-in is waiting with this code. Check it, or start again on the command line.": "沒有使用這個代碼等待中的登入。請檢查代碼，或在命令列重新開始。",
 } satisfies Record<string, string>;

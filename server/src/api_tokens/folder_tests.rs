@@ -76,6 +76,8 @@ struct World {
     app: Router,
     /// The token limited to `folder`
     token: String,
+    /// Another, for the operation that stops the token it signs in with
+    spare: String,
     /// Everything outside the folder that must never be named: ids and names
     secrets: Vec<String>,
     folder: String,
@@ -174,6 +176,7 @@ async fn world(env: &TestEnv) -> World {
         .to_string();
 
     let token = make_token(env, &amy, Some(&folder)).await;
+    let spare = make_token(env, &amy, Some(&folder)).await;
     let secrets = vec![
         root.clone(),
         parent,
@@ -192,6 +195,7 @@ async fn world(env: &TestEnv) -> World {
     World {
         app,
         token,
+        spare,
         secrets,
         folder,
         sub,
@@ -257,6 +261,7 @@ fn cases(w: &World, id: &str) -> Option<Vec<Case>> {
     Some(match id {
         "spec.get" => vec![get("/api/spec".into(), Done)],
         "auth.me" => vec![get("/api/auth/me".into(), Done)],
+        "auth.token.revoke" => vec![Case { method: "DELETE", uri: "/api/auth/token".into(), headers: Vec::new(), body: None, json: false, expect: Done }],
         "jobs.get" => vec![get(format!("/api/jobs/{}", w.job), Refused)],
         "spaces.list" => vec![get("/api/drives".into(), Done)],
         "files.get" => vec![
@@ -442,7 +447,8 @@ async fn a_token_limited_to_a_folder_reaches_nothing_outside_it() {
                 headers.push(("content-type", "application/json".into()));
             }
             let body = case.body.clone().map(Body::from).unwrap_or_else(Body::empty);
-            let answer = call(&w.app, &w.token, case.method, &case.uri, &headers, body).await;
+            let token = if op.id == "auth.token.revoke" { &w.spare } else { &w.token };
+            let answer = call(&w.app, token, case.method, &case.uri, &headers, body).await;
             let line = format!("{} {} {}", op.id, case.method, case.uri);
             for secret in &w.secrets {
                 if answer.text.contains(secret.as_str()) {

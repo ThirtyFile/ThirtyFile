@@ -7,6 +7,7 @@ mod auth;
 mod client;
 mod command;
 mod config;
+mod device;
 mod discover;
 mod error;
 mod keyring;

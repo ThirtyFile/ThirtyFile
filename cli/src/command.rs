@@ -170,10 +170,25 @@ fn own() -> Vec<(Vec<&'static str>, Command)> {
     let no_keyring = || {
         Arg::new("no-use-keyring").long("no-use-keyring").action(ArgAction::SetTrue).conflicts_with("use-keyring").help("Keep the token in the configuration file")
     };
+    let with_token = || {
+        Arg::new("with-token")
+            .long("with-token")
+            .action(ArgAction::SetTrue)
+            .conflicts_with("no-token")
+            .help("Paste an API token made in the web interface, instead of approving in the browser")
+    };
+    let no_browser = || Arg::new("no-browser").long("no-browser").action(ArgAction::SetTrue).help("Only print the address to approve at; don't open a browser");
     vec![
         (
             vec!["auth", "login"],
-            Command::new("login").about("Sign in: paste an API token for a profile").arg(server()).arg(no_token()).arg(keyring()).arg(no_keyring()),
+            Command::new("login")
+                .about("Sign in: approve in the browser, or paste an API token")
+                .arg(server())
+                .arg(no_token())
+                .arg(with_token())
+                .arg(no_browser())
+                .arg(keyring())
+                .arg(no_keyring()),
         ),
         (
             vec!["auth", "create"],
@@ -182,6 +197,8 @@ fn own() -> Vec<(Vec<&'static str>, Command)> {
                 .arg(name())
                 .arg(server().required(true))
                 .arg(no_token())
+                .arg(with_token())
+                .arg(no_browser())
                 .arg(keyring())
                 .arg(no_keyring()),
         ),

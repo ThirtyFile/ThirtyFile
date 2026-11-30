@@ -24,6 +24,7 @@ mod content;
 mod contentsearch;
 mod dav;
 mod db;
+mod device_login;
 mod directory;
 mod downloads;
 mod drives;
