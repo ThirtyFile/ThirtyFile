@@ -430,7 +430,7 @@ async fn no_answer_of_the_control_panel_holds_a_secret() {
             let line = format!("{} {method} {uri}", op.id);
             // Through the token: it signs in (what waits for an approval is kept, 202), and through the browser, which
             // gets the same answers (and those of what waits for an approval)
-            let (status, text) = send(&w.app, method, &uri, (header::AUTHORIZATION, &bearer), body.as_ref()).await;
+            let (status, text) = send(&w.app, method, &uri, (header::AUTHORIZATION, bearer), body.as_ref()).await;
             if status == StatusCode::UNAUTHORIZED || (status == StatusCode::FORBIDDEN && code(&text).starts_with("token_")) {
                 problems.push(format!("{line}: the token is refused: {status} {text}"));
             }
