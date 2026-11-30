@@ -18,7 +18,7 @@ use crate::{
     testutil::{self, TestEnv},
 };
 
-const ALL: &[&str] = &["files.read", "files.write", "files.trash"];
+const ALL: &[&str] = &["files.read", "files.write", "files.trash", "shares.read", "shares.manage", "access.manage"];
 
 struct Answer {
     status: StatusCode,
@@ -100,6 +100,11 @@ struct World {
     job: String,
     approval: String,
     link: String,
+    out_share: String,
+    in_share: String,
+    out_grant: i64,
+    in_grant: i64,
+    ben: i64,
 }
 
 async fn world(env: &TestEnv) -> World {
@@ -186,6 +191,28 @@ async fn world(env: &TestEnv) -> World {
     let asked = json_call(&app, &purge, "POST", "/api/trash/delete", Some(json!({ "ids": [&out_trashed] }))).await;
     assert_eq!(asked.status, StatusCode::ACCEPTED, "{}", asked.text);
     let approval = asked.json()["approval"]["id"].as_str().unwrap().to_string();
+    // Share links and access, inside and outside (#756)
+    let share_of = |node: String| {
+        let (st, amy) = (env.st.clone(), amy.clone());
+        async move {
+            let Json(info) = crate::shares::create(State(st), amy, Json(serde_json::from_value(json!({ "node_id": node })).unwrap())).await.unwrap();
+            serde_json::to_value(&info).unwrap()["id"].as_str().unwrap().to_string()
+        }
+    };
+    let out_share = share_of(out_file.clone()).await;
+    let in_share = share_of(file.clone()).await;
+    let grant_on = |node: String| {
+        let (st, amy, ben_id) = (env.st.clone(), amy.clone(), ben.id);
+        async move {
+            let req = json!({ "principal_type": "user", "principal_id": ben_id, "role": "viewer" });
+            let _ = crate::drives::grant(State(st.clone()), amy, axum::extract::Path(node.clone()), Json(serde_json::from_value(req).unwrap())).await.unwrap();
+            let (id,): (i64,) =
+                sqlx::query_as("SELECT id FROM grants WHERE node_id = ? AND principal_id = ?").bind(&node).bind(ben_id).fetch_one(&st.db).await.unwrap();
+            id
+        }
+    };
+    let out_grant = grant_on(out_folder.clone()).await;
+    let in_grant = grant_on(sub.clone()).await;
     let token = make_token(env, &amy, Some(&folder)).await;
     let spare = make_token(env, &amy, Some(&folder)).await;
     let secrets = vec![
@@ -201,6 +228,7 @@ async fn world(env: &TestEnv) -> World {
         upload.clone(),
         job.clone(),
         approval.clone(),
+        out_share.clone(),
         "OUT-".into(),
         "BEN-".into(),
     ];
@@ -228,6 +256,11 @@ async fn world(env: &TestEnv) -> World {
         job,
         approval,
         link,
+        out_share,
+        in_share,
+        out_grant,
+        in_grant,
+        ben: ben.id,
     }
 }
 
@@ -435,6 +468,55 @@ fn cases(w: &World, id: &str) -> Option<Vec<Case>> {
             vec![get(format!("/api/smart-folders/{}/position?item={o}", w.smart), Quiet), get(format!("/api/smart-folders/{}/position?item={i}", w.smart), Done)]
         }
         "smart-folders.select" => vec![with("POST", format!("/api/smart-folders/{}/select", w.smart), json!({}), Done)],
+        // Sharing (#756): approval operations answer 202 when they would run, and are refused outside the folder
+        "shares.list" => vec![
+            get("/api/shares".into(), Refused),
+            get(format!("/api/shares?node_id={i}"), Done),
+            get(format!("/api/shares?node_id={o}"), Refused),
+            get("/api/shares?scope=managed".into(), Refused),
+        ],
+        "shares.create" => {
+            vec![with("POST", "/api/shares".into(), json!({ "node_id": i }), Done), with("POST", "/api/shares".into(), json!({ "node_id": o }), Refused)]
+        }
+        "shares.update" => vec![
+            with("PATCH", format!("/api/shares/{}", w.in_share), json!({ "allow_download": false }), Done),
+            with("PATCH", format!("/api/shares/{}", w.out_share), json!({ "allow_download": false }), Refused),
+        ],
+        "shares.delete" => {
+            vec![Case { method: "DELETE", uri: format!("/api/shares/{}", w.out_share), headers: Vec::new(), body: None, json: false, expect: Refused }]
+        }
+        "shares.access-log.list" => vec![get("/api/share-access".into(), Refused)],
+        "access.list" => {
+            vec![get(format!("/api/nodes/{i}/access"), Done), get(format!("/api/nodes/{o}/access"), Refused), get(format!("/api/nodes/{r}/access"), Refused)]
+        }
+        "access.create" => vec![
+            with("POST", format!("/api/nodes/{i}/access"), json!({ "principal_type": "user", "principal_id": w.ben, "role": "viewer" }), Done),
+            with("POST", format!("/api/nodes/{of}/access"), json!({ "principal_type": "user", "principal_id": w.ben, "role": "viewer" }), Refused),
+        ],
+        "access.delete" => vec![
+            Case { method: "DELETE", uri: format!("/api/grants/{}", w.in_grant), headers: Vec::new(), body: None, json: false, expect: Done },
+            Case { method: "DELETE", uri: format!("/api/grants/{}", w.out_grant), headers: Vec::new(), body: None, json: false, expect: Refused },
+        ],
+        "access.restriction.get" => vec![get(format!("/api/nodes/{}/restriction", w.sub), Done), get(format!("/api/nodes/{of}/restriction"), Refused)],
+        "access.restriction.update" => vec![
+            with("POST", format!("/api/nodes/{}/restriction", w.sub), json!({ "restricted": true }), Done),
+            with("POST", format!("/api/nodes/{of}/restriction"), json!({ "restricted": true }), Refused),
+        ],
+        "directory.list" => vec![get("/api/directory?q=be".into(), Done)],
+        "activity.list" => vec![get("/api/activity".into(), Refused)],
+        "activity.export" => vec![get("/api/activity/export".into(), Refused)],
+        "buckets.options.get" => vec![get("/api/s3/options".into(), Done)],
+        "buckets.list" => vec![get("/api/s3/buckets".into(), Refused)],
+        "buckets.update" => vec![with("PATCH", "/api/s3/buckets/x".into(), json!({ "enabled": false }), Refused)],
+        "buckets.delete" => vec![Case { method: "DELETE", uri: "/api/s3/buckets/x".into(), headers: Vec::new(), body: None, json: false, expect: Refused }],
+        "buckets.keys.revoke" => vec![with("PATCH", "/api/s3/buckets/x/keys/y".into(), json!({ "enabled": false }), Refused)],
+        "buckets.keys.delete" => {
+            vec![Case { method: "DELETE", uri: "/api/s3/buckets/x/keys/y".into(), headers: Vec::new(), body: None, json: false, expect: Refused }]
+        }
+        "ftp-folders.options.get" => vec![get("/api/ftp/options".into(), Done)],
+        "ftp-folders.list" => vec![get("/api/ftp/folders".into(), Refused)],
+        "ftp-folders.update" => vec![with("PATCH", "/api/ftp/folders/x".into(), json!({}), Refused)],
+        "ftp-folders.delete" => vec![with("DELETE", "/api/ftp/folders/x".into(), json!({}), Refused)],
         "files.position" => vec![
             get(format!("/api/nodes/{of}/position?item={o}"), Refused),
             get(format!("/api/nodes/{r}/position?item={of}"), Refused),
@@ -470,17 +552,15 @@ async fn a_token_limited_to_a_folder_reaches_nothing_outside_it() {
                 }
             }
             let refused = matches!(answer.status, StatusCode::NOT_FOUND | StatusCode::FORBIDDEN);
+            // (what waits for an approval is done as far as the token goes: kept, answered 202)
             let expected = match case.expect {
+                Done if op.level == Level::Approval => answer.status == StatusCode::ACCEPTED,
                 Done => answer.status.is_success(),
                 Refused => refused,
                 Quiet => true,
             };
             if !expected {
                 problems.push(format!("{line}: expected {:?}, got {} {}", case.expect, answer.status, answer.text.chars().take(300).collect::<String>()));
-            }
-            // What can't be undone stays refused to every token
-            if op.level == Level::Approval && case.expect == Done {
-                problems.push(format!("{line}: an operation of the approval level can't be done"));
             }
         }
     }

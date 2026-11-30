@@ -13,6 +13,126 @@
       }
     },
     "schemas": {
+      "AccessInfo": {
+        "properties": {
+          "can_manage": {
+            "type": "boolean"
+          },
+          "can_restrict": {
+            "type": "boolean"
+          },
+          "direct": {
+            "items": {
+              "$ref": "#/components/schemas/GrantInfo"
+            },
+            "type": "array"
+          },
+          "drive": {
+            "$ref": "#/components/schemas/DriveBrief"
+          },
+          "guest_max_days": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "inherited": {
+            "items": {
+              "$ref": "#/components/schemas/GrantInfo"
+            },
+            "type": "array"
+          },
+          "is_drive_root": {
+            "type": "boolean"
+          },
+          "my_role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Role"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "node": {
+            "$ref": "#/components/schemas/Node"
+          },
+          "share_own_groups": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "node",
+          "drive",
+          "is_drive_root",
+          "my_role",
+          "can_manage",
+          "share_own_groups",
+          "guest_max_days",
+          "can_restrict",
+          "direct",
+          "inherited"
+        ],
+        "type": "object"
+      },
+      "ActivityRow": {
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "drive_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "drive_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "node_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "node_name": {
+            "type": "string"
+          },
+          "private": {
+            "description": "An entry about someone else's personal space: the item and the details are left out",
+            "type": "boolean"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "username",
+          "drive_id",
+          "drive_name",
+          "node_id",
+          "node_name",
+          "action",
+          "detail",
+          "private"
+        ],
+        "type": "object"
+      },
       "ApplyReq": {
         "properties": {
           "add": {
@@ -169,6 +289,85 @@
         ],
         "type": "object"
       },
+      "BucketInfo": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "creator": {
+            "type": "string"
+          },
+          "creator_id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "folder": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "keys": {
+            "items": {
+              "$ref": "#/components/schemas/Key"
+            },
+            "type": "array"
+          },
+          "last_used_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "node_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "node_id",
+          "creator_id",
+          "enabled",
+          "created_at",
+          "last_used_at",
+          "creator",
+          "folder",
+          "keys",
+          "active"
+        ],
+        "type": "object"
+      },
+      "Change": {
+        "properties": {
+          "confirmed": {
+            "default": false,
+            "type": "boolean"
+          },
+          "expected": {
+            "type": "boolean"
+          },
+          "restricted": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "restricted",
+          "expected"
+        ],
+        "type": "object"
+      },
       "CombineReq": {
         "properties": {
           "ids": {
@@ -215,6 +414,72 @@
           "ids",
           "parent_id"
         ],
+        "type": "object"
+      },
+      "Config": {
+        "properties": {
+          "enabled": {
+            "default": false,
+            "type": "boolean"
+          },
+          "hostname": {
+            "default": "",
+            "type": "string"
+          },
+          "managers_publish": {
+            "default": false,
+            "type": "boolean"
+          },
+          "region": {
+            "default": "",
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled",
+          "hostname",
+          "region",
+          "managers_publish"
+        ],
+        "type": "object"
+      },
+      "Config2": {
+        "properties": {
+          "allow_private_plaintext": {
+            "default": false,
+            "type": "boolean"
+          },
+          "enabled": {
+            "default": false,
+            "type": "boolean"
+          },
+          "managers_publish": {
+            "default": false,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled",
+          "managers_publish",
+          "allow_private_plaintext"
+        ],
+        "type": "object"
+      },
+      "Confirm": {
+        "properties": {
+          "code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "password": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
         "type": "object"
       },
       "Conflict": {
@@ -343,6 +608,52 @@
         "required": [
           "parent_id",
           "name"
+        ],
+        "type": "object"
+      },
+      "CreateReq": {
+        "properties": {
+          "allow_download": {
+            "default": true,
+            "description": "false: previews only",
+            "type": "boolean"
+          },
+          "allow_upload": {
+            "default": false,
+            "description": "Folder links: visitors may upload files (the files belong to the link's creator)",
+            "type": "boolean"
+          },
+          "drop_only": {
+            "default": false,
+            "description": "With uploads: visitors can't see or download what is in the folder",
+            "type": "boolean"
+          },
+          "expires_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "max_downloads": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "node_id": {
+            "type": "string"
+          },
+          "password": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "node_id"
         ],
         "type": "object"
       },
@@ -567,6 +878,53 @@
         ],
         "type": "object"
       },
+      "Edit": {
+        "properties": {
+          "allow_list": {
+            "type": "boolean"
+          },
+          "allow_read": {
+            "type": "boolean"
+          },
+          "code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "expires_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "password": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "replace_existing": {
+            "default": true,
+            "description": "An upload replaces a file of the same name; without it, the new file gets a number",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "enabled",
+          "allow_list",
+          "allow_read"
+        ],
+        "type": "object"
+      },
       "EmptyTrashSpace": {
         "properties": {
           "items": {
@@ -584,6 +942,17 @@
           "kind",
           "name",
           "items"
+        ],
+        "type": "object"
+      },
+      "Enabled": {
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
         ],
         "type": "object"
       },
@@ -734,6 +1103,24 @@
         ],
         "type": "object"
       },
+      "FolderBuckets": {
+        "properties": {
+          "buckets": {
+            "items": {
+              "$ref": "#/components/schemas/BucketInfo"
+            },
+            "type": "array"
+          },
+          "can_publish": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "can_publish",
+          "buckets"
+        ],
+        "type": "object"
+      },
       "FolderChanges": {
         "description": "The actual discovery policy, shared by the scanner and the administrator's space list. Zero disables scheduled\nscans, but refresh-on-open still works for spaces without reliable watching.",
         "properties": {
@@ -748,6 +1135,197 @@
         "required": [
           "watching",
           "scan_minutes"
+        ],
+        "type": "object"
+      },
+      "FolderInfo": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "allow_list": {
+            "type": "boolean"
+          },
+          "allow_read": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "creator": {
+            "type": "string"
+          },
+          "creator_id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "expires_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "folder_name": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "last_used_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "node_id": {
+            "type": "string"
+          },
+          "replace_existing": {
+            "description": "An upload replaces a file of the same name (its earlier version kept); else it gets a number",
+            "type": "boolean"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "node_id",
+          "creator_id",
+          "name",
+          "username",
+          "enabled",
+          "allow_list",
+          "allow_read",
+          "replace_existing",
+          "expires_at",
+          "created_at",
+          "last_used_at",
+          "creator",
+          "folder_name",
+          "active"
+        ],
+        "type": "object"
+      },
+      "GrantInfo": {
+        "properties": {
+          "created_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "expires_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "granted_by_name": {
+            "type": "string"
+          },
+          "guest": {
+            "type": "boolean"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "inherited_from": {
+            "description": "Inherited from a parent folder (its name); null for direct grants",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "node_id": {
+            "type": "string"
+          },
+          "principal_id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "principal_name": {
+            "type": "string"
+          },
+          "principal_type": {
+            "$ref": "#/components/schemas/PrincipalType"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          }
+        },
+        "required": [
+          "id",
+          "node_id",
+          "principal_type",
+          "principal_id",
+          "principal_name",
+          "role",
+          "guest",
+          "expires_at",
+          "granted_by_name",
+          "created_at",
+          "inherited_from"
+        ],
+        "type": "object"
+      },
+      "GrantReq": {
+        "properties": {
+          "expires_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "principal_id": {
+            "default": 0,
+            "format": "int64",
+            "type": "integer"
+          },
+          "principal_type": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "principal_type",
+          "role"
+        ],
+        "type": "object"
+      },
+      "Inherited": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "principal_id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "principal_type": {
+            "$ref": "#/components/schemas/PrincipalType"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          }
+        },
+        "required": [
+          "principal_type",
+          "principal_id",
+          "name",
+          "role"
         ],
         "type": "object"
       },
@@ -835,6 +1413,58 @@
         ],
         "type": "object"
       },
+      "Key": {
+        "properties": {
+          "access_key": {
+            "type": "string"
+          },
+          "bucket_id": {
+            "type": "string"
+          },
+          "created_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "description": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "expires_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "last_used_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "writable": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "bucket_id",
+          "access_key",
+          "description",
+          "writable",
+          "enabled",
+          "expires_at",
+          "created_at",
+          "last_used_at"
+        ],
+        "type": "object"
+      },
       "LeftOut": {
         "description": "Something in a folder that isn't shown, and why",
         "properties": {
@@ -894,6 +1524,24 @@
             "type": "string"
           }
         ]
+      },
+      "List": {
+        "properties": {
+          "can_publish": {
+            "type": "boolean"
+          },
+          "folders": {
+            "items": {
+              "$ref": "#/components/schemas/FolderInfo"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "can_publish",
+          "folders"
+        ],
+        "type": "object"
       },
       "Listed": {
         "properties": {
@@ -1606,6 +2254,72 @@
         ],
         "type": "object"
       },
+      "Preview": {
+        "properties": {
+          "inherited": {
+            "items": {
+              "$ref": "#/components/schemas/Inherited"
+            },
+            "type": "array"
+          },
+          "restricted": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "restricted",
+          "inherited"
+        ],
+        "type": "object"
+      },
+      "Principal": {
+        "properties": {
+          "detail": {
+            "type": "string"
+          },
+          "guest": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "principal_id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "principal_type": {
+            "$ref": "#/components/schemas/PrincipalType"
+          }
+        },
+        "required": [
+          "principal_type",
+          "principal_id",
+          "name",
+          "detail",
+          "guest"
+        ],
+        "type": "object"
+      },
+      "PrincipalType": {
+        "description": "Who a grant gives access to (`grants.principal_type`)",
+        "oneOf": [
+          {
+            "const": "user",
+            "description": "One person (`principal_id`)",
+            "type": "string"
+          },
+          {
+            "const": "group",
+            "description": "The members of a group (`principal_id`)",
+            "type": "string"
+          },
+          {
+            "const": "everyone",
+            "description": "Everyone who can sign in (`principal_id` 0)",
+            "type": "string"
+          }
+        ]
+      },
       "RenameItem": {
         "properties": {
           "id": {
@@ -1823,6 +2537,146 @@
           "items",
           "truncated",
           "snippets"
+        ],
+        "type": "object"
+      },
+      "ShareInfo": {
+        "properties": {
+          "allow_download": {
+            "description": "false: files are served for previews only (no download button, no ZIP)",
+            "type": "boolean"
+          },
+          "allow_upload": {
+            "description": "Folder links: visitors may upload files into the folder",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "downloads": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "drive_id": {
+            "description": "The space the item is in",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "drive_kind": {
+            "type": "string"
+          },
+          "drive_name": {
+            "type": "string"
+          },
+          "drive_owner": {
+            "description": "Owner of a personal space, to tell \"My files\" of different people apart",
+            "type": "string"
+          },
+          "drop_only": {
+            "description": "Folder links: visitors can only upload, not see what is in the folder",
+            "type": "boolean"
+          },
+          "expires_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "has_password": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "last_access": {
+            "description": "Time of the most recent access",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "location_id": {
+            "description": "The folder the item is in, when the viewer may open it (not when it is a restricted folder they can't see)",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "location_partial": {
+            "description": "The path starts below the top of the space: a restricted folder above it is not the viewer's to see",
+            "type": "boolean"
+          },
+          "location_path": {
+            "description": "The folders above the item, from the top of its space down (the item itself is `node_name`): what tells `/ABC/XXX` from `/EFG/XXX`",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "max_downloads": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "node_id": {
+            "type": "string"
+          },
+          "node_kind": {
+            "type": "string"
+          },
+          "node_name": {
+            "type": "string"
+          },
+          "owner_id": {
+            "description": "Who created the link (links others made are listed for the people who may manage them)",
+            "format": "int64",
+            "type": "integer"
+          },
+          "owner_name": {
+            "type": "string"
+          },
+          "private": {
+            "description": "A link in someone else's personal space, listed for an administrator who may only revoke it: `id` is a handle\nfor deleting it (`handle`), not the link's address, and its item isn't named",
+            "type": "boolean"
+          },
+          "views": {
+            "description": "Number of times the share page was opened",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "node_id",
+          "has_password",
+          "expires_at",
+          "max_downloads",
+          "downloads",
+          "created_at",
+          "node_name",
+          "node_kind",
+          "views",
+          "last_access",
+          "owner_id",
+          "owner_name",
+          "drive_id",
+          "drive_name",
+          "drive_kind",
+          "drive_owner",
+          "location_path",
+          "location_partial",
+          "location_id",
+          "allow_upload",
+          "drop_only",
+          "allow_download",
+          "private"
         ],
         "type": "object"
       },
@@ -2456,6 +3310,52 @@
         ],
         "type": "object"
       },
+      "UpdateReq": {
+        "properties": {
+          "allow_download": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "allow_upload": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "drop_only": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "expires_at": {
+            "default": null,
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "max_downloads": {
+            "default": null,
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "password": {
+            "description": "A new password; \"\" removes the password",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "UserRole": {
         "description": "What an account may do (`users.role`)",
         "oneOf": [
@@ -2518,6 +3418,267 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/activity": {
+      "get": {
+        "operationId": "activity.list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "action",
+            "required": false,
+            "schema": {
+              "description": "Actions, comma-separated",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "description": "Paging: only records with an id below this value",
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "drive_id",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "description": "Time range (Unix seconds, start inclusive, end exclusive)",
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "description": "Keyword: item name or details",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "user",
+            "required": false,
+            "schema": {
+              "description": "Username (partial match)",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "List the activity log of spaces you manage",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "activity list",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "shares.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/activity/export": {
+      "get": {
+        "operationId": "activity.export",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "action",
+            "required": false,
+            "schema": {
+              "description": "Actions, comma-separated",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "description": "Paging: only records with an id below this value",
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "drive_id",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "description": "Time range (Unix seconds, start inclusive, end exclusive)",
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "description": "Keyword: item name or details",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "user",
+            "required": false,
+            "schema": {
+              "description": "Username (partial match)",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ActivityRow"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Export the activity log",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "activity export",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "shares.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
     "/api/approvals/{id}": {
       "get": {
         "operationId": "approvals.get",
@@ -2802,6 +3963,51 @@
         "summary": "Stop the API token the request signs in with",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "any",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/directory": {
+      "get": {
+        "operationId": "directory.list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Principal"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Find the people and groups access can be given to",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "directory list",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "shares.read",
         "x-thirtyfile-stability": "beta"
       }
     },
@@ -3441,6 +4647,272 @@
         "x-thirtyfile-stability": "beta"
       }
     },
+    "/api/ftp/folders": {
+      "get": {
+        "operationId": "ftp-folders.list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "after_created",
+            "required": false,
+            "schema": {
+              "description": "The page after the receive folder made at `after_created` with the id `after_id`; at most `limit` of them",
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "after_id",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "node_id",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "description": "Part of the receive folder's name, its device username, its creator's or its folder's name",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/List"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "List FTP receive folders",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "ftp-folders list",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "shares.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/ftp/folders/{id}": {
+      "delete": {
+        "operationId": "ftp-folders.delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Confirm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Remove an FTP receive folder",
+        "x-thirtyfile-arguments": {
+          "destructive": true,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "ftp-folders delete",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "shares.manage",
+        "x-thirtyfile-stability": "beta"
+      },
+      "patch": {
+        "operationId": "ftp-folders.update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Edit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Change an FTP receive folder",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "ftp-folders update",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "shares.manage",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/ftp/options": {
+      "get": {
+        "operationId": "ftp-folders.options.get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Config2"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Tell how FTP receive folders are reached",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "ftp-folders options get",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "shares.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/grants/{id}": {
+      "delete": {
+        "operationId": "access.delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Take away access",
+        "x-thirtyfile-arguments": {
+          "destructive": true,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "access delete",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "access.manage",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
     "/api/jobs/{id}": {
       "get": {
         "operationId": "jobs.get",
@@ -3968,6 +5440,102 @@
         "x-thirtyfile-stability": "beta"
       }
     },
+    "/api/nodes/{id}/access": {
+      "get": {
+        "operationId": "access.list",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessInfo"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "List who has access to an item",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [
+            "id"
+          ],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "access list",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "shares.read",
+        "x-thirtyfile-stability": "beta"
+      },
+      "post": {
+        "operationId": "access.create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrantReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Give a person or group access to an item",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [
+            "id"
+          ],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "access create",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "access.manage",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
     "/api/nodes/{id}/children": {
       "get": {
         "operationId": "files.list",
@@ -4103,6 +5671,102 @@
         "x-thirtyfile-command": "files list",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/nodes/{id}/restriction": {
+      "get": {
+        "operationId": "access.restriction.get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Preview"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Tell who would keep access if a folder were restricted",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [
+            "id"
+          ],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "access restriction get",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "shares.read",
+        "x-thirtyfile-stability": "beta"
+      },
+      "post": {
+        "operationId": "access.restriction.update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Change"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Restrict a folder, or lift it",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [
+            "id"
+          ],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "access restriction update",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "access.manage",
         "x-thirtyfile-stability": "beta"
       }
     },
@@ -4309,6 +5973,327 @@
         "x-thirtyfile-stability": "beta"
       }
     },
+    "/api/s3/buckets": {
+      "get": {
+        "operationId": "buckets.list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "after_created",
+            "required": false,
+            "schema": {
+              "description": "The page after the bucket made at `after_created` with the id `after_id`; at most `limit` buckets",
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "after_id",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "node_id",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FolderBuckets"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "List published S3 buckets",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "buckets list",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "shares.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/s3/buckets/{id}": {
+      "delete": {
+        "operationId": "buckets.delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Remove an S3 bucket",
+        "x-thirtyfile-arguments": {
+          "destructive": true,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "buckets delete",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "shares.manage",
+        "x-thirtyfile-stability": "beta"
+      },
+      "patch": {
+        "operationId": "buckets.update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Enabled"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Turn an S3 bucket on or off",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "buckets update",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "shares.manage",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/s3/buckets/{id}/keys/{key}": {
+      "delete": {
+        "operationId": "buckets.keys.delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Remove an access key of an S3 bucket",
+        "x-thirtyfile-arguments": {
+          "destructive": true,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id",
+            "key"
+          ]
+        },
+        "x-thirtyfile-command": "buckets keys delete",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "shares.manage",
+        "x-thirtyfile-stability": "beta"
+      },
+      "patch": {
+        "operationId": "buckets.keys.revoke",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Enabled"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Turn an access key of an S3 bucket on or off",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id",
+            "key"
+          ]
+        },
+        "x-thirtyfile-command": "buckets keys revoke",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "shares.manage",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/s3/options": {
+      "get": {
+        "operationId": "buckets.options.get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Config"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Tell how S3 buckets are reached",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "buckets options get",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "shares.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
     "/api/search": {
       "get": {
         "operationId": "files.search",
@@ -4501,6 +6486,142 @@
         "x-thirtyfile-stability": "beta"
       }
     },
+    "/api/share-access": {
+      "get": {
+        "operationId": "shares.access-log.list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "event",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "ip",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "owner",
+            "required": false,
+            "schema": {
+              "description": "Sharer's username (partial match, for administrators)",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "description": "Keyword: item name or link token",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "share_id",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "List who opened share links",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "shares access-log list",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "shares.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
     "/api/shared-with-me": {
       "get": {
         "operationId": "files.shared.list",
@@ -4532,6 +6653,237 @@
         "x-thirtyfile-command": "files shared list",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "files.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/shares": {
+      "get": {
+        "operationId": "shares.list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "drive_id",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "expired",
+            "required": false,
+            "schema": {
+              "description": "true: only links that stopped working because they expired or used up their downloads; false: only the others",
+              "type": [
+                "boolean",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "node_id",
+            "required": false,
+            "schema": {
+              "description": "The links on one item: every one the caller may manage (the share dialog and the details pane)",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "owner_id",
+            "required": false,
+            "schema": {
+              "description": "Only links created by this account",
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "scope",
+            "required": false,
+            "schema": {
+              "description": "\"mine\" (default): links the caller created; \"managed\": every link the caller may manage (administrators: all)",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ShareInfo"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "List share links",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "shares list",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "shares.read",
+        "x-thirtyfile-stability": "beta"
+      },
+      "post": {
+        "operationId": "shares.create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareInfo"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Make a share link of an item",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [
+            "node_id"
+          ],
+          "newItem": null,
+          "positional": [
+            "node_id"
+          ]
+        },
+        "x-thirtyfile-command": "shares create",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "shares.manage",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/shares/{id}": {
+      "delete": {
+        "operationId": "shares.delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Turn off a share link",
+        "x-thirtyfile-arguments": {
+          "destructive": true,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "shares delete",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "shares.manage",
+        "x-thirtyfile-stability": "beta"
+      },
+      "patch": {
+        "operationId": "shares.update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareInfo"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Change a share link",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "shares update",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "shares.manage",
         "x-thirtyfile-stability": "beta"
       }
     },

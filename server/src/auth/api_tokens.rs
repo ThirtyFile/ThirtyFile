@@ -40,8 +40,28 @@ impl ApiToken {
 
 /// Operations a token limited to a folder can't call: they change the whole account (tags and smart folders hold items
 /// from everywhere), or tell about all of it or act on all of it (emptying the trash)
-const ACCOUNT_WIDE: &[&str] =
-    &["tags.create", "tags.update", "tags.delete", "smart-folders.create", "smart-folders.update", "smart-folders.delete", "trash.empty-preview", "trash.empty"];
+const ACCOUNT_WIDE: &[&str] = &[
+    "tags.create",
+    "tags.update",
+    "tags.delete",
+    "smart-folders.create",
+    "smart-folders.update",
+    "smart-folders.delete",
+    "trash.empty-preview",
+    "trash.empty",
+    // the activity of whole spaces, and published folders (S3 buckets, FTP receive folders) across the account
+    "activity.list",
+    "activity.export",
+    "shares.access-log.list",
+    "buckets.list",
+    "buckets.update",
+    "buckets.delete",
+    "buckets.keys.revoke",
+    "buckets.keys.delete",
+    "ftp-folders.list",
+    "ftp-folders.update",
+    "ftp-folders.delete",
+];
 
 /// The refusal of what a token limited to a folder can't reach or change
 pub fn outside_folder() -> AppError {
@@ -170,7 +190,8 @@ async fn signed_in(st: &AppState, operation: &crate::operations::Operation, id: 
                 .with_code("token_folder_gone"));
         }
     }
-    user.can_share = false;
+    // Sharing only with a permission for it (and never more than the account may)
+    user.can_share &= allowed.permits(Permission::SharesManage) || allowed.permits(Permission::AccessManage);
     user.api_token = Some(allowed);
     // Named in the activity log, so what a program did can be told from what the person did
     user.activity_source = Some(match approved_by {

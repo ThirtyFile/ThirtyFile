@@ -16,6 +16,8 @@ use serde_json::{Value, json};
 
 async fn controlled(conn: &mut sqlx::SqliteConnection, user: &User, id: &str) -> AppResult<Node> {
     let node = tree::get_node(conn, id).await?.ok_or_else(|| AppError::not_found("Item not found"))?;
+    // A token limited to a folder reaches only what is in it, and doesn't restrict the folder itself (#752)
+    tree::token_folder_allows(conn, user, &node, tree::Need::Share).await?;
     if !tree::space_owner(conn, user, &node).await? {
         return Err(AppError::forbidden("Only space owners and administrators can change folder restrictions"));
     }
@@ -38,6 +40,7 @@ async fn controlled(conn: &mut sqlx::SqliteConnection, user: &User, id: &str) ->
 }
 
 #[derive(Serialize, sqlx::FromRow)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Inherited {
     principal_type: tree::PrincipalType,
     principal_id: i64,
@@ -46,6 +49,7 @@ pub struct Inherited {
 }
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Preview {
     restricted: bool,
     inherited: Vec<Inherited>,
@@ -69,6 +73,7 @@ pub async fn preview(State(st): State<AppState>, user: User, Path(id): Path<Stri
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Change {
     restricted: bool,
     expected: bool,

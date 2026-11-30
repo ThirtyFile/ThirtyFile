@@ -20,6 +20,7 @@ pub struct Credential {
 }
 
 #[derive(Clone, Serialize, sqlx::FromRow)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Folder {
     pub id: String,
     pub node_id: String,

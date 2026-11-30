@@ -15,6 +15,7 @@ use crate::{
 };
 
 #[derive(Clone, Serialize, sqlx::FromRow)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Bucket {
     pub id: String,
     pub name: String,
@@ -26,6 +27,7 @@ pub struct Bucket {
 }
 
 #[derive(Clone, Serialize, sqlx::FromRow)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Key {
     pub id: String,
     pub bucket_id: String,

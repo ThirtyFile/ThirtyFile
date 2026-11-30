@@ -142,10 +142,15 @@ fn ids_name_one_operation_each_and_commands_do_not_run_into_each_other() {
         }
         // Reading with GET never needs more than permission to read
         if o.method == "GET" {
-            assert!(matches!(o.permission, Permission::Any | Permission::FilesRead), "{}", o.id);
+            assert!(matches!(o.permission, Permission::Any | Permission::FilesRead | Permission::SharesRead), "{}", o.id);
         }
-        // Deleting for good is for a person to agree to
-        assert_eq!(o.level == Level::Approval, o.permission == Permission::FilesPurge, "{}", o.id);
+        // Deleting for good is for a person to agree to; so is sharing, but turning a link off
+        if o.permission == Permission::FilesPurge {
+            assert_eq!(o.level, Level::Approval, "{}", o.id);
+        }
+        if o.level == Level::Approval {
+            assert!(matches!(o.permission, Permission::FilesPurge | Permission::SharesManage | Permission::AccessManage), "{}", o.id);
+        }
     }
 }
 
@@ -193,7 +198,7 @@ async fn head_is_the_get_operation_and_the_spec_needs_a_sign_in() {
     let token = token(&env, &app).await;
     assert_eq!(find(&Method::HEAD, "/files/{id}/content").unwrap().id, "files.download");
     assert_eq!(find(&Method::HEAD, "/uploads/{id}").unwrap().id, "files.uploads.head");
-    assert!(find(&Method::HEAD, "/shares").is_none());
+    assert!(find(&Method::HEAD, "/admin/users").is_none());
     assert_eq!(send(&app, "HEAD", "/api/drives", Some(&token)).await, StatusCode::OK);
 
     assert_eq!(send(&app, "GET", "/api/spec", None).await, StatusCode::UNAUTHORIZED);

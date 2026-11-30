@@ -54,6 +54,12 @@ pub enum Permission {
     FilesWrite,
     FilesTrash,
     FilesPurge,
+    /// See share links, who has access, the activity log, published folders
+    SharesRead,
+    /// Make, change and remove share links and published folders
+    SharesManage,
+    /// Give and take away access, restrict folders
+    AccessManage,
 }
 
 impl Permission {
@@ -65,10 +71,36 @@ impl Permission {
             Permission::FilesWrite => "files.write",
             Permission::FilesTrash => "files.trash",
             Permission::FilesPurge => "files.purge",
+            Permission::SharesRead => "shares.read",
+            Permission::SharesManage => "shares.manage",
+            Permission::AccessManage => "access.manage",
         }
     }
+    pub const ALL: [Permission; 7] = [
+        Permission::FilesRead,
+        Permission::FilesWrite,
+        Permission::FilesTrash,
+        Permission::FilesPurge,
+        Permission::SharesRead,
+        Permission::SharesManage,
+        Permission::AccessManage,
+    ];
     pub fn parse(name: &str) -> Option<Permission> {
-        [Permission::FilesRead, Permission::FilesWrite, Permission::FilesTrash, Permission::FilesPurge].into_iter().find(|p| p.name() == name)
+        Permission::ALL.into_iter().find(|p| p.name() == name)
+    }
+    /// What a token needs with this permission: changing files needs seeing them, and so on
+    pub fn needs(self) -> Option<Permission> {
+        match self {
+            Permission::Any | Permission::FilesRead => None,
+            Permission::FilesWrite | Permission::SharesRead => Some(Permission::FilesRead),
+            Permission::FilesTrash => Some(Permission::FilesWrite),
+            Permission::FilesPurge => Some(Permission::FilesTrash),
+            Permission::SharesManage | Permission::AccessManage => Some(Permission::SharesRead),
+        }
+    }
+    /// About sharing: app passwords, which only tell reading from changing files, never reach these
+    pub fn sharing(self) -> bool {
+        matches!(self, Permission::SharesRead | Permission::SharesManage | Permission::AccessManage)
     }
 }
 

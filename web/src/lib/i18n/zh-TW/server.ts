@@ -1271,4 +1271,6 @@ export default {
   "An API token can't refuse": "API 權杖不能拒絕",
   "The API token was removed or has expired meanwhile": "API 權杖在這期間已被移除或過期",
   "Something it names changed after it was asked for: it didn't run. Ask again.": "它指定的項目在要求之後有變動：沒有執行。請重新要求。",
+  "Choose what the API token may do: read files, also change them, also move them to the trash, or also delete for good; and whether it sees or manages sharing": "選擇 API 權杖能做什麼：讀取檔案、也能變更、也能移到垃圾桶，或也能永久刪除；以及能否查看或管理分享",
+  "An app password can't do this: make an API token that may share": "應用程式密碼不能做這件事：請建立可以分享的 API 權杖",
 } satisfies Record<string, string>;

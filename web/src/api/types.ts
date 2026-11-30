@@ -1779,7 +1779,7 @@ export interface NewAppPassword {
   app_password: AppPassword;
 }
 
-export type ApiPermission = "files.read" | "files.write" | "files.trash" | "files.purge";
+export type ApiPermission = "files.read" | "files.write" | "files.trash" | "files.purge" | "shares.read" | "shares.manage" | "access.manage";
 
 /** An API token just made: the token itself is only returned this once */
 export interface NewApiToken {

@@ -12,6 +12,7 @@ use crate::{
 
 #[derive(Clone, Default, Deserialize, Serialize)]
 #[serde(default)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Config {
     pub enabled: bool,
     pub hostname: String,

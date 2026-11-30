@@ -1271,4 +1271,6 @@ export default {
   "An API token can't refuse": "API 令牌不能拒绝",
   "The API token was removed or has expired meanwhile": "API 令牌在此期间已被移除或过期",
   "Something it names changed after it was asked for: it didn't run. Ask again.": "它指定的项目在请求之后有变动：没有执行。请重新请求。",
+  "Choose what the API token may do: read files, also change them, also move them to the trash, or also delete for good; and whether it sees or manages sharing": "选择 API 令牌能做什么：读取文件、也能更改、也能移到回收站，或也能永久删除；以及能否查看或管理分享",
+  "An app password can't do this: make an API token that may share": "应用密码不能做这件事：请创建可以分享的 API 令牌",
 } satisfies Record<string, string>;

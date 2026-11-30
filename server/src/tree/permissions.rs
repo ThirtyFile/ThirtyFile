@@ -53,6 +53,7 @@ impl Role {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, sqlx::Type)]
 #[serde(rename_all = "lowercase")]
 #[sqlx(rename_all = "lowercase")]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub enum PrincipalType {
     /// One person (`principal_id`)
     User,
@@ -105,7 +106,9 @@ pub fn allows(user: &User, role: Role, need: Need) -> AppResult<()> {
             Need::Read => Permission::FilesRead,
             Need::Add | Need::Write | Need::Move => Permission::FilesWrite,
             Need::Delete => Permission::FilesTrash,
-            Need::Share => return Err(AppError::forbidden("An API token can't share")),
+            // Share links or access, whichever the operation is about: it checked that permission before it ran (#756)
+            Need::Share if token.permits(Permission::SharesManage) || token.permits(Permission::AccessManage) => Permission::Any,
+            Need::Share => Permission::SharesManage,
         };
         if !token.permits(needed) {
             return Err(crate::auth::api_tokens::lacks(needed));

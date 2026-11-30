@@ -97,35 +97,7 @@ pub const OPEN: &[&str] = &["GET /health"];
 pub const LATER: &[&str] = &["GET /drives/{id}/analytics", "POST /drives/{id}/analytics", "GET /nodes/{id}/activity", "GET /nodes/{id}/retention"];
 
 /// Sharing, access and published folders: not offered to tokens yet
-pub const SHARING: &[&str] = &[
-    "GET /s3/options",
-    "GET /s3/buckets",
-    "POST /s3/buckets",
-    "PATCH /s3/buckets/{id}",
-    "DELETE /s3/buckets/{id}",
-    "POST /s3/buckets/{id}/keys",
-    "PATCH /s3/buckets/{id}/keys/{key}",
-    "DELETE /s3/buckets/{id}/keys/{key}",
-    "GET /ftp/options",
-    "GET /ftp/folders",
-    "POST /ftp/folders",
-    "PATCH /ftp/folders/{id}",
-    "DELETE /ftp/folders/{id}",
-    "POST /ftp/folders/{id}/password",
-    "GET /nodes/{id}/access",
-    "POST /nodes/{id}/access",
-    "GET /nodes/{id}/restriction",
-    "POST /nodes/{id}/restriction",
-    "DELETE /grants/{id}",
-    "GET /directory",
-    "GET /activity",
-    "GET /activity/export",
-    "GET /share-access",
-    "GET /shares",
-    "POST /shares",
-    "PATCH /shares/{id}",
-    "DELETE /shares/{id}",
-];
+pub const SHARING: &[&str] = &["POST /s3/buckets", "POST /s3/buckets/{id}/keys", "POST /ftp/folders", "POST /ftp/folders/{id}/password"];
 
 /// Spaces and the Control panel: not offered to tokens yet
 pub const ADMINISTRATION: &[&str] = &[

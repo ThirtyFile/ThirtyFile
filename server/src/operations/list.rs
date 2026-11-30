@@ -2,7 +2,10 @@
 
 use super::{Cli, Header, Kind, Level, Operation, Permission};
 #[cfg(test)]
-use crate::{api_tokens, approvals, archive, contentsearch, downloads, drives, files, jobs, nodes, paths, pdf, signin, tags, thumbnails, upload, versions};
+use crate::{
+    api_tokens, approvals, archive, contentsearch, downloads, drives, files, ftp, history, jobs, nodes, paths, pdf, restrictions, s3, shares, signin, tags,
+    thumbnails, upload, versions,
+};
 
 /// An operation's arguments on a command line: the positional ones, and which fields name items
 const fn args(positional: &'static [&'static str], items: &'static [&'static str]) -> Cli {
@@ -122,6 +125,40 @@ pub const OPERATIONS: &[Operation] = &[
     op!(PATCH "/smart-folders/{id}" => nodes::update_smart_folder, "smart-folders.update", Command, FilesWrite, "Change a smart folder", cli: args(&["id"], &[])),
     op!(DELETE "/smart-folders/{id}" => nodes::delete_smart_folder, "smart-folders.delete", Command, FilesWrite, "Delete a smart folder", cli: removes(&["id"], &[])),
     op!(GET "/smart-folders/{id}/items" => nodes::smart_items, "smart-folders.items.list", Command, FilesRead, "List what a smart folder finds", cli: args(&["id"], &[])),
+    // ───── Sharing and access (#756): seeing is direct; what makes something public or changes who has access waits for
+    // an approval. Handing out a new credential (an S3 key, an FTP password) is for the browser only (not_offered.rs) ─────
+    op!(GET "/shares" => shares::list, "shares.list", Command, SharesRead, "List share links"),
+    op!(POST "/shares" => shares::create, "shares.create", Command, SharesManage, "Make a share link of an item",
+        level: Level::Approval, cli: Cli { items: &["node_id"], positional: &["node_id"], ..Cli::NONE }),
+    op!(PATCH "/shares/{id}" => shares::update, "shares.update", Command, SharesManage, "Change a share link", level: Level::Approval, cli: args(&["id"], &[])),
+    op!(DELETE "/shares/{id}" => shares::delete, "shares.delete", Command, SharesManage, "Turn off a share link", cli: removes(&["id"], &[])),
+    op!(GET "/share-access" => history::share_access, "shares.access-log.list", Command, SharesRead, "List who opened share links"),
+    op!(GET "/nodes/{id}/access" => drives::access, "access.list", Command, SharesRead, "List who has access to an item", cli: args(&["id"], &["id"])),
+    op!(POST "/nodes/{id}/access" => drives::grant, "access.create", Command, AccessManage, "Give a person or group access to an item",
+        level: Level::Approval, cli: args(&["id"], &["id"])),
+    op!(DELETE "/grants/{id}" => drives::revoke, "access.delete", Command, AccessManage, "Take away access", level: Level::Approval, cli: removes(&["id"], &[])),
+    op!(GET "/nodes/{id}/restriction" => restrictions::preview, "access.restriction.get", Command, SharesRead,
+        "Tell who would keep access if a folder were restricted", cli: args(&["id"], &["id"])),
+    op!(POST "/nodes/{id}/restriction" => restrictions::change, "access.restriction.update", Command, AccessManage, "Restrict a folder, or lift it",
+        level: Level::Approval, cli: args(&["id"], &["id"])),
+    op!(GET "/directory" => drives::directory, "directory.list", Command, SharesRead, "Find the people and groups access can be given to"),
+    op!(GET "/activity" => history::activity, "activity.list", Command, SharesRead, "List the activity log of spaces you manage"),
+    op!(GET "/activity/export" => history::export_activity, "activity.export", Command, SharesRead, "Export the activity log"),
+    op!(GET "/s3/options" => s3::config::options, "buckets.options.get", Command, SharesRead, "Tell how S3 buckets are reached"),
+    op!(GET "/s3/buckets" => s3::manage::list, "buckets.list", Command, SharesRead, "List published S3 buckets"),
+    op!(PATCH "/s3/buckets/{id}" => s3::manage::update, "buckets.update", Command, SharesManage, "Turn an S3 bucket on or off",
+        level: Level::Approval, cli: args(&["id"], &[])),
+    op!(DELETE "/s3/buckets/{id}" => s3::manage::delete, "buckets.delete", Command, SharesManage, "Remove an S3 bucket", level: Level::Approval, cli: removes(&["id"], &[])),
+    op!(PATCH "/s3/buckets/{id}/keys/{key}" => s3::manage::revoke_key, "buckets.keys.revoke", Command, SharesManage, "Turn an access key of an S3 bucket on or off",
+        level: Level::Approval, cli: args(&["id", "key"], &[])),
+    op!(DELETE "/s3/buckets/{id}/keys/{key}" => s3::manage::delete_key, "buckets.keys.delete", Command, SharesManage, "Remove an access key of an S3 bucket",
+        level: Level::Approval, cli: removes(&["id", "key"], &[])),
+    op!(GET "/ftp/options" => ftp::config::options, "ftp-folders.options.get", Command, SharesRead, "Tell how FTP receive folders are reached"),
+    op!(GET "/ftp/folders" => ftp::manage::list, "ftp-folders.list", Command, SharesRead, "List FTP receive folders"),
+    op!(PATCH "/ftp/folders/{id}" => ftp::manage::update, "ftp-folders.update", Command, SharesManage, "Change an FTP receive folder",
+        level: Level::Approval, cli: args(&["id"], &[])),
+    op!(DELETE "/ftp/folders/{id}" => ftp::manage::delete, "ftp-folders.delete", Command, SharesManage, "Remove an FTP receive folder",
+        level: Level::Approval, cli: removes(&["id"], &[])),
     // ───── The web interface's own ─────
     op!(GET "/nodes/{id}/position" => nodes::position, "files.position", Interface, FilesRead, "Where an item is in a folder's list"),
     op!(POST "/nodes/{id}/select" => nodes::select, "files.select", Interface, FilesRead, "The ids of a range of a folder's list"),

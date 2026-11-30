@@ -575,6 +575,47 @@ async fn deleting_for_good_waits_for_an_approval_in_the_browser() {
     assert_eq!(t.run(&["approvals", "get", &first]).ok()["stage"], "failed");
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn sharing_is_seen_directly_and_made_with_an_approval() {
+    let server = start().await;
+    let here = server.folder.join("work");
+    std::fs::create_dir_all(&here).unwrap();
+    std::fs::write(here.join("report.txt"), "q3").unwrap();
+    let share = token(&server, &["files.read", "files.write", "shares.read", "shares.manage", "access.manage"]).await;
+    let t = Tfile { config: server.folder.join("config"), here: here.clone(), env: vec![("THIRTYFILE_URL", server.address.clone()), ("THIRTYFILE_TOKEN", share)] };
+    t.run(&["files", "upload", "report.txt", "."]).ok();
+    assert_eq!(t.run(&["shares", "list"]).ok()["items"], json!([]));
+    assert!(t.run(&["access", "list", "report.txt"]).ok()["direct"].is_array());
+
+    // Making a link waits for the owner
+    let asked = t.run(&["shares", "create", "report.txt", "--no-wait"]).ok();
+    assert_eq!(asked["approval"]["operation"], "shares.create", "{asked}");
+    let id = asked["approval"]["id"].as_str().unwrap().to_string();
+    let http = reqwest::Client::new();
+    let cookie = sign_in(&server).await;
+    let approved = http
+        .post(format!("{}/api/approvals/{id}/approve", server.address))
+        .header("cookie", &cookie)
+        .header("content-type", "application/json")
+        .body(json!({ "password": server.password }).to_string())
+        .send()
+        .await
+        .unwrap();
+    assert!(approved.status().is_success(), "{}", approved.status());
+    let made = t.run(&["approvals", "wait", &id]).ok();
+    let link = made["id"].as_str().unwrap().to_string();
+    let links = t.run(&["shares", "list"]).ok();
+    assert_eq!(links["items"][0]["node_name"], "report.txt", "{links}");
+
+    // Turning a link off takes access away: no approval
+    t.run(&["shares", "delete", &link, "--force"]).ok();
+    assert_eq!(t.run(&["shares", "list"]).ok()["items"], json!([]));
+    // Without the permission to share: refused
+    let reader = token(&server, &["files.read"]).await;
+    let r = Tfile { config: server.folder.join("reader"), here, env: vec![("THIRTYFILE_URL", server.address.clone()), ("THIRTYFILE_TOKEN", reader)] };
+    r.run(&["shares", "list"]).fails(5, "token_permission");
+}
+
 /// Sets how much the administrator's own space may hold (0: no limit)
 async fn set_quota(server: &Server, bytes: i64) {
     let http = reqwest::Client::new();

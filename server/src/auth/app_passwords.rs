@@ -139,6 +139,10 @@ pub async fn authenticate(parts: &Parts, st: &AppState, credential: Credential) 
     if found.scope == "read" && !reads_only(&parts.method) {
         return Err(AppError::forbidden("This app password can only read files"));
     }
+    // Sharing is for API tokens with a permission for it: app passwords stay the files' (#756)
+    if parts.extensions.get::<crate::operations::Matched>().is_some_and(|m| m.0.permission.sharing()) {
+        return Err(AppError::forbidden("An app password can't do this: make an API token that may share").with_code("token_permission"));
+    }
     if found.last_used_at.is_none_or(|t| now() - t >= auth::SESSION_TOUCH) {
         touch(st.clone(), found.id.clone(), ip);
     }

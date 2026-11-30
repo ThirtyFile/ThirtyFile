@@ -14,6 +14,7 @@ use axum::{
 use serde::{Deserialize, Serialize};
 
 #[derive(Default, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct ListQuery {
     pub node_id: Option<String>,
     pub search: Option<String>,
@@ -24,6 +25,7 @@ pub struct ListQuery {
 }
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct BucketInfo {
     #[serde(flatten)]
     pub bucket: Bucket,
@@ -34,6 +36,7 @@ pub struct BucketInfo {
 }
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct FolderBuckets {
     pub can_publish: bool,
     pub buckets: Vec<BucketInfo>,
@@ -185,6 +188,7 @@ async fn managed(st: &AppState, conn: &mut sqlx::SqliteConnection, user: &User, 
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Enabled {
     pub enabled: bool,
 }

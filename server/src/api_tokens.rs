@@ -97,23 +97,25 @@ pub struct CreateReq {
     pub(crate) code: Option<String>,
 }
 
-/// The permissions asked for, as they are stored: each one builds on the one before it, as restoring from the trash
-/// changes files and changing them needs seeing them
+/// The permissions asked for, as they are stored (in a fixed order): each comes with what it builds on, as restoring
+/// from the trash changes files, changing them needs seeing them, and sharing needs seeing what is shared
 fn permissions(asked: &[String]) -> AppResult<String> {
-    const STEPS: [Permission; 4] = [Permission::FilesRead, Permission::FilesWrite, Permission::FilesTrash, Permission::FilesPurge];
-    let refused = || AppError::bad_request("Choose what the API token may do: read files, also change them, also move them to the trash, or also delete for good");
+    let refused = || {
+        AppError::bad_request(
+            "Choose what the API token may do: read files, also change them, also move them to the trash, or also delete for good; and whether it sees or manages sharing",
+        )
+    };
     let mut chosen = Vec::new();
     for name in asked {
-        let permission = Permission::parse(name).filter(|p| STEPS.contains(p)).ok_or_else(refused)?;
+        let permission = Permission::parse(name).ok_or_else(refused)?;
         if !chosen.contains(&permission) {
             chosen.push(permission);
         }
     }
-    let steps = &STEPS[..chosen.len()];
-    if chosen.is_empty() || !steps.iter().all(|p| chosen.contains(p)) {
+    if chosen.is_empty() || chosen.iter().any(|p| p.needs().is_some_and(|needed| !chosen.contains(&needed))) {
         return Err(refused());
     }
-    Ok(steps.iter().map(|p| p.name()).collect::<Vec<_>>().join(" "))
+    Ok(Permission::ALL.iter().filter(|p| chosen.contains(p)).map(|p| p.name()).collect::<Vec<_>>().join(" "))
 }
 
 /// Creates an API token; the token is in the response and can't be shown again

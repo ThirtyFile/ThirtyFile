@@ -1271,4 +1271,6 @@ export default {
   "An API token can't refuse": "API トークンは拒否できません",
   "The API token was removed or has expired meanwhile": "その間に API トークンが削除されたか期限切れになりました",
   "Something it names changed after it was asked for: it didn't run. Ask again.": "依頼の後に対象が変更されたため、実行されませんでした。もう一度依頼してください。",
+  "Choose what the API token may do: read files, also change them, also move them to the trash, or also delete for good; and whether it sees or manages sharing": "API トークンにできることを選んでください：ファイルの読み取り、変更も、ごみ箱への移動も、完全な削除も。共有を見る・管理するかどうかも",
+  "An app password can't do this: make an API token that may share": "アプリパスワードではできません。共有できる API トークンを作成してください",
 } satisfies Record<string, string>;
