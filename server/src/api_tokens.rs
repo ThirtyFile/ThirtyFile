@@ -35,6 +35,8 @@ const SECRET_LEN: usize = 40;
 pub const MAX_PER_USER: i64 = 50;
 const DEFAULT_DAYS: i64 = 30;
 const MAX_DAYS: i64 = 365;
+/// The longest a token with a permission for administration lasts (#751)
+pub const MAX_ADMIN_DAYS: i64 = 90;
 
 #[derive(Debug, Serialize, sqlx::FromRow)]
 pub struct ApiTokenInfo {
@@ -99,10 +101,10 @@ pub struct CreateReq {
 
 /// The permissions asked for, as they are stored (in a fixed order): each comes with what it builds on, as restoring
 /// from the trash changes files, changing them needs seeing them, and sharing needs seeing what is shared
-fn permissions(asked: &[String]) -> AppResult<String> {
+fn permissions(asked: &[String]) -> AppResult<Vec<Permission>> {
     let refused = || {
         AppError::bad_request(
-            "Choose what the API token may do: read files, also change them, also move them to the trash, or also delete for good; and whether it sees or manages sharing",
+            "Choose what the API token may do: read files, also change them, also move them to the trash, or also delete for good; whether it sees or manages sharing; and whether it reads the Control panel",
         )
     };
     let mut chosen = Vec::new();
@@ -115,7 +117,7 @@ fn permissions(asked: &[String]) -> AppResult<String> {
     if chosen.is_empty() || chosen.iter().any(|p| p.needs().is_some_and(|needed| !chosen.contains(&needed))) {
         return Err(refused());
     }
-    Ok(Permission::ALL.iter().filter(|p| chosen.contains(p)).map(|p| p.name()).collect::<Vec<_>>().join(" "))
+    Ok(Permission::ALL.into_iter().filter(|p| chosen.contains(p)).collect())
 }
 
 /// Creates an API token; the token is in the response and can't be shown again
@@ -143,6 +145,19 @@ pub async fn make(st: &AppState, user: &User, req: CreateReq, ip: &str, headers:
     if !(1..=MAX_DAYS).contains(&days) {
         return Err(AppError::bad_request("An API token can be valid for 1 to 365 days"));
     }
+    // Administration (#751): only for an administrator's tokens, briefly, and over the whole server, never one folder
+    if permissions.iter().any(|p| p.admin()) {
+        if !user.is_admin() {
+            return Err(AppError::forbidden("Only administrators can give an API token permissions for administration").with_code("token_admin_only"));
+        }
+        if days > MAX_ADMIN_DAYS {
+            return Err(AppError::bad_request("An API token with permissions for administration can be valid for 1 to 90 days"));
+        }
+        if req.folder_id.is_some() {
+            return Err(AppError::bad_request("An API token with permissions for administration can't be limited to a folder"));
+        }
+    }
+    let permissions = permissions.iter().map(|p| p.name()).collect::<Vec<_>>().join(" ");
     if let Some(folder) = &req.folder_id {
         crate::tree::folder_for(&mut *st.db.acquire().await?, &user, folder, crate::tree::Need::Read).await?;
     }
@@ -211,6 +226,8 @@ pub async fn delete(
     Ok(Json(json!({ "ok": true })))
 }
 
+#[cfg(test)]
+mod admin_tests;
 #[cfg(test)]
 mod folder_tests;
 #[cfg(test)]

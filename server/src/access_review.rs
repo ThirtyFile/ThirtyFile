@@ -55,6 +55,8 @@ impl Reminder {
 // ───────────── What the page shows ─────────────
 
 #[derive(Serialize, Clone)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "ReviewPrincipal"))]
 pub struct Principal {
     /// "user", "group" or "everyone"
     pub kind: String,
@@ -65,6 +67,7 @@ pub struct Principal {
 }
 
 #[derive(Serialize, Clone)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Grant {
     pub principal: Principal,
     pub role: String,
@@ -75,6 +78,7 @@ pub struct Grant {
 /// Where something is: its space, and its folders below the space's top (none for the space itself). In a personal
 /// space, only whose space it is: `path` and `node_id` are left out
 #[derive(Serialize, Clone)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Place {
     pub space_id: String,
     /// The space's name, or for a personal space its owner's username
@@ -85,6 +89,7 @@ pub struct Place {
 }
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Folder {
     pub place: Place,
     pub restricted: bool,
@@ -92,6 +97,8 @@ pub struct Folder {
 }
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "ReviewSpace"))]
 pub struct Space {
     pub id: String,
     pub name: String,
@@ -103,6 +110,7 @@ pub struct Space {
 
 /// What a personal space shares, in numbers only
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct PersonalSharing {
     pub owner: String,
     pub items: i64,
@@ -111,12 +119,14 @@ pub struct PersonalSharing {
 }
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Expiring {
     pub place: Place,
     pub grant: Grant,
 }
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Reach {
     pub place: Place,
     pub role: String,
@@ -127,6 +137,7 @@ pub struct Reach {
 }
 
 #[derive(Serialize, Clone, sqlx::FromRow)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct AppPassword {
     pub name: String,
     pub scope: String,
@@ -136,9 +147,11 @@ pub struct AppPassword {
 }
 
 #[derive(Serialize, Clone, sqlx::FromRow)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct ApiToken {
     pub name: String,
     #[serde(serialize_with = "crate::api_tokens::as_list")]
+    #[cfg_attr(test, schemars(with = "Vec<String>"))]
     pub permissions: String,
     pub created_at: i64,
     pub expires_at: i64,
@@ -146,6 +159,7 @@ pub struct ApiToken {
 }
 
 #[derive(Serialize, Clone, sqlx::FromRow)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct SshKey {
     pub name: String,
     pub created_at: i64,
@@ -153,6 +167,7 @@ pub struct SshKey {
 }
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Person {
     pub id: i64,
     pub username: String,
@@ -168,6 +183,7 @@ pub struct Person {
 }
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Link {
     pub place: Place,
     pub creator: String,
@@ -183,6 +199,7 @@ pub struct Link {
 }
 
 #[derive(Serialize, sqlx::FromRow)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct BucketKey {
     pub description: String,
     pub writable: bool,
@@ -192,6 +209,7 @@ pub struct BucketKey {
 }
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Bucket {
     pub name: String,
     pub place: Place,
@@ -201,6 +219,7 @@ pub struct Bucket {
 }
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct ReceiveFolder {
     pub name: String,
     pub username: String,
@@ -214,6 +233,7 @@ pub struct ReceiveFolder {
 }
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct ReviewState {
     pub every_days: u32,
     pub last_reviewed_at: Option<i64>,
@@ -222,6 +242,8 @@ pub struct ReviewState {
 }
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "AccessReview"))]
 pub struct Overview {
     pub generated_at: i64,
     pub spaces: Vec<Space>,

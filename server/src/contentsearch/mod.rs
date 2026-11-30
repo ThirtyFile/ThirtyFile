@@ -41,6 +41,8 @@ const SETTING: &str = "content_search";
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 #[serde(default)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "ContentSearchConfig"))]
 pub struct Config {
     pub enabled: bool,
     /// Nothing new is read; what was read stays searchable
@@ -82,6 +84,8 @@ impl Default for Memory {
 }
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "ContentSearchInfo"))]
 pub struct Info {
     #[serde(flatten)]
     config: Config,

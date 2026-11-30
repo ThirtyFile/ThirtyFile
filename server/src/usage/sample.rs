@@ -162,6 +162,7 @@ impl OpsRow {
 
 /// How much a storage location holds (a row of usage_capacity; the migration says what each field is)
 #[derive(Debug, Clone, Default, PartialEq, Serialize, sqlx::FromRow)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Capacity {
     pub location_id: String,
     pub sampled_at: i64,

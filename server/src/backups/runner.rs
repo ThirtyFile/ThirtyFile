@@ -140,6 +140,7 @@ pub(crate) struct Progress {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Failure {
     /// Which item (its path or name); None in personal spaces, whose content administrators don't see
     pub item: Option<String>,

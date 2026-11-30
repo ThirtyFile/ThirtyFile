@@ -861,6 +861,7 @@ pub async fn directory(State(st): State<AppState>, user: User, Query(q): Query<D
 // ───────────── Groups (administrators) ─────────────
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct GroupInfo {
     id: i64,
     name: String,
@@ -872,6 +873,7 @@ pub struct GroupInfo {
 }
 
 #[derive(Serialize, sqlx::FromRow)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct GroupMember {
     id: i64,
     username: String,

@@ -74,6 +74,91 @@
         ],
         "type": "object"
       },
+      "AccessReview": {
+        "properties": {
+          "buckets": {
+            "items": {
+              "$ref": "#/components/schemas/Bucket"
+            },
+            "type": "array"
+          },
+          "expiring": {
+            "items": {
+              "$ref": "#/components/schemas/Expiring"
+            },
+            "type": "array"
+          },
+          "generated_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/Link"
+            },
+            "type": "array"
+          },
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/Person"
+            },
+            "type": "array"
+          },
+          "personal": {
+            "items": {
+              "$ref": "#/components/schemas/PersonalSharing"
+            },
+            "type": "array"
+          },
+          "receive_folders": {
+            "items": {
+              "$ref": "#/components/schemas/ReceiveFolder"
+            },
+            "type": "array"
+          },
+          "review": {
+            "$ref": "#/components/schemas/ReviewState"
+          },
+          "spaces": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewSpace"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "generated_at",
+          "spaces",
+          "personal",
+          "expiring",
+          "people",
+          "links",
+          "buckets",
+          "receive_folders",
+          "review"
+        ],
+        "type": "object"
+      },
+      "Active": {
+        "description": "Operations running now on a location",
+        "properties": {
+          "calls": {
+            "description": "Calls waiting for the storage",
+            "format": "int64",
+            "type": "integer"
+          },
+          "transfers": {
+            "description": "Content being read (downloads, previews, copies)",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "calls",
+          "transfers"
+        ],
+        "type": "object"
+      },
       "ActivityRow": {
         "properties": {
           "action": {
@@ -130,6 +215,206 @@
           "action",
           "detail",
           "private"
+        ],
+        "type": "object"
+      },
+      "Alert": {
+        "properties": {
+          "kind": {
+            "description": "\"disk\" (fuller than the threshold), \"errors\" (more failures than the threshold), \"offline\" or \"stale\"",
+            "type": "string"
+          },
+          "location": {
+            "description": "The location ('' for the data folder)",
+            "type": "string"
+          },
+          "threshold": {
+            "format": "double",
+            "type": "number"
+          },
+          "value": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "location",
+          "value",
+          "threshold"
+        ],
+        "type": "object"
+      },
+      "AlertsInfo": {
+        "properties": {
+          "active": {
+            "items": true,
+            "type": "array"
+          },
+          "allow_private": {
+            "default": false,
+            "description": "Allow a webhook on the private network or this computer",
+            "type": "boolean"
+          },
+          "backups": {
+            "default": true,
+            "description": "A backup or replica policy that fails or is overdue",
+            "type": "boolean"
+          },
+          "certificate": {
+            "default": true,
+            "description": "An FTPS certificate that ends within 14 days",
+            "type": "boolean"
+          },
+          "cooldown_minutes": {
+            "default": 30,
+            "description": "Minutes before a problem that comes back is told again",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "data_disk": {
+            "default": true,
+            "description": "The disk of the data folder nearly full",
+            "type": "boolean"
+          },
+          "email": {
+            "default": true,
+            "description": "Send emails to the administrators with an address",
+            "type": "boolean"
+          },
+          "email_ready": {
+            "type": "boolean"
+          },
+          "has_secret": {
+            "type": "boolean"
+          },
+          "offline": {
+            "default": true,
+            "description": "A storage location that can't be reached",
+            "type": "boolean"
+          },
+          "recent": {
+            "items": true,
+            "type": "array"
+          },
+          "sign_in_failures": {
+            "default": 10,
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "sign_in_minutes": {
+            "default": 10,
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "sign_ins": {
+            "default": true,
+            "description": "Failed sign-ins passing `sign_in_failures` in `sign_in_minutes`, from one address or for one account",
+            "type": "boolean"
+          },
+          "usage": {
+            "default": true,
+            "description": "A storage location over its usage threshold or failing (the thresholds of Control panel › Storage usage)",
+            "type": "boolean"
+          },
+          "webhook_url": {
+            "default": "",
+            "description": "A webhook to post to as well; blank: none",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "webhook_url",
+          "allow_private",
+          "usage",
+          "offline",
+          "data_disk",
+          "sign_ins",
+          "backups",
+          "certificate",
+          "sign_in_failures",
+          "sign_in_minutes",
+          "cooldown_minutes",
+          "has_secret",
+          "email_ready",
+          "active",
+          "recent"
+        ],
+        "type": "object"
+      },
+      "ApiToken": {
+        "properties": {
+          "created_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "expires_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "last_used_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "permissions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "permissions",
+          "created_at",
+          "expires_at",
+          "last_used_at"
+        ],
+        "type": "object"
+      },
+      "AppPassword": {
+        "properties": {
+          "created_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "expires_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "last_used_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "scope",
+          "created_at",
+          "expires_at",
+          "last_used_at"
         ],
         "type": "object"
       },
@@ -253,6 +538,298 @@
         ],
         "type": "object"
       },
+      "BackupHealth": {
+        "description": "How a policy is doing, as Control panel › Backups shows it",
+        "properties": {
+          "behind_since": {
+            "description": "Since when changes wait for a snapshot (the oldest change not held yet, as seen)",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "changed_spaces": {
+            "description": "Spaces with changes no complete snapshot holds",
+            "format": "int64",
+            "type": "integer"
+          },
+          "error": {
+            "description": "The error of the snapshot that failed or waits",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "protected_through": {
+            "description": "When the newest complete snapshot read the spaces: they are protected as they were then",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "state": {
+            "description": "protected, catching_up (changes wait for a snapshot), running, waiting (a location can't be reached), failing,\noverdue (no complete snapshot for longer than the policy allows), paused, never (no complete snapshot yet)",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "protected_through",
+          "behind_since",
+          "changed_spaces",
+          "error"
+        ],
+        "type": "object"
+      },
+      "BackupJob": {
+        "properties": {
+          "bytes_done": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "bytes_total": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "created_by_name": {
+            "type": "string"
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "failed_items": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "failures": {
+            "items": {
+              "$ref": "#/components/schemas/Failure"
+            },
+            "type": "array"
+          },
+          "files_done": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "files_total": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "finished_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "set_id": {
+            "type": "string"
+          },
+          "snapshot_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "speed": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "started_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "state": {
+            "type": "string"
+          },
+          "target": {
+            "description": "Restores: the space restored into, as its list names it",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "set_id",
+          "snapshot_id",
+          "state",
+          "label",
+          "files_total",
+          "bytes_total",
+          "files_done",
+          "bytes_done",
+          "failed_items",
+          "error",
+          "note",
+          "created_by_name",
+          "created_at",
+          "started_at",
+          "finished_at",
+          "speed",
+          "failures",
+          "target"
+        ],
+        "type": "object"
+      },
+      "BackupPolicyView": {
+        "description": "A backup policy as Control panel › Backups shows it",
+        "properties": {
+          "alert_hours": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "all_spaces": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "health": {
+            "$ref": "#/components/schemas/BackupHealth"
+          },
+          "keep_days": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "keep_min": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "last_run_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "last_verify_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "mode": {
+            "type": "string"
+          },
+          "next_run_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "rate_limit": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "schedule": true,
+          "spaces": {
+            "description": "The spaces chosen (when it doesn't take every space of its location)",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "trash": {
+            "type": "boolean"
+          },
+          "tz": {
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "verify_days": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "versions": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled",
+          "mode",
+          "tz",
+          "all_spaces",
+          "versions",
+          "trash",
+          "keep_days",
+          "keep_min",
+          "rate_limit",
+          "alert_hours",
+          "verify_days",
+          "next_run_at",
+          "last_run_at",
+          "last_verify_at",
+          "created_at",
+          "updated_at",
+          "schedule",
+          "spaces",
+          "health"
+        ],
+        "type": "object"
+      },
+      "BackupsOverview": {
+        "properties": {
+          "jobs": {
+            "items": {
+              "$ref": "#/components/schemas/BackupJob"
+            },
+            "type": "array"
+          },
+          "sets": {
+            "items": {
+              "$ref": "#/components/schemas/SetInfo"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "sets",
+          "jobs"
+        ],
+        "type": "object"
+      },
       "BatchReq": {
         "properties": {
           "dest_id": {
@@ -286,6 +863,106 @@
         },
         "required": [
           "ids"
+        ],
+        "type": "object"
+      },
+      "BrowseItem": {
+        "description": "An item of a snapshot, as browsing shows it",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "modified": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "trashed": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "size",
+          "modified",
+          "trashed"
+        ],
+        "type": "object"
+      },
+      "BrowsePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BrowseItem"
+            },
+            "type": "array"
+          },
+          "path": {
+            "description": "The folders from the top of the space to this one: (id, name)",
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "type": "array"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "path",
+          "items"
+        ],
+        "type": "object"
+      },
+      "Bucket": {
+        "properties": {
+          "creator": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "keys": {
+            "items": {
+              "$ref": "#/components/schemas/BucketKey"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "place": {
+            "$ref": "#/components/schemas/Place"
+          }
+        },
+        "required": [
+          "name",
+          "place",
+          "creator",
+          "enabled",
+          "keys"
         ],
         "type": "object"
       },
@@ -346,6 +1023,151 @@
           "folder",
           "keys",
           "active"
+        ],
+        "type": "object"
+      },
+      "BucketKey": {
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "expires_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "last_used_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "writable": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "description",
+          "writable",
+          "enabled",
+          "expires_at",
+          "last_used_at"
+        ],
+        "type": "object"
+      },
+      "CapacityPoint": {
+        "description": "A capacity sample in a history: the period it stands for",
+        "properties": {
+          "at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "backup_bytes": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "disk_free": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "disk_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "disk_total": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "folder_bytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "folder_version_bytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "live_bytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "location_id": {
+            "type": "string"
+          },
+          "online": {
+            "type": "boolean"
+          },
+          "pending_deletes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "replica_bytes": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "sampled_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "store_bytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "temp_bytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "took_ms": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "trash_bytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "version_bytes": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "at",
+          "location_id",
+          "sampled_at",
+          "live_bytes",
+          "trash_bytes",
+          "version_bytes",
+          "store_bytes",
+          "folder_bytes",
+          "folder_version_bytes",
+          "pending_deletes",
+          "temp_bytes",
+          "backup_bytes",
+          "replica_bytes",
+          "disk_free",
+          "disk_total",
+          "disk_id",
+          "online",
+          "took_ms"
         ],
         "type": "object"
       },
@@ -558,6 +1380,75 @@
         },
         "type": "object"
       },
+      "ContentSearchInfo": {
+        "properties": {
+          "bytes": {
+            "description": "Bytes of text kept",
+            "format": "int64",
+            "type": "integer"
+          },
+          "enabled": {
+            "default": false,
+            "type": "boolean"
+          },
+          "failed": {
+            "description": "Files that could not be read",
+            "format": "int64",
+            "type": "integer"
+          },
+          "full": {
+            "description": "The limit for all the text was reached: files wait in the queue",
+            "type": "boolean"
+          },
+          "indexed": {
+            "description": "Files whose text is searchable",
+            "format": "int64",
+            "type": "integer"
+          },
+          "max_file_mb": {
+            "default": 25,
+            "description": "The largest file read, in MB",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "max_total_mb": {
+            "default": 500,
+            "description": "The most text kept in all, in MB (the index takes about three times that on the disk)",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "paused": {
+            "default": false,
+            "description": "Nothing new is read; what was read stays searchable",
+            "type": "boolean"
+          },
+          "queued": {
+            "description": "Files waiting to be read",
+            "format": "int64",
+            "type": "integer"
+          },
+          "skipped": {
+            "description": "Files with nothing to read in them (other kinds of file, too large, no text)",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled",
+          "paused",
+          "max_file_mb",
+          "max_total_mb",
+          "queued",
+          "indexed",
+          "skipped",
+          "failed",
+          "bytes",
+          "full"
+        ],
+        "type": "object"
+      },
       "Contents": {
         "description": "What a set of folders holds, like Size and Contains in the Windows properties: everything inside them, at any depth",
         "properties": {
@@ -593,6 +1484,232 @@
         },
         "required": [
           "ids"
+        ],
+        "type": "object"
+      },
+      "ConversionPreview": {
+        "properties": {
+          "changed_grants": {
+            "items": {
+              "$ref": "#/components/schemas/GrantChange"
+            },
+            "type": "array"
+          },
+          "ftp_folders": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "max_days": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "owned_spaces": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "personal_bytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "personal_files": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "personal_space": {
+            "type": "boolean"
+          },
+          "revision": {
+            "type": "string"
+          },
+          "s3_buckets": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "share_links": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "unsafe_groups": {
+            "items": {
+              "$ref": "#/components/schemas/UnsafeGroup"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "revision",
+          "max_days",
+          "personal_files",
+          "personal_bytes",
+          "personal_space",
+          "owned_spaces",
+          "unsafe_groups",
+          "changed_grants",
+          "share_links",
+          "s3_buckets",
+          "ftp_folders"
+        ],
+        "type": "object"
+      },
+      "Copy": {
+        "properties": {
+          "at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "size": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "size",
+          "at"
+        ],
+        "type": "object"
+      },
+      "CopyPreview": {
+        "properties": {
+          "bytes": {
+            "description": "Bytes of the files and versions, identical content counted every time",
+            "format": "int64",
+            "type": "integer"
+          },
+          "content_bytes": {
+            "description": "What goes to the destination: each content once",
+            "format": "int64",
+            "type": "integer"
+          },
+          "dest_kind": {
+            "type": "string"
+          },
+          "dest_name": {
+            "type": "string"
+          },
+          "files": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "free_bytes": {
+            "description": "On a disk of this server: its free space; None when it can't be told (S3, SFTP, FTP)",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "problem": {
+            "description": "Why the destination can't be used now (unreachable), None when it can",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "shared": {
+            "description": "On the same disk or storage service as the source: the copy doesn't survive its failure",
+            "type": "boolean"
+          },
+          "source_name": {
+            "type": "string"
+          },
+          "spaces": {
+            "description": "The spaces copied, with their trash and earlier versions",
+            "items": {
+              "$ref": "#/components/schemas/CopySpace"
+            },
+            "type": "array"
+          },
+          "trash_files": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "unencrypted": {
+            "description": "FTP without TLS: the files travel unencrypted",
+            "type": "boolean"
+          },
+          "versions": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "source_name",
+          "dest_name",
+          "dest_kind",
+          "spaces",
+          "files",
+          "trash_files",
+          "versions",
+          "bytes",
+          "content_bytes",
+          "free_bytes",
+          "shared",
+          "unencrypted",
+          "problem"
+        ],
+        "type": "object"
+      },
+      "CopyReq": {
+        "properties": {
+          "dest": {
+            "type": "string"
+          },
+          "name": {
+            "default": null,
+            "description": "The copy's name (default: \"Copy of <source>\")",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "description": "The location whose spaces are copied, and the location the copy goes to",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "dest"
+        ],
+        "type": "object"
+      },
+      "CopySpace": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "owner_name": {
+            "type": "string"
+          },
+          "used_bytes": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "owner_name",
+          "mode",
+          "used_bytes"
         ],
         "type": "object"
       },
@@ -669,6 +1786,172 @@
         "required": [
           "id",
           "name"
+        ],
+        "type": "object"
+      },
+      "DatabaseBackupInfo": {
+        "properties": {
+          "alert_hours": {
+            "default": 48,
+            "description": "Tell administrators when there is no new copy for this long (0: never)",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "enabled": {
+            "default": false,
+            "type": "boolean"
+          },
+          "has_passphrase": {
+            "type": "boolean"
+          },
+          "keep_daily": {
+            "default": 7,
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "keep_last": {
+            "default": 7,
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "keep_monthly": {
+            "default": 12,
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "keep_weekly": {
+            "default": 4,
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "location": {
+            "default": "",
+            "description": "The storage location copies are kept on",
+            "type": "string"
+          },
+          "running": {
+            "type": "boolean"
+          },
+          "schedule": {
+            "default": {
+              "daily": "02:30"
+            },
+            "description": "As a file backup's (`policy::Schedule`): `{\"daily\": \"02:30\"}`, `{\"weekly\": …, \"days\": […]}`, `{\"every\": minutes}`"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          },
+          "tz": {
+            "default": "UTC",
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled",
+          "location",
+          "schedule",
+          "tz",
+          "keep_last",
+          "keep_daily",
+          "keep_weekly",
+          "keep_monthly",
+          "alert_hours",
+          "has_passphrase",
+          "running",
+          "status"
+        ],
+        "type": "object"
+      },
+      "Delivery": {
+        "properties": {
+          "attempts": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "done_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "event": {
+            "type": "string"
+          },
+          "failed": {
+            "type": "boolean"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "event",
+          "created_at",
+          "attempts",
+          "done_at",
+          "failed",
+          "error"
+        ],
+        "type": "object"
+      },
+      "Device": {
+        "properties": {
+          "created_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "current": {
+            "description": "The device this request came from",
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "ip": {
+            "description": "The address the device used most recently",
+            "type": "string"
+          },
+          "last_used_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "method": {
+            "description": "password, microsoft, google or github",
+            "type": "string"
+          },
+          "user_agent": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "user_agent",
+          "ip",
+          "method",
+          "created_at",
+          "last_used_at",
+          "current"
         ],
         "type": "object"
       },
@@ -956,6 +2239,23 @@
         ],
         "type": "object"
       },
+      "EntryKind": {
+        "description": "What an item in a location is",
+        "oneOf": [
+          {
+            "enum": [
+              "folder",
+              "file"
+            ],
+            "type": "string"
+          },
+          {
+            "const": "link",
+            "description": "A symbolic link: listed, never followed",
+            "type": "string"
+          }
+        ]
+      },
       "Error": {
         "properties": {
           "code": {
@@ -969,6 +2269,119 @@
         },
         "required": [
           "error"
+        ],
+        "type": "object"
+      },
+      "ErrorRow": {
+        "properties": {
+          "at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "client": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "count": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "first_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "operation": {
+            "type": "string"
+          },
+          "request_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "resource": {
+            "type": "string"
+          },
+          "route": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "status": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "user_id": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "username": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "first_at",
+          "count",
+          "source",
+          "severity",
+          "kind",
+          "user_id",
+          "username",
+          "operation",
+          "route",
+          "resource",
+          "status",
+          "code",
+          "message",
+          "detail",
+          "request_id",
+          "client",
+          "version"
+        ],
+        "type": "object"
+      },
+      "Expiring": {
+        "properties": {
+          "grant": {
+            "$ref": "#/components/schemas/Grant"
+          },
+          "place": {
+            "$ref": "#/components/schemas/Place"
+          }
+        },
+        "required": [
+          "place",
+          "grant"
         ],
         "type": "object"
       },
@@ -997,6 +2410,25 @@
         },
         "required": [
           "id"
+        ],
+        "type": "object"
+      },
+      "Failure": {
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "item": {
+            "description": "Which item (its path or name); None in personal spaces, whose content administrators don't see",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "item",
+          "error"
         ],
         "type": "object"
       },
@@ -1100,6 +2532,28 @@
           "place",
           "id",
           "path"
+        ],
+        "type": "object"
+      },
+      "Folder": {
+        "properties": {
+          "grants": {
+            "items": {
+              "$ref": "#/components/schemas/Grant"
+            },
+            "type": "array"
+          },
+          "place": {
+            "$ref": "#/components/schemas/Place"
+          },
+          "restricted": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "place",
+          "restricted",
+          "grants"
         ],
         "type": "object"
       },
@@ -1216,6 +2670,172 @@
         ],
         "type": "object"
       },
+      "Forecast": {
+        "description": "When the disk is expected to be full at the pace it filled over `window_days`",
+        "properties": {
+          "days": {
+            "description": "Days until full; None when it can't be told (`reason`)",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "points": {
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "reason": {
+            "description": "\"ok\", \"unknown_capacity\" (no disk figures), \"short\" (under three days of samples), \"not_growing\" or \"unsteady\"",
+            "type": "string"
+          },
+          "window_days": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "days",
+          "reason",
+          "window_days",
+          "points"
+        ],
+        "type": "object"
+      },
+      "FtpInfo": {
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "allow_private_plaintext": {
+            "default": false,
+            "type": "boolean"
+          },
+          "cert_expires_at": {
+            "description": "When the certificate the listener serves ends (Unix seconds)",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "enabled": {
+            "default": false,
+            "type": "boolean"
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "listening": {
+            "type": "boolean"
+          },
+          "managers_publish": {
+            "default": false,
+            "type": "boolean"
+          },
+          "passive_host": {
+            "type": "string"
+          },
+          "passive_ports": {
+            "type": "string"
+          },
+          "tls_ready": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled",
+          "managers_publish",
+          "allow_private_plaintext",
+          "address",
+          "passive_ports",
+          "passive_host",
+          "tls_ready",
+          "cert_expires_at",
+          "listening",
+          "error"
+        ],
+        "type": "object"
+      },
+      "Grant": {
+        "properties": {
+          "expires_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "granted_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "principal": {
+            "$ref": "#/components/schemas/ReviewPrincipal"
+          },
+          "role": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "principal",
+          "role",
+          "expires_at",
+          "granted_at"
+        ],
+        "type": "object"
+      },
+      "GrantChange": {
+        "properties": {
+          "expires_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "item_name": {
+            "type": "string"
+          },
+          "old_expires_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "old_role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Role"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "item_name",
+          "old_role",
+          "old_expires_at",
+          "role",
+          "expires_at"
+        ],
+        "type": "object"
+      },
       "GrantInfo": {
         "properties": {
           "created_at": {
@@ -1305,6 +2925,126 @@
         ],
         "type": "object"
       },
+      "GroupInfo": {
+        "properties": {
+          "created_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/GroupMember"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "source": {
+            "description": "`ldap`: its members who come from the directory follow it, and can't be changed here",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "created_at",
+          "source",
+          "members"
+        ],
+        "type": "object"
+      },
+      "GroupMember": {
+        "properties": {
+          "directory": {
+            "description": "Signs in through the directory: while the group is the directory's, the directory decides",
+            "type": "boolean"
+          },
+          "guest": {
+            "type": "boolean"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "guest",
+          "directory"
+        ],
+        "type": "object"
+      },
+      "History": {
+        "properties": {
+          "capacity": {
+            "items": {
+              "$ref": "#/components/schemas/CapacityPoint"
+            },
+            "type": "array"
+          },
+          "capacity_span": {
+            "description": "Seconds each capacity point and each operations point stand for",
+            "format": "int64",
+            "type": "integer"
+          },
+          "forecast": {
+            "$ref": "#/components/schemas/Forecast"
+          },
+          "from": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "location": {
+            "type": "string"
+          },
+          "ops": {
+            "items": {
+              "$ref": "#/components/schemas/OpsSeries"
+            },
+            "type": "array"
+          },
+          "ops_span": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "range": {
+            "type": "string"
+          },
+          "to": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "work": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "location",
+          "range",
+          "work",
+          "from",
+          "to",
+          "capacity_span",
+          "ops_span",
+          "capacity",
+          "ops",
+          "forecast"
+        ],
+        "type": "object"
+      },
       "Inherited": {
         "properties": {
           "name": {
@@ -1326,6 +3066,73 @@
           "principal_id",
           "name",
           "role"
+        ],
+        "type": "object"
+      },
+      "Item": {
+        "description": "An item in a location's folder",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/EntryKind"
+          },
+          "modified": {
+            "description": "Unix seconds, when the storage tells",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "description": "Its path in the location",
+            "type": "string"
+          },
+          "role": {
+            "description": "content (a folder of the content store, or content), internal (ThirtyFile's own files) or space (a folder space's folder)",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "size": {
+            "description": "Bytes (files only)",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "space": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StoredSpaceRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "usage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Usage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "size",
+          "modified",
+          "path",
+          "role",
+          "space",
+          "usage"
         ],
         "type": "object"
       },
@@ -1504,6 +3311,72 @@
             "type": "string"
           }
         ]
+      },
+      "Link": {
+        "properties": {
+          "allow_download": {
+            "type": "boolean"
+          },
+          "allow_upload": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "creator": {
+            "type": "string"
+          },
+          "downloads": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "expires_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "last_access": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "max_downloads": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "password": {
+            "type": "boolean"
+          },
+          "place": {
+            "$ref": "#/components/schemas/Place"
+          },
+          "views": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "place",
+          "creator",
+          "created_at",
+          "expires_at",
+          "password",
+          "allow_upload",
+          "allow_download",
+          "downloads",
+          "max_downloads",
+          "views",
+          "last_access"
+        ],
+        "type": "object"
       },
       "LinkMakers": {
         "description": "Who may make share links of a space's items (`drives.link_makers`), besides what their account allows",
@@ -1764,6 +3637,274 @@
         ],
         "description": "A whole listing, or one page of it when the request gave a `limit`"
       },
+      "LocationInfo": {
+        "properties": {
+          "blob_count": {
+            "description": "Files in the content store there",
+            "format": "int64",
+            "type": "integer"
+          },
+          "builtin": {
+            "type": "boolean"
+          },
+          "checked_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "config": {
+            "description": "Settings (without secrets)"
+          },
+          "connected": {
+            "description": "Settings are loaded and the most recent connection check succeeded",
+            "type": "boolean"
+          },
+          "disk_free_bytes": {
+            "description": "Locations on this server's disks (built-in and Local folder): free and total bytes of the disk holding the\nfolder, when the system tells",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "disk_total_bytes": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "drive_count": {
+            "description": "Spaces on the location (`drives.location_id`), of every kind and mode",
+            "format": "int64",
+            "type": "integer"
+          },
+          "folder_bytes": {
+            "description": "Of `used_bytes`, the folder spaces' part",
+            "format": "int64",
+            "type": "integer"
+          },
+          "folder_files": {
+            "description": "Files in the folder spaces on the location, as their index knows them (the content store doesn't hold them)",
+            "format": "int64",
+            "type": "integer"
+          },
+          "has_secret": {
+            "type": "boolean"
+          },
+          "health_error": {
+            "description": "Reason the most recent connection check failed",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "is_default": {
+            "type": "boolean"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "pending_deletes": {
+            "description": "Number of physical files whose deletion failed and is awaiting retry",
+            "format": "int64",
+            "type": "integer"
+          },
+          "used_bytes": {
+            "description": "Space used on the location: the content store there, plus the indexed size of the folder spaces on it",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "builtin",
+          "is_default",
+          "config",
+          "has_secret",
+          "connected",
+          "health_error",
+          "checked_at",
+          "pending_deletes",
+          "used_bytes",
+          "folder_bytes",
+          "blob_count",
+          "folder_files",
+          "drive_count",
+          "disk_free_bytes",
+          "disk_total_bytes"
+        ],
+        "type": "object"
+      },
+      "LocationSpace": {
+        "description": "A space on a storage location, as its list shows it: what the space is, not what is in it (administrators don't\nsee into personal spaces)",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "mode": {
+            "description": "\"store\" or \"folder\"",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "owner_name": {
+            "description": "The owner's user name (personal spaces)",
+            "type": "string"
+          },
+          "source_path": {
+            "description": "The server folder of a folder space (\"Move everything to…\" names it)",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "used_bytes": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "mode",
+          "owner_name",
+          "used_bytes"
+        ],
+        "type": "object"
+      },
+      "LocationUsage": {
+        "properties": {
+          "active": {
+            "$ref": "#/components/schemas/Active"
+          },
+          "capacity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Sampled"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The most recent sample; None before the first one"
+          },
+          "checked_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "online": {
+            "description": "Can be used now (settings loaded, the most recent check succeeded)",
+            "type": "boolean"
+          },
+          "recent": {
+            "items": {
+              "$ref": "#/components/schemas/Summary"
+            },
+            "type": "array"
+          },
+          "same_disk_as": {
+            "description": "Other locations on the same disk (its capacity is theirs too)",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "online",
+          "error",
+          "checked_at",
+          "capacity",
+          "same_disk_as",
+          "active",
+          "recent"
+        ],
+        "type": "object"
+      },
+      "LoginRow": {
+        "properties": {
+          "at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "event": {
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "ip": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "user_agent": {
+            "type": "string"
+          },
+          "user_id": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "user_id",
+          "username",
+          "event",
+          "ip",
+          "user_agent",
+          "method"
+        ],
+        "type": "object"
+      },
       "Me": {
         "description": "The signed-in account, and what the web interface needs to know about the site",
         "properties": {
@@ -1980,6 +4121,210 @@
         ],
         "type": "object"
       },
+      "MoveInfo": {
+        "properties": {
+          "bytes_done": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "bytes_total": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "created_by_name": {
+            "type": "string"
+          },
+          "drive_id": {
+            "type": "string"
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "failed_items": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "failures": {
+            "items": {
+              "$ref": "#/components/schemas/Failure"
+            },
+            "type": "array"
+          },
+          "files_done": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "files_total": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "finished_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "from_location": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "from_mode": {
+            "$ref": "#/components/schemas/SpaceMode"
+          },
+          "from_name": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "owner_name": {
+            "type": "string"
+          },
+          "space_kind": {
+            "$ref": "#/components/schemas/SpaceKind"
+          },
+          "space_name": {
+            "type": "string"
+          },
+          "speed": {
+            "description": "Running moves: bytes copied per second lately",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "started_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "state": {
+            "$ref": "#/components/schemas/MoveState"
+          },
+          "to_location": {
+            "type": "string"
+          },
+          "to_mode": {
+            "$ref": "#/components/schemas/SpaceMode"
+          },
+          "to_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "drive_id",
+          "space_name",
+          "space_kind",
+          "owner_name",
+          "from_location",
+          "from_name",
+          "from_mode",
+          "to_location",
+          "to_name",
+          "to_mode",
+          "state",
+          "files_total",
+          "bytes_total",
+          "files_done",
+          "bytes_done",
+          "failed_items",
+          "error",
+          "note",
+          "created_by_name",
+          "created_at",
+          "started_at",
+          "finished_at",
+          "speed",
+          "failures"
+        ],
+        "type": "object"
+      },
+      "MoveState": {
+        "description": "Where a move is (`space_moves.state`)",
+        "oneOf": [
+          {
+            "enum": [
+              "running",
+              "cancelled"
+            ],
+            "type": "string"
+          },
+          {
+            "const": "queued",
+            "description": "Waiting for its turn",
+            "type": "string"
+          },
+          {
+            "const": "paused",
+            "description": "Paused by an administrator",
+            "type": "string"
+          },
+          {
+            "const": "failed",
+            "description": "Stopped by an error; it can be resumed",
+            "type": "string"
+          },
+          {
+            "const": "done",
+            "description": "The space is on its new location",
+            "type": "string"
+          }
+        ]
+      },
+      "MovesList": {
+        "properties": {
+          "concurrency": {
+            "description": "Moves that run at the same time",
+            "format": "int64",
+            "type": "integer"
+          },
+          "moves": {
+            "items": {
+              "$ref": "#/components/schemas/MoveInfo"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "moves",
+          "concurrency"
+        ],
+        "type": "object"
+      },
+      "NextRunsReq": {
+        "description": "The next times a schedule makes snapshots, in its time zone (for the page to show)",
+        "properties": {
+          "schedule": true,
+          "tz": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "schedule",
+          "tz"
+        ],
+        "type": "object"
+      },
       "Node": {
         "properties": {
           "created_at": {
@@ -2188,6 +4533,132 @@
         ],
         "description": "A whole listing, or one page of it when the request gave a `limit`"
       },
+      "OpsPoint": {
+        "description": "Counted operations, with their durations in milliseconds; the durations are None without any operation (idle is\nnot \"0 ms\")",
+        "properties": {
+          "at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "bytes": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "count": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "errors": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "max_ms": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "mean_ms": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "p50_ms": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "p95_ms": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "timeouts": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "at",
+          "count",
+          "errors",
+          "timeouts",
+          "bytes",
+          "p50_ms",
+          "p95_ms",
+          "mean_ms",
+          "max_ms"
+        ],
+        "type": "object"
+      },
+      "OpsSeries": {
+        "properties": {
+          "op": {
+            "type": "string"
+          },
+          "points": {
+            "description": "Only periods with operations: a period without any has no point",
+            "items": {
+              "$ref": "#/components/schemas/OpsPoint"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "op",
+          "points"
+        ],
+        "type": "object"
+      },
+      "Page": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            },
+            "type": "array"
+          },
+          "next": {
+            "description": "Pass as `after` for the next page; None on the last one",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "path": {
+            "type": "string"
+          },
+          "space": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StoredSpaceRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The folder space this folder is in, if any"
+          }
+        },
+        "required": [
+          "path",
+          "items",
+          "next",
+          "space"
+        ],
+        "type": "object"
+      },
       "PagePick": {
         "description": "A page of the new file, as the page sends it: which page of the original (counting from 0) and how many degrees\nclockwise it is turned",
         "properties": {
@@ -2251,6 +4722,249 @@
         "required": [
           "id",
           "save"
+        ],
+        "type": "object"
+      },
+      "Person": {
+        "properties": {
+          "admin": {
+            "type": "boolean"
+          },
+          "api_tokens": {
+            "items": {
+              "$ref": "#/components/schemas/ApiToken"
+            },
+            "type": "array"
+          },
+          "app_passwords": {
+            "items": {
+              "$ref": "#/components/schemas/AppPassword"
+            },
+            "type": "array"
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "groups": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "guest": {
+            "type": "boolean"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "reach": {
+            "items": {
+              "$ref": "#/components/schemas/Reach"
+            },
+            "type": "array"
+          },
+          "ssh_keys": {
+            "items": {
+              "$ref": "#/components/schemas/SshKey"
+            },
+            "type": "array"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "display_name",
+          "guest",
+          "admin",
+          "disabled",
+          "groups",
+          "reach",
+          "app_passwords",
+          "api_tokens",
+          "ssh_keys"
+        ],
+        "type": "object"
+      },
+      "PersonalSharing": {
+        "description": "What a personal space shares, in numbers only",
+        "properties": {
+          "grants": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "items": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "links": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "owner": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "owner",
+          "items",
+          "grants",
+          "links"
+        ],
+        "type": "object"
+      },
+      "Phase": {
+        "description": "Where a search for unused content is",
+        "oneOf": [
+          {
+            "enum": [
+              "scanning",
+              "removing",
+              "removed",
+              "failed"
+            ],
+            "type": "string"
+          },
+          {
+            "const": "found",
+            "description": "Found what is unused: waits for the removal to be confirmed",
+            "type": "string"
+          }
+        ]
+      },
+      "Place": {
+        "description": "Where something is: its space, and its folders below the space's top (none for the space itself). In a personal\nspace, only whose space it is: `path` and `node_id` are left out",
+        "properties": {
+          "node_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "path": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "space": {
+            "description": "The space's name, or for a personal space its owner's username",
+            "type": "string"
+          },
+          "space_id": {
+            "type": "string"
+          },
+          "space_kind": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "space_id",
+          "space",
+          "space_kind",
+          "node_id",
+          "path"
+        ],
+        "type": "object"
+      },
+      "Preflight": {
+        "description": "What promoting a target would do, before it is done",
+        "properties": {
+          "behind_since": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "folder_spaces": {
+            "description": "Folder spaces not wholly on the target: they stay where they are, as they are",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "missing": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "missing_bytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "moved": {
+            "description": "Content that goes over (a checked copy is there), and content that doesn't (no checked copy there): the files\nusing it stay on the old location, and can't be read while it can't",
+            "format": "int64",
+            "type": "integer"
+          },
+          "moved_bytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "needs_accept": {
+            "description": "Content is missing and the old location can't be reached: promoting loses access to it until that location is\nback, and has to be accepted",
+            "type": "boolean"
+          },
+          "problem": {
+            "description": "Why it can't be promoted now, None when it can",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "type": "string"
+          },
+          "source_name": {
+            "type": "string"
+          },
+          "source_reachable": {
+            "description": "Whether each can be reached now",
+            "type": "boolean"
+          },
+          "spaces": {
+            "description": "Every space whose files are read from the target afterwards: the policy's spaces, and other spaces sharing their\ncontent (identical content is stored once)",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "target_name": {
+            "type": "string"
+          },
+          "target_reachable": {
+            "type": "boolean"
+          },
+          "target_state": {
+            "description": "How the target is doing (current, behind…)",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "source_name",
+          "target_name",
+          "source_reachable",
+          "target_reachable",
+          "target_state",
+          "behind_since",
+          "spaces",
+          "moved",
+          "moved_bytes",
+          "missing",
+          "missing_bytes",
+          "folder_spaces",
+          "needs_accept",
+          "problem"
         ],
         "type": "object"
       },
@@ -2320,6 +5034,126 @@
           }
         ]
       },
+      "Queue": {
+        "description": "Work waiting or running that uses the storage",
+        "properties": {
+          "jobs_running": {
+            "description": "Tasks running (compressing, extracting, long copies and moves, scans…)",
+            "format": "int64",
+            "type": "integer"
+          },
+          "moves_paused": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "moves_queued": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "moves_running": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "pending_deletes": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "moves_queued",
+          "moves_running",
+          "moves_paused",
+          "jobs_running",
+          "pending_deletes"
+        ],
+        "type": "object"
+      },
+      "Reach": {
+        "properties": {
+          "expires_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "group": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "place": {
+            "$ref": "#/components/schemas/Place"
+          },
+          "role": {
+            "type": "string"
+          },
+          "via": {
+            "description": "\"direct\", \"group\" (with `group`) or \"everyone\"",
+            "type": "string"
+          }
+        },
+        "required": [
+          "place",
+          "role",
+          "via",
+          "group",
+          "expires_at"
+        ],
+        "type": "object"
+      },
+      "ReceiveFolder": {
+        "properties": {
+          "allow_list": {
+            "type": "boolean"
+          },
+          "allow_read": {
+            "type": "boolean"
+          },
+          "creator": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "expires_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "last_used_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "place": {
+            "$ref": "#/components/schemas/Place"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "username",
+          "place",
+          "creator",
+          "enabled",
+          "allow_list",
+          "allow_read",
+          "expires_at",
+          "last_used_at"
+        ],
+        "type": "object"
+      },
       "RenameItem": {
         "properties": {
           "id": {
@@ -2360,6 +5194,310 @@
         ],
         "type": "object"
       },
+      "ReplicaHealth": {
+        "description": "How a policy is doing: its targets, how many copies are wanted and how many targets are current",
+        "properties": {
+          "current": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "shortfall": {
+            "description": "Fewer active targets than copies wanted: the policy can't keep them all",
+            "type": "boolean"
+          },
+          "source_offline": {
+            "description": "The spaces' own location can't be reached now: \"{name} can't be reached now\" (files are read from replicas)",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "state": {
+            "description": "The worst: ok, behind, degraded (the spaces' location or a target not working), paused",
+            "type": "string"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/TargetHealth"
+            },
+            "type": "array"
+          },
+          "wanted": {
+            "description": "Copies wanted besides the primary, and targets current now",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "targets",
+          "wanted",
+          "current",
+          "shortfall",
+          "source_offline",
+          "state"
+        ],
+        "type": "object"
+      },
+      "ReplicaJob": {
+        "properties": {
+          "bytes_done": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "bytes_total": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "created_by_name": {
+            "type": "string"
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "failed_items": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "failures": {
+            "items": {
+              "$ref": "#/components/schemas/Failure"
+            },
+            "type": "array"
+          },
+          "files_done": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "files_total": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "finished_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "location_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "policy_id": {
+            "type": "string"
+          },
+          "speed": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "started_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "policy_id",
+          "location_id",
+          "state",
+          "label",
+          "files_total",
+          "bytes_total",
+          "files_done",
+          "bytes_done",
+          "failed_items",
+          "error",
+          "note",
+          "created_by_name",
+          "created_at",
+          "started_at",
+          "finished_at",
+          "speed",
+          "failures"
+        ],
+        "type": "object"
+      },
+      "ReplicaPolicyView": {
+        "description": "A policy as the database has it",
+        "properties": {
+          "alert_hours": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "all_spaces": {
+            "type": "boolean"
+          },
+          "copies": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "created_by_name": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "epoch": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "health": {
+            "$ref": "#/components/schemas/ReplicaHealth"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "rate_limit": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "read_fallback": {
+            "type": "boolean"
+          },
+          "replicated": {
+            "description": "Spaces replicated now",
+            "format": "int64",
+            "type": "integer"
+          },
+          "source_location": {
+            "type": "string"
+          },
+          "source_name": {
+            "type": "string"
+          },
+          "spaces": {
+            "description": "The spaces chosen (when it doesn't take every space of its location)",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/TargetView"
+            },
+            "type": "array"
+          },
+          "updated_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "verify_days": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "source_location",
+          "enabled",
+          "all_spaces",
+          "copies",
+          "read_fallback",
+          "verify_days",
+          "alert_hours",
+          "rate_limit",
+          "epoch",
+          "created_by_name",
+          "created_at",
+          "updated_at",
+          "source_name",
+          "targets",
+          "spaces",
+          "replicated",
+          "health"
+        ],
+        "type": "object"
+      },
+      "ReplicasOverview": {
+        "properties": {
+          "jobs": {
+            "items": {
+              "$ref": "#/components/schemas/ReplicaJob"
+            },
+            "type": "array"
+          },
+          "policies": {
+            "items": {
+              "$ref": "#/components/schemas/ReplicaPolicyView"
+            },
+            "type": "array"
+          },
+          "unneeded": {
+            "description": "Copies kept on locations that no policy wants any more (a target removed, fewer copies wanted, a policy deleted):\nlocation, name, how many and their bytes",
+            "items": {
+              "maxItems": 4,
+              "minItems": 4,
+              "prefixItems": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "format": "int64",
+                  "type": "integer"
+                },
+                {
+                  "format": "int64",
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "policies",
+          "jobs",
+          "unneeded"
+        ],
+        "type": "object"
+      },
       "Resolution": {
         "description": "The answer to \"the destination already has an item with this name\"",
         "oneOf": [
@@ -2380,6 +5518,271 @@
           }
         ]
       },
+      "RestorePreview": {
+        "properties": {
+          "bytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "checked": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "conflicts": {
+            "description": "Into the original place: how many of the files have an item where they go (of the first `checked`)",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "files": {
+            "description": "Files it brings back, and their bytes",
+            "format": "int64",
+            "type": "integer"
+          },
+          "folder_name": {
+            "type": "string"
+          },
+          "original": {
+            "description": "Whether it can go back into its original place: the space is still there",
+            "type": "boolean"
+          },
+          "problem": {
+            "description": "Why it can't be restored now, None when it can",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "space": {
+            "$ref": "#/components/schemas/SpaceInfo",
+            "description": "The space as the snapshot has it"
+          },
+          "target_drive": {
+            "description": "Where it goes: the space and the new folder's name",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "target_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "targets": {
+            "description": "Spaces it can go into (a personal space only goes back into its owner's)",
+            "items": {
+              "$ref": "#/components/schemas/RestoreTarget"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "space",
+          "target_drive",
+          "target_name",
+          "folder_name",
+          "targets",
+          "original",
+          "files",
+          "bytes",
+          "conflicts",
+          "checked",
+          "problem"
+        ],
+        "type": "object"
+      },
+      "RestoreReq": {
+        "properties": {
+          "folder": {
+            "default": null,
+            "description": "A folder of it (its id in the snapshot) and items chosen in it; neither: the whole space. Never for a personal\nspace, whose content administrators don't see.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "folder_name": {
+            "default": null,
+            "description": "The new folder's name, in the administrator's language (default: \"Restored <space> <date>\")",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "items": {
+            "default": null,
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "mode": {
+            "default": null,
+            "description": "'new_folder' (default) or 'original' (back where the items were, in the space itself)",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "on_conflict": {
+            "default": null,
+            "description": "Into the original place, for a file whose name is taken: 'skip', 'keep' or 'replace'",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "space": {
+            "description": "The space of the snapshot to restore",
+            "type": "string"
+          },
+          "target_drive": {
+            "default": null,
+            "description": "The space to restore into (default: the space itself, when it is still there)",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "trash": {
+            "default": false,
+            "description": "Items that were in the trash too",
+            "type": "boolean"
+          },
+          "tz": {
+            "default": 0,
+            "description": "The browser's time zone offset (minutes, as `Date.getTimezoneOffset`), for the new folder's name",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "space"
+        ],
+        "type": "object"
+      },
+      "RestoreTarget": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind"
+        ],
+        "type": "object"
+      },
+      "ReviewPrincipal": {
+        "properties": {
+          "guest": {
+            "description": "A guest, or a group with a guest in it",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "kind": {
+            "description": "\"user\", \"group\" or \"everyone\"",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "name",
+          "guest"
+        ],
+        "type": "object"
+      },
+      "ReviewSpace": {
+        "properties": {
+          "folders": {
+            "description": "Folders and files shared on their own, and restricted folders, in path order",
+            "items": {
+              "$ref": "#/components/schemas/Folder"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/Grant"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "members",
+          "folders"
+        ],
+        "type": "object"
+      },
+      "ReviewState": {
+        "properties": {
+          "due_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "every_days": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "last_reviewed_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "last_reviewed_by": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "every_days",
+          "last_reviewed_at",
+          "last_reviewed_by",
+          "due_at"
+        ],
+        "type": "object"
+      },
       "Role": {
         "description": "Role on a space or folder, from lowest to highest (`grants.role`)",
         "oneOf": [
@@ -2398,6 +5801,115 @@
             "type": "string"
           }
         ]
+      },
+      "Sampled": {
+        "description": "A capacity sample, and whether it is older than the sampler should have left it",
+        "properties": {
+          "backup_bytes": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "disk_free": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "disk_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "disk_total": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "folder_bytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "folder_version_bytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "live_bytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "location_id": {
+            "type": "string"
+          },
+          "online": {
+            "type": "boolean"
+          },
+          "pending_deletes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "replica_bytes": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "sampled_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "stale": {
+            "type": "boolean"
+          },
+          "store_bytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "temp_bytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "took_ms": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "trash_bytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "version_bytes": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "location_id",
+          "sampled_at",
+          "live_bytes",
+          "trash_bytes",
+          "version_bytes",
+          "store_bytes",
+          "folder_bytes",
+          "folder_version_bytes",
+          "pending_deletes",
+          "temp_bytes",
+          "backup_bytes",
+          "replica_bytes",
+          "disk_free",
+          "disk_total",
+          "disk_id",
+          "online",
+          "took_ms",
+          "stale"
+        ],
+        "type": "object"
       },
       "ScanPhase": {
         "description": "What a scan is doing",
@@ -2537,6 +6049,119 @@
           "items",
           "truncated",
           "snippets"
+        ],
+        "type": "object"
+      },
+      "SetInfo": {
+        "properties": {
+          "bytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "created_by_name": {
+            "type": "string"
+          },
+          "dest_location": {
+            "type": "string"
+          },
+          "dest_name": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "objects": {
+            "description": "Content held on the destination: how many and their bytes",
+            "format": "int64",
+            "type": "integer"
+          },
+          "policy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BackupPolicyView"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A policy's settings and how it is doing (sets made by a policy)"
+          },
+          "removing": {
+            "type": "boolean"
+          },
+          "snapshots": {
+            "items": {
+              "$ref": "#/components/schemas/SnapshotInfo"
+            },
+            "type": "array"
+          },
+          "source_location": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "source_location",
+          "source_name",
+          "dest_location",
+          "dest_name",
+          "created_by_name",
+          "created_at",
+          "removing",
+          "objects",
+          "bytes",
+          "snapshots",
+          "policy"
+        ],
+        "type": "object"
+      },
+      "SftpInfo": {
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "enabled": {
+            "default": false,
+            "type": "boolean"
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fingerprint": {
+            "type": "string"
+          },
+          "keys_enabled": {
+            "default": false,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled",
+          "keys_enabled",
+          "address",
+          "fingerprint",
+          "error"
         ],
         "type": "object"
       },
@@ -3130,6 +6755,122 @@
         },
         "type": "object"
       },
+      "SnapshotInfo": {
+        "properties": {
+          "completed_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "created_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "cutoff": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "files": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "folders": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "logical_bytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "spaces": {
+            "items": {
+              "$ref": "#/components/schemas/SpaceInfo"
+            },
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "versions": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "cutoff",
+          "spaces",
+          "folders",
+          "files",
+          "versions",
+          "logical_bytes",
+          "created_at",
+          "completed_at"
+        ],
+        "type": "object"
+      },
+      "SpaceInfo": {
+        "description": "A space in a snapshot, as listed without reading its manifest",
+        "properties": {
+          "bytes": {
+            "default": 0,
+            "format": "int64",
+            "type": "integer"
+          },
+          "files": {
+            "default": 0,
+            "description": "Files (the trash included) and their bytes, earlier versions included",
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "owner": {
+            "default": "",
+            "description": "Personal spaces: the owner's user name",
+            "type": "string"
+          },
+          "owner_id": {
+            "default": null,
+            "description": "Personal spaces: the owner's account (a personal space is only restored into that account's)",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "owner",
+          "owner_id",
+          "mode",
+          "files",
+          "bytes"
+        ],
+        "type": "object"
+      },
       "SpaceKind": {
         "description": "What a space is (`drives.kind`), in the order spaces are listed",
         "oneOf": [
@@ -3198,6 +6939,30 @@
         ],
         "type": "object"
       },
+      "SshKey": {
+        "properties": {
+          "created_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "last_used_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "created_at",
+          "last_used_at"
+        ],
+        "type": "object"
+      },
       "Stage": {
         "oneOf": [
           {
@@ -3232,6 +6997,359 @@
             "type": "string"
           }
         ]
+      },
+      "Status": {
+        "properties": {
+          "alerted": {
+            "default": "",
+            "description": "What administrators were last told (`scheduler::Alert`)",
+            "type": "string"
+          },
+          "error": {
+            "default": null,
+            "description": "What went wrong the last time, None when it worked",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "last_attempt_at": {
+            "default": null,
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "last_duration_ms": {
+            "default": null,
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "last_file": {
+            "default": null,
+            "description": "The newest copy: its name on the location, its size, and how long making it took",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "last_size": {
+            "default": null,
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "last_success_at": {
+            "default": null,
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "next_run_at": {
+            "default": null,
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "next_run_at",
+          "last_attempt_at",
+          "last_success_at",
+          "last_file",
+          "last_size",
+          "last_duration_ms",
+          "error",
+          "alerted"
+        ],
+        "type": "object"
+      },
+      "StoredSpaceRef": {
+        "description": "A space, as the tools show it",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SpaceKind",
+            "description": "What the space is"
+          },
+          "name": {
+            "type": "string"
+          },
+          "owner": {
+            "description": "The owner's username (personal spaces)",
+            "type": "string"
+          },
+          "private": {
+            "description": "Someone else's personal space: its files aren't shown",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "owner",
+          "private"
+        ],
+        "type": "object"
+      },
+      "Summary": {
+        "description": "Operations of one kind, summed over a period",
+        "properties": {
+          "bytes": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "count": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "errors": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "max_ms": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "mean_ms": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "op": {
+            "type": "string"
+          },
+          "p50_ms": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "p95_ms": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "timeouts": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "work": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "op",
+          "work",
+          "count",
+          "errors",
+          "timeouts",
+          "bytes",
+          "p50_ms",
+          "p95_ms",
+          "mean_ms",
+          "max_ms"
+        ],
+        "type": "object"
+      },
+      "SystemInfo": {
+        "properties": {
+          "allow_user_drives": {
+            "type": "boolean"
+          },
+          "default_lang": {
+            "type": "string"
+          },
+          "default_user_quota": {
+            "description": "Default capacity of new users' personal spaces (bytes, 0 = unlimited)",
+            "format": "int64",
+            "type": "integer"
+          },
+          "guest_max_days": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "min_password_length": {
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "personal_location": {
+            "description": "The storage location of new personal spaces; blank = the default location",
+            "type": "string"
+          },
+          "personal_spaces": {
+            "description": "New users get a personal space (\"My files\")",
+            "type": "boolean"
+          },
+          "public_links": {
+            "description": "Public share links can be created and opened",
+            "type": "boolean"
+          },
+          "public_url": {
+            "type": "string"
+          },
+          "require_two_factor": {
+            "type": "boolean"
+          },
+          "scan_minutes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "share_max_days": {
+            "description": "Public share links: must expire within this many days (0 = no limit)",
+            "format": "int64",
+            "type": "integer"
+          },
+          "share_own_groups": {
+            "type": "boolean"
+          },
+          "share_password_required": {
+            "description": "Public share links: must have a password",
+            "type": "boolean"
+          },
+          "shared_enabled": {
+            "type": "boolean"
+          },
+          "shared_root_id": {
+            "type": "string"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/SystemStats"
+          },
+          "version_days": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "version_keep": {
+            "description": "Earlier versions kept per file (0 = none), and for how many days (0 = no limit)",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "shared_enabled",
+          "shared_root_id",
+          "allow_user_drives",
+          "default_user_quota",
+          "personal_spaces",
+          "personal_location",
+          "public_url",
+          "default_lang",
+          "scan_minutes",
+          "require_two_factor",
+          "min_password_length",
+          "share_password_required",
+          "share_max_days",
+          "public_links",
+          "share_own_groups",
+          "guest_max_days",
+          "version_keep",
+          "version_days",
+          "stats"
+        ],
+        "type": "object"
+      },
+      "SystemStats": {
+        "properties": {
+          "groups": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "personal_bytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "personal_files": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "share_links": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "shared_bytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "shared_files": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "stored_bytes": {
+            "description": "Storage actually used: the content store (duplicate files are stored only once), plus the files of folder\nspaces and their earlier versions, which are ordinary files on the disk",
+            "format": "int64",
+            "type": "integer"
+          },
+          "team_bytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "team_drives": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "team_files": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "trash_bytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "users": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "version_bytes": {
+            "description": "Earlier versions of files (not counted toward the spaces' quotas)",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "users",
+          "groups",
+          "team_drives",
+          "personal_bytes",
+          "personal_files",
+          "shared_bytes",
+          "shared_files",
+          "team_bytes",
+          "team_files",
+          "trash_bytes",
+          "version_bytes",
+          "stored_bytes",
+          "share_links"
+        ],
+        "type": "object"
       },
       "Tag": {
         "properties": {
@@ -3270,6 +7388,144 @@
         },
         "type": "object"
       },
+      "TargetHealth": {
+        "description": "How a target is doing",
+        "properties": {
+          "behind_since": {
+            "description": "Since when changes wait (the oldest change not held yet, as seen)",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "damaged": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "held": {
+            "description": "Contents of the policy the target holds, and should hold, as last worked out (None: not yet)",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "last_verify_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "location_id": {
+            "type": "string"
+          },
+          "state": {
+            "description": "current (holds every change of the spaces), behind (changes wait), syncing, initializing (never synced), offline\n(can't be reached), failed (the last sync stopped by an error), corrupt (a check found damaged copies, not\nreplaced yet), stale (an old primary not checked yet), paused",
+            "type": "string"
+          },
+          "synced_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "wanted": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "location_id",
+          "state",
+          "behind_since",
+          "synced_at",
+          "last_verify_at",
+          "held",
+          "wanted",
+          "damaged",
+          "error"
+        ],
+        "type": "object"
+      },
+      "TargetView": {
+        "description": "A target of a policy",
+        "properties": {
+          "last_run_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "last_verify_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "location_id": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "next_run_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "priority": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "schedule": true,
+          "state": {
+            "type": "string"
+          },
+          "synced_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "tz": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "location_id",
+          "priority",
+          "mode",
+          "tz",
+          "next_run_at",
+          "state",
+          "synced_at",
+          "last_run_at",
+          "last_verify_at",
+          "name",
+          "schedule"
+        ],
+        "type": "object"
+      },
       "TextState": {
         "description": "Where a file's text is",
         "oneOf": [
@@ -3295,6 +7551,26 @@
           }
         ]
       },
+      "Thresholds": {
+        "description": "When the page raises alerts (0 turns one off). Stored in the settings table.",
+        "properties": {
+          "disk_percent": {
+            "description": "A disk more full than this (percent)",
+            "format": "double",
+            "type": "number"
+          },
+          "error_percent": {
+            "description": "More failed or timed-out operations than this in the last hour (percent)",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "disk_percent",
+          "error_percent"
+        ],
+        "type": "object"
+      },
       "TokenFolder": {
         "properties": {
           "id": {
@@ -3307,6 +7583,170 @@
         "required": [
           "id",
           "name"
+        ],
+        "type": "object"
+      },
+      "UnsafeGroup": {
+        "properties": {
+          "expires_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "grant_id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "group_id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "group_name": {
+            "type": "string"
+          },
+          "item_name": {
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          }
+        },
+        "required": [
+          "group_id",
+          "group_name",
+          "grant_id",
+          "item_name",
+          "role",
+          "expires_at"
+        ],
+        "type": "object"
+      },
+      "UnusedItem": {
+        "properties": {
+          "hash": {
+            "type": "string"
+          },
+          "modified": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "path": {
+            "description": "Its path in the location",
+            "type": "string"
+          },
+          "size": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "hash",
+          "path",
+          "size",
+          "modified"
+        ],
+        "type": "object"
+      },
+      "UnusedSearch": {
+        "description": "A search for unused content, and its removal once confirmed",
+        "properties": {
+          "bytes": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "count": {
+            "description": "Unused content found: count and bytes",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "failed": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "finished_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "items": {
+            "description": "The first of them",
+            "items": {
+              "$ref": "#/components/schemas/UnusedItem"
+            },
+            "type": "array"
+          },
+          "kept": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "phase": {
+            "$ref": "#/components/schemas/Phase"
+          },
+          "recent": {
+            "description": "Unused content written within the last day, left alone",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "removed": {
+            "description": "Removal: removed (count and bytes), kept (used again, or written again meanwhile), failed",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "removed_bytes": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "scan_id": {
+            "description": "Identifies this search: removal is confirmed for it, not for a later one",
+            "type": "string"
+          },
+          "scanned": {
+            "description": "Content seen in the location so far",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "started_at": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "scan_id",
+          "phase",
+          "started_at",
+          "finished_at",
+          "scanned",
+          "count",
+          "bytes",
+          "items",
+          "recent",
+          "error",
+          "removed",
+          "removed_bytes",
+          "kept",
+          "failed"
         ],
         "type": "object"
       },
@@ -3356,6 +7796,114 @@
         },
         "type": "object"
       },
+      "Usage": {
+        "description": "What uses a content",
+        "properties": {
+          "file": {
+            "description": "The file's path in its space; None in someone else's personal space",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "space": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StoredSpaceRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "description": "used (by a file), version (an earlier version of a file), trash (a file in the trash), replica (a copy kept as a\nreplica of content kept elsewhere), pending (waiting to be deleted) or unused",
+            "type": "string"
+          },
+          "uses": {
+            "description": "How many files and versions use it",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "space",
+          "file",
+          "uses"
+        ],
+        "type": "object"
+      },
+      "UsageOverview": {
+        "properties": {
+          "alerts": {
+            "items": {
+              "$ref": "#/components/schemas/Alert"
+            },
+            "type": "array"
+          },
+          "capacity_span": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "locations": {
+            "items": {
+              "$ref": "#/components/schemas/LocationUsage"
+            },
+            "type": "array"
+          },
+          "now": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "ops_span": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "queue": {
+            "$ref": "#/components/schemas/Queue"
+          },
+          "recent_secs": {
+            "description": "Seconds the operation summaries cover, up to now",
+            "format": "int64",
+            "type": "integer"
+          },
+          "thresholds": {
+            "$ref": "#/components/schemas/Thresholds"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Sampled"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Everything together: the logical totals, and the disk of the data folder"
+          },
+          "unplaced": {
+            "description": "Operations on folder spaces that are on no storage location",
+            "items": {
+              "$ref": "#/components/schemas/Summary"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "now",
+          "ops_span",
+          "capacity_span",
+          "recent_secs",
+          "thresholds",
+          "total",
+          "locations",
+          "unplaced",
+          "queue",
+          "alerts"
+        ],
+        "type": "object"
+      },
       "UserRole": {
         "description": "What an account may do (`users.role`)",
         "oneOf": [
@@ -3370,6 +7918,119 @@
             "type": "string"
           }
         ]
+      },
+      "UserRow": {
+        "properties": {
+          "can_delete": {
+            "type": "boolean"
+          },
+          "can_share": {
+            "type": "boolean"
+          },
+          "can_write": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "files_folder": {
+            "description": "The folder their files go into when their personal space is removed and the files are kept (\"Files of amy\", in\nthe system default language); a number is added when the name is taken",
+            "type": "string"
+          },
+          "guest": {
+            "type": "boolean"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "last_login_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "personal_location": {
+            "description": "The storage location of their personal space (None without one)",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "personal_pending": {
+            "description": "The storage location their personal space is waiting for, when it couldn't be created yet (personal.rs)",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "personal_space": {
+            "description": "The user has a personal space (\"My files\")",
+            "type": "boolean"
+          },
+          "quota_bytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "role": {
+            "$ref": "#/components/schemas/UserRole"
+          },
+          "source": {
+            "description": "'password' (created by an administrator) or the provider that created the account automatically",
+            "type": "string"
+          },
+          "sso": {
+            "description": "Linked third-party sign-ins (comma-separated)",
+            "type": "string"
+          },
+          "sso_email": {
+            "description": "Email of the most recently used linked sign-in (to spot accounts whose username no longer matches)",
+            "type": "string"
+          },
+          "two_factor": {
+            "description": "Two-factor sign-in is set up",
+            "type": "boolean"
+          },
+          "used_bytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "display_name",
+          "role",
+          "guest",
+          "can_write",
+          "can_delete",
+          "can_share",
+          "quota_bytes",
+          "disabled",
+          "created_at",
+          "last_login_at",
+          "sso",
+          "two_factor",
+          "source",
+          "sso_email",
+          "used_bytes",
+          "personal_space",
+          "personal_location",
+          "personal_pending",
+          "files_folder"
+        ],
+        "type": "object"
       },
       "VersionInfo": {
         "properties": {
@@ -3400,6 +8061,107 @@
           "author_name",
           "modified_at",
           "created_at"
+        ],
+        "type": "object"
+      },
+      "Webhook": {
+        "properties": {
+          "allow_private": {
+            "type": "boolean"
+          },
+          "drives": {
+            "description": "Only these spaces; empty: every space but personal ones",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "events": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "pending": {
+            "description": "Messages waiting to be sent",
+            "format": "int64",
+            "type": "integer"
+          },
+          "recent": {
+            "description": "The latest messages, newest first",
+            "items": {
+              "$ref": "#/components/schemas/Delivery"
+            },
+            "type": "array"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "events",
+          "drives",
+          "allow_private",
+          "enabled",
+          "pending",
+          "recent"
+        ],
+        "type": "object"
+      },
+      "WebhookSpace": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind"
+        ],
+        "type": "object"
+      },
+      "WebhooksInfo": {
+        "properties": {
+          "events": {
+            "description": "The events that can be chosen",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "spaces": {
+            "description": "The spaces that can be chosen",
+            "items": {
+              "$ref": "#/components/schemas/WebhookSpace"
+            },
+            "type": "array"
+          },
+          "webhooks": {
+            "items": {
+              "$ref": "#/components/schemas/Webhook"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "webhooks",
+          "events",
+          "spaces"
         ],
         "type": "object"
       }
@@ -3676,6 +8438,1767 @@
         "x-thirtyfile-command": "activity export",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "shares.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/access-review": {
+      "get": {
+        "operationId": "access-review.get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessReview"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Get the access review: who can open what, and what is shared",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "access-review get",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/alerts": {
+      "get": {
+        "operationId": "alerts.get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertsInfo"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Get the alert settings",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "alerts get",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/backups": {
+      "get": {
+        "operationId": "backups.list",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupsOverview"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "List backups, their policies and what is running",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "backups list",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/backups/copies/preview": {
+      "post": {
+        "operationId": "backups.copies.create-preview",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CopyReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CopyPreview"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Tell what copying a storage location to another would copy",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/backups/database": {
+      "get": {
+        "operationId": "backups.database.get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatabaseBackupInfo"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Get the settings of database backups",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "backups database get",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/backups/database/copies": {
+      "get": {
+        "operationId": "backups.database.list",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Copy"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "List the copies of the database",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "backups database list",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/backups/policies/next-runs": {
+      "post": {
+        "operationId": "backups.policies.next-runs",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NextRunsReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "format": "int64",
+                    "type": "integer"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Tell when a backup schedule would run next",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "backups policies next-runs",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/backups/snapshots/{id}/browse": {
+      "get": {
+        "operationId": "backups.snapshots.browse",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "folder",
+            "required": false,
+            "schema": {
+              "default": null,
+              "description": "A folder of the space (its id in the snapshot); none: its top folder",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "space",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrowsePage"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "List what a folder held in a backup snapshot",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "backups snapshots browse",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/backups/snapshots/{id}/restore/preview": {
+      "post": {
+        "operationId": "backups.snapshots.restore-preview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestoreReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestorePreview"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Tell what restoring from a snapshot would do",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/content-search": {
+      "get": {
+        "operationId": "content-search.get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentSearchInfo"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Get the settings and state of content search",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "content-search get",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/dashboard": {
+      "get": {
+        "operationId": "dashboard.get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "span",
+            "required": false,
+            "schema": {
+              "description": "Seconds to look back: a day (the default) or a week",
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Get the server's status at a glance",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "dashboard get",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/directory": {
+      "get": {
+        "operationId": "settings.directory.get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Get the directory (LDAP) settings, without the password",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "settings directory get",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/drives": {
+      "get": {
+        "operationId": "spaces.all.list",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DriveInfo"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "List every space on the server",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "spaces all list",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/email": {
+      "get": {
+        "operationId": "settings.email.get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Get the email settings, without the password",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "settings email get",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/errors": {
+      "get": {
+        "operationId": "logs.errors.list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "description": "Keyword: message, operation, route or request id",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "severity",
+            "required": false,
+            "schema": {
+              "description": "error, warning (comma-separated)",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "source",
+            "required": false,
+            "schema": {
+              "description": "backend, frontend",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "user",
+            "required": false,
+            "schema": {
+              "description": "Username (partial match)",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "List the errors the server recorded",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "logs errors list",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/errors/export": {
+      "get": {
+        "operationId": "logs.errors.export",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "description": "Keyword: message, operation, route or request id",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "severity",
+            "required": false,
+            "schema": {
+              "description": "error, warning (comma-separated)",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "source",
+            "required": false,
+            "schema": {
+              "description": "backend, frontend",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "user",
+            "required": false,
+            "schema": {
+              "description": "Username (partial match)",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ErrorRow"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Export the errors the server recorded",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "logs errors export",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/file-webhooks": {
+      "get": {
+        "operationId": "webhooks.list",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhooksInfo"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "List file webhooks",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "webhooks list",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/ftp": {
+      "get": {
+        "operationId": "settings.ftp.get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FtpInfo"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Get the settings of the FTP service",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "settings ftp get",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/groups": {
+      "get": {
+        "operationId": "groups.list",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/GroupInfo"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "List the groups",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "groups list",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/holds": {
+      "get": {
+        "operationId": "holds.list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "description": "active (default), released, or all",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "List legal holds",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "holds list",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/holds/{id}/items": {
+      "get": {
+        "operationId": "holds.items.list",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "List what a legal hold keeps",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "holds items list",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/logs": {
+      "get": {
+        "operationId": "logs.settings.get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Get how long logs are kept, and their archives",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "logs settings get",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/logs/archives/{id}": {
+      "get": {
+        "operationId": "logs.archive.download",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {}
+            },
+            "description": "The content of the file"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Download an archive of old log entries",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "logs archive download",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/monitoring": {
+      "get": {
+        "operationId": "settings.monitoring.get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Get the monitoring settings, without the token",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "settings monitoring get",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/moves": {
+      "get": {
+        "operationId": "moves.list",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MovesList"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "List moves of spaces between storage locations",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "moves list",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/replicas": {
+      "get": {
+        "operationId": "replicas.list",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplicasOverview"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "List replica policies and what is running",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "replicas list",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/replicas/{id}/promote": {
+      "get": {
+        "operationId": "replicas.promote-preview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "target",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Preflight"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Tell what promoting a replica would do",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/s3": {
+      "get": {
+        "operationId": "settings.s3.get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Config"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Get the settings of the S3 service",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "settings s3 get",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/settings": {
+      "get": {
+        "operationId": "settings.get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemInfo"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Get the site settings",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "settings get",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/sftp": {
+      "get": {
+        "operationId": "settings.sftp.get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SftpInfo"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Get the settings of the SFTP service",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "settings sftp get",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/sso": {
+      "get": {
+        "operationId": "settings.sso.get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Get the single sign-on settings, without client secrets",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "settings sso get",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/storage": {
+      "get": {
+        "operationId": "storage.list",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LocationInfo"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "List storage locations, without their credentials",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "storage list",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/storage/{id}/browse": {
+      "get": {
+        "operationId": "storage.objects.list",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "description": "Continue after the item with this name (the `next` of the page before)",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "format": "uint",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "path",
+            "required": false,
+            "schema": {
+              "default": "",
+              "description": "The folder (\"\" for the top), parts with '/' between them",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "List the objects kept on a storage location",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "storage objects list",
+        "x-thirtyfile-level": "approval",
+        "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/storage/{id}/spaces": {
+      "get": {
+        "operationId": "storage.spaces.list",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LocationSpace"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "List the spaces kept on a storage location",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "storage spaces list",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/storage/{id}/unused": {
+      "get": {
+        "operationId": "storage.unused.get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/UnusedSearch"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Get the search for unused objects on a storage location",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "storage unused get",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/usage": {
+      "get": {
+        "operationId": "usage.get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageOverview"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Get how much storage is used, and by whom",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "usage get",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/usage/history": {
+      "get": {
+        "operationId": "usage.history.list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "location",
+            "required": false,
+            "schema": {
+              "default": "",
+              "description": "A location's id; blank for all of them together",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "range",
+            "required": false,
+            "schema": {
+              "description": "\"6h\", \"2d\", \"30d\" or \"1y\"",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "work",
+            "required": false,
+            "schema": {
+              "description": "\"foreground\" (default), \"background\", \"probe\" or \"all\"",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/History"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "List storage use over time",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "usage history list",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/users": {
+      "get": {
+        "operationId": "users.list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "description": "Paging: only accounts with an id above this one",
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "description": "Page size; without it every account is returned (the group editor picks members from all of them)",
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": null,
+              "description": "Only accounts whose username, display name or an email address (their own, or a linked sign-in's) contains this\n(letter case ignored)",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/UserRow"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "List the accounts",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "users list",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/users/{id}/guest-conversion": {
+      "get": {
+        "operationId": "users.update-preview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversionPreview"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Tell what turning a guest into a member would change",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/admin/users/{id}/sessions": {
+      "get": {
+        "operationId": "users.sessions.list",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Device"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "List the devices an account is signed in on",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": [
+            "id"
+          ]
+        },
+        "x-thirtyfile-command": "users sessions list",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.read",
         "x-thirtyfile-stability": "beta"
       }
     },
@@ -4953,6 +11476,261 @@
         "x-thirtyfile-command": "jobs get",
         "x-thirtyfile-level": "direct",
         "x-thirtyfile-permission": "any",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/login-log": {
+      "get": {
+        "operationId": "logs.sign-ins.list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "event",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "ip",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "user",
+            "required": false,
+            "schema": {
+              "description": "Username (partial match)",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "user_id",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": true
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "List sign-ins",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "logs sign-ins list",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.read",
+        "x-thirtyfile-stability": "beta"
+      }
+    },
+    "/api/login-log/export": {
+      "get": {
+        "operationId": "logs.sign-ins.export",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "event",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "ip",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "user",
+            "required": false,
+            "schema": {
+              "description": "Username (partial match)",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "user_id",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LoginRow"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Export sign-ins",
+        "x-thirtyfile-arguments": {
+          "destructive": false,
+          "items": [],
+          "newItem": null,
+          "positional": []
+        },
+        "x-thirtyfile-command": "logs sign-ins export",
+        "x-thirtyfile-level": "direct",
+        "x-thirtyfile-permission": "admin.read",
         "x-thirtyfile-stability": "beta"
       }
     },

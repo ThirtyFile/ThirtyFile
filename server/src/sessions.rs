@@ -20,6 +20,7 @@ use crate::{
 };
 
 #[derive(Debug, Serialize, sqlx::FromRow)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Device {
     id: String,
     user_agent: String,

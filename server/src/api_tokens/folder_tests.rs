@@ -523,8 +523,59 @@ fn cases(w: &World, id: &str) -> Option<Vec<Case>> {
             get(format!("/api/nodes/{f}/position?item={i}"), Done),
         ],
         "files.select" => vec![with("POST", format!("/api/nodes/{of}/select"), json!({}), Refused), with("POST", format!("/api/nodes/{f}/select"), json!({}), Done)],
+        // Reading the Control panel (#757): never with a token limited to a folder, which can't hold admin.read either
+        "settings.get"
+        | "settings.email.get"
+        | "settings.sso.get"
+        | "settings.directory.get"
+        | "settings.monitoring.get"
+        | "settings.sftp.get"
+        | "settings.s3.get"
+        | "settings.ftp.get"
+        | "dashboard.get"
+        | "usage.get"
+        | "usage.history.list"
+        | "users.list"
+        | "users.update-preview"
+        | "users.sessions.list"
+        | "groups.list"
+        | "spaces.all.list"
+        | "access-review.get"
+        | "holds.list"
+        | "holds.items.list"
+        | "content-search.get"
+        | "alerts.get"
+        | "webhooks.list"
+        | "logs.sign-ins.list"
+        | "logs.sign-ins.export"
+        | "logs.errors.list"
+        | "logs.errors.export"
+        | "logs.settings.get"
+        | "logs.archive.download"
+        | "storage.list"
+        | "storage.spaces.list"
+        | "storage.objects.list"
+        | "storage.unused.get"
+        | "moves.list"
+        | "backups.list"
+        | "backups.copies.create-preview"
+        | "backups.policies.next-runs"
+        | "backups.snapshots.browse"
+        | "backups.snapshots.restore-preview"
+        | "backups.database.get"
+        | "backups.database.list"
+        | "replicas.list"
+        | "replicas.promote-preview" => vec![control_panel(id)],
         _ => return None,
     })
+}
+
+/// A request of an operation of the Control panel, with something in place of each parameter
+fn control_panel(id: &str) -> Case {
+    let o = OPERATIONS.iter().find(|o| o.id == id).expect("an operation");
+    let parts: Vec<&str> = o.path.split('/').map(|p| if p.starts_with('{') { "x" } else { p }).collect();
+    let uri = format!("/api{}", parts.join("/"));
+    if o.method == "GET" { get(uri, Refused) } else { with(o.method, uri, json!({}), Refused) }
 }
 
 #[tokio::test]

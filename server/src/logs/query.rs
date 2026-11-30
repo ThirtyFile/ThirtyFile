@@ -249,6 +249,7 @@ pub(crate) async fn query_access(st: &AppState, q: &AccessQuery, owner_id: Optio
 // ───────────── Sign-in log ─────────────
 
 #[derive(Serialize, sqlx::FromRow)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct LoginRow {
     pub(super) id: i64,
     pub(super) at: i64,
@@ -261,6 +262,7 @@ pub struct LoginRow {
 }
 
 #[derive(Deserialize, Default)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct LoginQuery {
     pub(super) user_id: Option<i64>,
     /// Username (partial match)

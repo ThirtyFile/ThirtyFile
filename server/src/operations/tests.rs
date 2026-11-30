@@ -140,7 +140,9 @@ fn ids_name_one_operation_each_and_commands_do_not_run_into_each_other() {
     let ids: HashSet<&str> = OPERATIONS.iter().map(|o| o.id).collect();
     assert_eq!(ids.len(), OPERATIONS.len(), "two operations have the same id");
     for o in OPERATIONS {
-        assert!(o.id.split('.').all(|w| !w.is_empty() && w.chars().all(|c| c.is_ascii_lowercase() || c == '-')), "{}", o.id);
+        // (words as a command line takes them: lower case, digits after the first letter as in s3, and -)
+        let word = |w: &str| w.starts_with(|c: char| c.is_ascii_lowercase()) && w.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
+        assert!(o.id.split('.').all(word), "{}", o.id);
         assert!(!o.summary.is_empty() && !o.summary.ends_with('.'), "{}", o.id);
         if o.kind == Kind::Command {
             let group = format!("{}.", o.id);
@@ -153,14 +155,18 @@ fn ids_name_one_operation_each_and_commands_do_not_run_into_each_other() {
         }
         // Reading with GET never needs more than permission to read
         if o.method == "GET" {
-            assert!(matches!(o.permission, Permission::Any | Permission::FilesRead | Permission::SharesRead), "{}", o.id);
+            assert!(matches!(o.permission, Permission::Any | Permission::FilesRead | Permission::SharesRead | Permission::AdminRead), "{}", o.id);
+        }
+        // Reading the Control panel changes nothing: what it covers besides GET only tells what a change would do
+        if o.permission == Permission::AdminRead && o.method != "GET" {
+            assert!(o.id.ends_with("-preview") || o.id.ends_with(".next-runs"), "{}", o.id);
         }
         // Deleting for good is for a person to agree to; so is sharing, but turning a link off
         if o.permission == Permission::FilesPurge {
             assert_eq!(o.level, Level::Approval, "{}", o.id);
         }
         if o.level == Level::Approval {
-            assert!(matches!(o.permission, Permission::FilesPurge | Permission::SharesManage | Permission::AccessManage), "{}", o.id);
+            assert!(matches!(o.permission, Permission::FilesPurge | Permission::SharesManage | Permission::AccessManage | Permission::AdminRead), "{}", o.id);
         }
     }
 }
@@ -209,7 +215,7 @@ async fn head_is_the_get_operation_and_the_spec_needs_a_sign_in() {
     let token = token(&env, &app).await;
     assert_eq!(find(&Method::HEAD, "/files/{id}/content").unwrap().id, "files.download");
     assert_eq!(find(&Method::HEAD, "/uploads/{id}").unwrap().id, "files.uploads.head");
-    assert!(find(&Method::HEAD, "/admin/users").is_none());
+    assert!(find(&Method::HEAD, "/admin/holds/{id}/export").is_none());
     assert_eq!(send(&app, "HEAD", "/api/drives", Some(&token)).await, StatusCode::OK);
 
     assert_eq!(send(&app, "GET", "/api/spec", None).await, StatusCode::UNAUTHORIZED);

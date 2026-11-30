@@ -23,6 +23,8 @@ pub async fn load(st: &AppState) -> AppResult<Config> {
 }
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "FtpInfo"))]
 pub struct Info {
     #[serde(flatten)]
     pub config: Config,

@@ -60,6 +60,7 @@ use crate::{
 
 /// A space in a snapshot, as listed without reading its manifest
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct SpaceInfo {
     pub id: String,
     pub name: String,

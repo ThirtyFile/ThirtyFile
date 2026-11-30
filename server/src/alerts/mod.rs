@@ -44,6 +44,8 @@ pub(crate) const MIN_SECRET: usize = 16;
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 #[serde(default)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "AlertsConfig"))]
 pub struct Config {
     /// Send emails to the administrators with an address
     pub email: bool,
@@ -139,6 +141,8 @@ struct Recent {
 }
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(rename = "AlertsInfo"))]
 pub struct Info {
     #[serde(flatten)]
     config: Config,

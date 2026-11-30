@@ -177,11 +177,16 @@ async fn signed_in(st: &AppState, operation: &crate::operations::Operation, id: 
     if !allowed.permits(operation.permission) {
         return Err(lacks(operation.permission));
     }
-    if allowed.folder.is_some() && ACCOUNT_WIDE.contains(&operation.id) {
+    // (administration reaches the whole server: a token for it is never limited to a folder, api_tokens.rs)
+    if allowed.folder.is_some() && (ACCOUNT_WIDE.contains(&operation.id) || operation.permission.admin()) {
         return Err(outside_folder());
     }
     let mut conn = st.db.acquire().await?;
     let mut user = auth::user_by_id(st, &mut conn, row.user_id).await?.ok_or_else(AppError::unauthorized)?;
+    // A token for administration stops, for everything, once the account is no longer an administrator (#751)
+    if allowed.permissions.iter().any(|p| p.admin()) && !user.is_admin() {
+        return Err(AppError::new(StatusCode::UNAUTHORIZED, "The account of this API token is no longer an administrator").with_code("token_not_admin"));
+    }
     // The folder has to be one the account can still open: deleted, in the trash, or out of its reach, the token stops
     if let Some(folder) = &allowed.folder {
         let open = crate::tree::folder_for(&mut conn, &user, folder, crate::tree::Need::Read).await;

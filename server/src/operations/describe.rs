@@ -13,7 +13,11 @@ use axum::{
 use schemars::{JsonSchema, SchemaGenerator, generate::SchemaSettings};
 use serde_json::{Value, json};
 
-use crate::{auth::User, error::AppResult, state::AppState};
+use crate::{
+    auth::{Admin, User},
+    error::AppResult,
+    state::AppState,
+};
 
 /// Where the schemas of named types are in the document
 pub const SCHEMAS: &str = "#/components/schemas/";
@@ -87,6 +91,7 @@ pub trait Part {
 
 impl Part for State<AppState> {}
 impl Part for User {}
+impl Part for Admin {}
 impl Part for HeaderMap {}
 impl Part for axum::extract::ConnectInfo<std::net::SocketAddr> {}
 
@@ -156,6 +161,12 @@ impl Returns for AppResult<StatusCode> {
 }
 
 impl<T: JsonSchema> Returns for AppResult<Json<T>> {
+    fn describe(schemas: &mut Schemas) -> Answer {
+        Answer::Json(schemas.answered.subschema_for::<T>().to_value())
+    }
+}
+
+impl<T: JsonSchema> Returns for Json<T> {
     fn describe(schemas: &mut Schemas) -> Answer {
         Answer::Json(schemas.answered.subschema_for::<T>().to_value())
     }

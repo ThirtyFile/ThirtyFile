@@ -20,6 +20,7 @@ const WRITE: &[&str] = &["files.read", "files.write"];
 const TRASH: &[&str] = &["files.read", "files.write", "files.trash"];
 const PURGE: &[&str] = &["files.read", "files.write", "files.trash", "files.purge"];
 const SHARE: &[&str] = &["files.read", "files.write", "files.trash", "shares.read", "shares.manage", "access.manage"];
+const VIEW_ADMIN: &[&str] = &["files.read", "admin.read"];
 
 fn addr() -> ConnectInfo<SocketAddr> {
     ConnectInfo("203.0.113.9:5000".parse().unwrap())
@@ -111,7 +112,7 @@ async fn each_permission_opens_its_operations_and_no_others() {
     let admin = env.admin().await;
     let app = router(env.st.clone());
     let mut refusals = 0;
-    for granted in [READ, WRITE, TRASH, PURGE, SHARE] {
+    for granted in [READ, WRITE, TRASH, PURGE, SHARE, VIEW_ADMIN] {
         let (token, _) = token(&env, &admin, granted).await;
         for o in OPERATIONS {
             // (answered without signing in at all; and the token stopping itself comes last)
@@ -163,9 +164,10 @@ async fn a_token_signs_in_nothing_but_the_api_operations() {
         assert_eq!(send(&app, "PROPFIND", "/dav/", authorization, None).await.0, StatusCode::UNAUTHORIZED);
         assert_eq!(send(&app, "GET", "/dav/My%20files/", authorization, None).await.0, StatusCode::UNAUTHORIZED);
     }
-    // The account, administration and tokens themselves stay for a browser
+    // The account, changing the Control panel and tokens themselves stay for a browser
     for (method, uri) in [
-        ("GET", "/api/admin/users"),
+        ("PATCH", "/api/admin/users/1"),
+        ("PUT", "/api/admin/email"),
         ("GET", "/api/auth/api-tokens"),
         ("POST", "/api/auth/api-tokens"),
         ("POST", "/api/auth/app-passwords"),

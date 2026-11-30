@@ -60,6 +60,8 @@ pub enum Permission {
     SharesManage,
     /// Give and take away access, restrict folders
     AccessManage,
+    /// Read the Control panel: settings, accounts, logs, usage, storage, backups (administrators only, #757)
+    AdminRead,
 }
 
 impl Permission {
@@ -74,9 +76,10 @@ impl Permission {
             Permission::SharesRead => "shares.read",
             Permission::SharesManage => "shares.manage",
             Permission::AccessManage => "access.manage",
+            Permission::AdminRead => "admin.read",
         }
     }
-    pub const ALL: [Permission; 7] = [
+    pub const ALL: [Permission; 8] = [
         Permission::FilesRead,
         Permission::FilesWrite,
         Permission::FilesTrash,
@@ -84,6 +87,7 @@ impl Permission {
         Permission::SharesRead,
         Permission::SharesManage,
         Permission::AccessManage,
+        Permission::AdminRead,
     ];
     pub fn parse(name: &str) -> Option<Permission> {
         Permission::ALL.into_iter().find(|p| p.name() == name)
@@ -92,15 +96,21 @@ impl Permission {
     pub fn needs(self) -> Option<Permission> {
         match self {
             Permission::Any | Permission::FilesRead => None,
-            Permission::FilesWrite | Permission::SharesRead => Some(Permission::FilesRead),
+            Permission::FilesWrite | Permission::SharesRead | Permission::AdminRead => Some(Permission::FilesRead),
             Permission::FilesTrash => Some(Permission::FilesWrite),
             Permission::FilesPurge => Some(Permission::FilesTrash),
             Permission::SharesManage | Permission::AccessManage => Some(Permission::SharesRead),
         }
     }
-    /// About sharing: app passwords, which only tell reading from changing files, never reach these
-    pub fn sharing(self) -> bool {
-        matches!(self, Permission::SharesRead | Permission::SharesManage | Permission::AccessManage)
+    /// About files (or needing nothing): the only operations app passwords, which tell reading from changing files and
+    /// nothing else, reach. Sharing and administration are for API tokens with a permission for them
+    pub fn files(self) -> bool {
+        matches!(self, Permission::Any | Permission::FilesRead | Permission::FilesWrite | Permission::FilesTrash | Permission::FilesPurge)
+    }
+    /// Administration: only an administrator's token can have it, never limited to a folder, for at most 90 days, and
+    /// it stops working when the account is no longer an administrator (api_tokens.rs, auth/api_tokens.rs)
+    pub fn admin(self) -> bool {
+        matches!(self, Permission::AdminRead)
     }
 }
 
