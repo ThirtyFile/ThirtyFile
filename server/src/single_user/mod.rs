@@ -19,6 +19,7 @@
 //! The data folder belongs to one mode: single-user data can't be started as a normal server, and a normal server's
 //! data can't be started in single-user mode, so nobody gets in without signing in by mistake.
 
+pub mod links;
 pub mod mounts;
 
 use std::path::Path;
@@ -51,12 +52,20 @@ pub struct Memory {
     allowed_hosts: Vec<String>,
     /// Trash and earlier versions are kept (`THIRTYFILE_KEEP_HISTORY`): when not, deleting is permanent
     pub keep_history: bool,
+    /// Folders outside the folders of `THIRTYFILE_FILES` that links may lead to (`THIRTYFILE_LINK_TARGETS`, links.rs)
+    pub link_targets: Vec<std::path::PathBuf>,
 }
 
 impl Memory {
     pub fn new(local: Local, allowed_hosts: &str, keep_history: bool) -> Memory {
         let allowed_hosts = allowed_hosts.split(',').map(|h| h.trim().trim_matches(['[', ']']).to_ascii_lowercase()).filter(|h| !h.is_empty()).collect();
-        Memory { user_id: local.user_id, roots: local.roots, allowed_hosts, keep_history }
+        Memory { user_id: local.user_id, roots: local.roots, allowed_hosts, keep_history, link_targets: Vec::new() }
+    }
+
+    /// With the folders links may lead to (links.rs)
+    pub fn with_link_targets(mut self, targets: Vec<std::path::PathBuf>) -> Memory {
+        self.link_targets = targets;
+        self
     }
 }
 
@@ -696,6 +705,45 @@ mod tests {
         let (_, trash) = call(&app, Method::GET, "/api/trash", &[], None).await;
         assert_eq!(trash.as_array().map(Vec::len).unwrap_or_else(|| trash["items"].as_array().unwrap().len()), 0, "{trash}");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A link to a folder in a folder THIRTYFILE_LINK_TARGETS allows opens as a space of its own, which isn't listed
+    /// with the others; a link to anywhere else is still only named as left out
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn links_to_allowed_folders_open_as_spaces_of_their_own() {
+        let base = std::env::temp_dir().join(format!("thirtyfile-linktargets-{}", crate::util::new_id()));
+        let (home, opt) = (base.join("home"), base.join("opt"));
+        std::fs::create_dir_all(home.join(".agents/skills")).unwrap();
+        std::fs::create_dir_all(opt.join("pdf")).unwrap();
+        crate::testutil::write_old(&opt.join("pdf/SKILL.md"), b"skill");
+        std::fs::create_dir_all(base.join("elsewhere")).unwrap();
+        std::os::unix::fs::symlink(opt.join("pdf"), home.join(".agents/skills/pdf")).unwrap();
+        std::os::unix::fs::symlink(base.join("elsewhere"), home.join(".agents/skills/other")).unwrap();
+        let env = crate::testutil::single_user_env_linking(&home, vec![std::fs::canonicalize(&opt).unwrap()]).await;
+        let app = crate::app::routes::router(env.st.clone());
+        let (_, me) = call(&app, Method::GET, "/api/auth/me", &[], None).await;
+        let root = me["root_id"].as_str().unwrap().to_string();
+        crate::folders::scan(&env.st, &env.drive_of(&root).await).await.unwrap();
+        let (agents, _) = env.node_at(&env.drive_of(&root).await, ".agents/skills").await.unwrap();
+        let (status, body) = call(&app, Method::GET, &format!("/api/nodes/{agents}/shortcuts"), &[], None).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["left_out"], serde_json::json!([{ "name": "other", "reason": "link" }]), "{body}");
+        let pdf = &body["shortcuts"][0];
+        assert_eq!((pdf["name"].as_str(), pdf["kind"].as_str(), pdf["via"].as_str()), (Some("pdf"), Some("folder"), Some("link")), "{body}");
+        // The space shows the folder, and is marked as reached through links (the lists leave it out)
+        let target = pdf["target_id"].as_str().unwrap().to_string();
+        crate::folders::scan(&env.st, &env.drive_of(&target).await).await.unwrap();
+        let (_, listed) = call(&app, Method::GET, &format!("/api/nodes/{target}/children"), &[], None).await;
+        let names: Vec<&str> = listed.as_array().unwrap().iter().filter_map(|n| n["name"].as_str()).collect();
+        assert_eq!(names, ["SKILL.md"], "{listed}");
+        let (_, drives) = call(&app, Method::GET, "/api/drives", &[], None).await;
+        let shown = drives.as_array().unwrap().iter().find(|d| d["root_id"] == target.as_str()).unwrap();
+        assert_eq!(shown["linked"], true, "{shown}");
+        // Listed again: the same space
+        let (_, again) = call(&app, Method::GET, &format!("/api/nodes/{agents}/shortcuts"), &[], None).await;
+        assert_eq!(again["shortcuts"][0]["target_id"], target.as_str());
+        let _ = std::fs::remove_dir_all(&base);
     }
 
     fn files_folder() -> std::path::PathBuf {

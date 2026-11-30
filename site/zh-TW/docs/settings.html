@@ -121,6 +121,7 @@
             <tr><td><code>THIRTYFILE_STORAGE</code></td><td><code>/storage</code></td><td>內建儲存位置的資料夾，與 <code>THIRTYFILE_DATA</code> 一樣由映像設定。獨立伺服器程式使用資料目錄內的 <code>blobs</code></td></tr>
             <tr><td><code>THIRTYFILE_FOLDER_STATE</code></td><td></td><td>把顯示所選資料夾的資料夾空間的資源回收筒、舊版本、日誌和標記檔，放在這個資料夾，而不是它們自己裡面。必須和那些資料夾在同一顆磁碟、同一個掛載上，見<a href="storage.html#folder-state">儲存位置</a></td></tr>
             <tr><td><code>THIRTYFILE_KEEP_HISTORY</code></td><td><code>true</code></td><td>僅限單一使用者模式：設為 <code>false</code> 時不保留資源回收筒和舊版本，刪除就是永久刪除，<code>THIRTYFILE_FOLDER_STATE</code> 在另一個掛載上的資料夾也仍可寫入，見<a href="single-user.html#no-history">單一使用者模式</a></td></tr>
+            <tr><td><code>THIRTYFILE_LINK_TARGETS</code></td><td></td><td>僅限單一使用者模式：在 <code>THIRTYFILE_FILES</code> 之外、符號連結可以通往的資料夾，以逗號分隔的完整路徑；指向其中資料夾的連結可以開啟它，見<a href="single-user.html#mounts">單一使用者模式</a></td></tr>
           </tbody>
         </table></div>
         <p>開關設定接受 <code>true</code> 和 <code>false</code>（也接受 <code>1</code>/<code>0</code>、<code>yes</code>/<code>no</code> 和 <code>on</code>/<code>off</code>，不區分大小寫）。在 <code>compose.yaml</code> 中加引號（<code>"true"</code>），否則 YAML 會將其解析為其他類型。</p>

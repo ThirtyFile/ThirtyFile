@@ -8,7 +8,8 @@
 //! - a file counts as changed when its size or modification time changed; contents are never read while scanning;
 //! - files changed within the last few seconds are left for the next scan (they may still be being written);
 //! - temporary files of office programs and operating systems are ignored; names that aren't valid text, symbolic
-//!   links and other file systems mounted inside are skipped and listed in the scan report.
+//!   links and other file systems mounted on folders inside are skipped and listed in the scan report (a single file
+//!   mounted inside is a file like the others).
 
 use std::{
     collections::{HashMap, HashSet},
@@ -404,10 +405,14 @@ fn mounted_inside(dev: i64, root_dev: i64, mounts: impl FnOnce() -> Option<(u64,
     dev != root_dev && mounts().is_none_or(|(root, item)| root != item)
 }
 
-/// Whether the folder or file at `item` (not followed if it is a link) is on another file system mounted inside the
-/// space whose opened folder is `root` (`mounted_inside`); what can't be looked at isn't
+/// Whether the folder at `item` (not followed if it is a link) is on another file system mounted inside the space whose
+/// opened folder is `root` (`mounted_inside`). Only a folder is: a single file mounted inside (a configuration file
+/// bound into a container, say) is a file of the folder like the others, and what can't be looked at isn't.
 pub(crate) fn another_file_system(root: &Path, item: &Path) -> bool {
     let (Ok(root_meta), Ok(item_meta)) = (std::fs::metadata(root), std::fs::symlink_metadata(item)) else { return false };
+    if !item_meta.is_dir() {
+        return false;
+    }
     #[cfg(target_os = "linux")]
     let mounts = || Some((mount_id(root, 0)?, mount_id(item, libc::AT_SYMLINK_NOFOLLOW)?));
     #[cfg(not(target_os = "linux"))]
@@ -482,7 +487,8 @@ fn walk_each(
             let mounts = || Some((root_mount?, mount_id(&path, libc::AT_SYMLINK_NOFOLLOW)?));
             #[cfg(not(target_os = "linux"))]
             let mounts = || None;
-            if mounted_inside(dev, root_dev, mounts) {
+            // Only a folder is another file system's: a single file mounted inside is one of the folder's files
+            if meta.is_dir() && mounted_inside(dev, root_dev, mounts) {
                 report.skip(format!("{rel}: another file system mounted inside"));
                 continue;
             }

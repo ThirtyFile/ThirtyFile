@@ -171,7 +171,11 @@ pub async fn shortcuts(State(st): State<AppState>, user: User, UrlPath(id): UrlP
                 .ok_or(LeftOutReason::Mount),
             Found::Link(target) => {
                 match spaces.iter().find_map(|(drive, root_id, p)| target.strip_prefix(p).ok().map(|below| (drive, root_id, below.to_path_buf()))) {
-                    None => Err(LeftOutReason::Link),
+                    // A folder that THIRTYFILE_LINK_TARGETS allows opens as a space of its own (single_user/links.rs)
+                    None => crate::single_user::links::space_for(&st, &target)
+                        .await?
+                        .map(|root| (ShortcutKind::Folder, root, ShortcutVia::Link))
+                        .ok_or(LeftOutReason::Link),
                     Some((_, root_id, below)) if below.as_os_str().is_empty() => Ok((ShortcutKind::Folder, root_id.clone(), ShortcutVia::Link)),
                     Some((drive, _, below)) => {
                         let rel: Vec<&str> = below.iter().filter_map(|c| c.to_str()).collect();
