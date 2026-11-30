@@ -190,9 +190,9 @@ fn own() -> Vec<(Vec<&'static str>, Command)> {
         (
             vec!["files", "upload"],
             Command::new("upload")
-                .about("Upload files into a folder")
-                .override_usage("tfile files upload <FILE>... <FOLDER> [OPTIONS]")
-                .arg(Arg::new("arguments").value_name("ARGUMENTS").num_args(0..).help("<FILE>... <FOLDER>")),
+                .about("Upload files or folders into a folder; run it again to go on after it stopped")
+                .override_usage("tfile files upload <FILE or FOLDER>... <FOLDER> [OPTIONS]")
+                .arg(Arg::new("arguments").value_name("ARGUMENTS").num_args(0..).help("<FILE or FOLDER>... <FOLDER>")),
         ),
     ]
 }

@@ -66,13 +66,20 @@ async fn start_with(single_user: bool) -> Server {
     server
 }
 
+/// The administrator signed in as in the browser: their session cookie
+async fn sign_in(server: &Server) -> String {
+    let body = json!({ "username": "admin", "password": server.password }).to_string();
+    let signed =
+        reqwest::Client::new().post(format!("{}/api/auth/login", server.address)).header("content-type", "application/json").body(body).send().await.unwrap();
+    assert!(signed.status().is_success(), "{}", signed.status());
+    signed.headers()["set-cookie"].to_str().unwrap().split(';').next().unwrap().to_string()
+}
+
 /// An API token of the administrator, made as the web interface makes one
 async fn token(server: &Server, permissions: &[&str]) -> String {
     let http = reqwest::Client::new();
     let post = |path: &str, body: Value| http.post(format!("{}{path}", server.address)).header("content-type", "application/json").body(body.to_string());
-    let signed = post("/api/auth/login", json!({ "username": "admin", "password": server.password })).send().await.unwrap();
-    assert!(signed.status().is_success(), "{}", signed.status());
-    let cookie = signed.headers()["set-cookie"].to_str().unwrap().split(';').next().unwrap().to_string();
+    let cookie = sign_in(server).await;
     let body = json!({ "name": "tfile test", "permissions": permissions, "password": server.password });
     let made = post("/api/auth/api-tokens", body).header("cookie", cookie).send().await.unwrap();
     assert!(made.status().is_success(), "{}", made.status());
@@ -268,6 +275,74 @@ async fn files_are_worked_with_from_the_command_line() {
     t.run(&["auth", "logout", "--quiet"]).ok();
     t.run(&["files", "list"]).fails(3, "not_signed_in");
     assert!(!std::fs::read_to_string(t.config.join("config.json")).unwrap().contains(&full));
+}
+
+/// Sets how much the administrator's own space may hold (0: no limit)
+async fn set_quota(server: &Server, bytes: i64) {
+    let http = reqwest::Client::new();
+    let cookie = sign_in(server).await;
+    let me = http.get(format!("{}/api/auth/me", server.address)).header("cookie", &cookie).send().await.unwrap().bytes().await.unwrap();
+    let me: Value = serde_json::from_slice(&me).unwrap();
+    let id = me["id"].as_i64().unwrap_or_else(|| panic!("no id: {me}"));
+    let changed = http
+        .patch(format!("{}/api/admin/users/{id}", server.address))
+        .header("cookie", &cookie)
+        .header("content-type", "application/json")
+        .body(json!({ "quota_bytes": bytes }).to_string())
+        .send()
+        .await
+        .unwrap();
+    assert!(changed.status().is_success(), "{}", changed.status());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_folder_is_uploaded_and_a_stopped_upload_goes_on() {
+    let server = start().await;
+    let here = server.folder.join("work");
+    std::fs::create_dir_all(here.join("Project/sub")).unwrap();
+    std::fs::create_dir_all(here.join("Project/empty")).unwrap();
+    std::fs::write(here.join("Project/a.txt"), "first file").unwrap();
+    std::fs::write(here.join("Project/sub/b.bin"), vec![7u8; 4000]).unwrap();
+    #[cfg(unix)]
+    std::os::unix::fs::symlink("a.txt", here.join("Project/link.txt")).unwrap();
+    let t = Tfile {
+        config: server.folder.join("config"),
+        here: here.clone(),
+        env: vec![("THIRTYFILE_URL", server.address.clone()), ("THIRTYFILE_TOKEN", token(&server, &["files.read", "files.write"]).await)],
+    };
+
+    // A dry run lists what would go, and what is left out
+    let dry = t.run(&["files", "upload", "Project", ".", "--dry-run"]).ok();
+    let planned: Vec<&str> = dry["files"].as_array().unwrap().iter().map(|f| f["path"].as_str().unwrap()).collect();
+    assert_eq!(planned, ["Project/a.txt", "Project/sub/b.bin"]);
+    #[cfg(unix)]
+    assert_eq!(dry["skipped"], json!(["Project/link.txt"]));
+
+    // The second file doesn't fit: the first is there, and the command says how to go on
+    set_quota(&server, 1000).await;
+    let stopped = t.run(&["files", "upload", "Project", "."]);
+    assert_eq!(stopped.code, 9, "{}", stopped.err);
+    assert!(stopped.err.contains("Run the same command again"), "{}", stopped.err);
+    let first: Value = serde_json::from_str(&stopped.out).unwrap();
+    let first_id = first["items"][0]["id"].as_str().unwrap().to_string();
+    assert_eq!(first["items"][0]["path"], "Project/a.txt");
+
+    // Running it again sends only what is missing, into the same folders, without finding its own files in the way
+    set_quota(&server, 0).await;
+    let done = t.run(&["files", "upload", "Project", "."]).ok();
+    let items = done["items"].as_array().unwrap();
+    assert_eq!(items.len(), 2);
+    assert_eq!(items[0]["id"], first_id.as_str(), "the first file wasn't sent twice");
+    assert_eq!(names(&t.run(&["files", "list", "Project"]).ok()), ["sub", "a.txt"]);
+    assert_eq!(names(&t.run(&["files", "list", "Project/sub"]).ok()), ["b.bin"]);
+    assert_eq!(t.run(&["files", "download", "Project/a.txt", "-o", "-"]).out, "first file");
+    assert!(std::fs::read_dir(t.config.join("uploads")).map_or(true, |mut d| d.next().is_none()), "nothing is left to go on with");
+
+    // Done: the same command again finds the folder taken
+    t.run(&["files", "upload", "Project", "."]).fails(6, "conflict");
+    let kept = t.run(&["files", "upload", "Project", ".", "--on-conflict", "keep"]).ok();
+    assert_eq!(kept["items"].as_array().unwrap().len(), 2);
+    assert_eq!(names(&t.run(&["files", "list", "Project/sub"]).ok()).len(), 2, "kept both: {}", kept);
 }
 
 #[tokio::test(flavor = "multi_thread")]

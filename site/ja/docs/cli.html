@@ -130,6 +130,7 @@ tfile files move --help</code></pre><p>よく使う操作：</p><pre><code>tfile
 tfile files search invoice --ext pdf
 tfile files download Reports/q3.pdf --output q3.pdf
 tfile files upload q3.pdf summary.md Reports
+tfile files upload ./photos Reports
 tfile files folders create "Reports/2026"
 tfile files move Reports/q3.pdf Archive
 tfile files rename id:4f2c… "q3 final.pdf"
@@ -141,7 +142,7 @@ tfile trash restore id:4f2c…
 tfile files text get Reports/q3.docx</code></pre><ul>
   <li><code>files text get</code> は、管理者がファイル内の検索をオンにしている場合に、文書から読み取ったテキストを返します。エージェントはファイルをダウンロードして開かずに内容を読めます。</li>
   <li><code>files download</code> はフォルダーを ZIP ファイルとして保存します。</li>
-  <li><code>files upload</code> で送れるのはファイルだけで、フォルダーはまだ送れません。接続が切れても、同じ実行の中で再開します。</li>
+  <li><code>files upload</code> はファイルもフォルダーも送れます。フォルダーは中身ごと送られます（リンクと空のフォルダーは除きます）。接続が切れると自動で続きを送ります。コマンドが止まったときは、同じコマンドをもう一度実行してください。届いた分は二度送られません。ファイルが変わっていなければ、1 週間はこうして続けられます。</li>
   <li>コマンドはサーバーの API の説明から作られ、サインイン時に保存されます。サーバーの更新後は <code>tfile auth whoami</code> で新しいコマンドを取得します。</li>
 </ul>
 <h2 id="safety">安全に変更する</h2>
