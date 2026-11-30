@@ -96,7 +96,7 @@
   <li>Make an <a href="account.html#api-tokens">API token</a> for each agent, with a name that says which it is.</li>
   <li>Choose the least access that does the job: start with <strong>Read files only</strong>.</li>
   <li>Choose a short life, and remove the token when the work is done.</li>
-  <li>An agent that reports on the server, for an administrator, can have <strong>View administration</strong>: it reads the Control panel and changes nothing. Give it to no agent that doesn't need it.</li>
+  <li>An agent that reports on the server, for an administrator, can have <strong>View administration</strong>: it reads the Control panel and changes nothing. One that administers the server can have <strong>Administer</strong>: what can't be undone waits for your approval, and what hands over an account, opens a service or carries a password stays for you in the browser. Give neither to an agent that doesn't need it.</li>
   <li>To keep an agent to some files, limit its token to one folder when you make it (<strong>Folder</strong>): it then can't see or change anything outside that folder.</li>
 </ul>
 <h2 id="setup">Set it up</h2>
@@ -134,7 +134,7 @@ tfile files move --help</code></pre>
 <h2 id="protection">What protects you</h2>
 <ul>
   <li>The server checks every request against the token's access and your account's, whatever the agent asks for.</li>
-  <li>An API token can't change your account or anything in the Control panel. An administrator's token for <strong>View administration</strong> only reads the Control panel, never with its secrets, for at most 90 days, and stops when the account is no longer an administrator. Sharing and deleting for good wait for your approval in the browser, every time: you see what it would do and decide.</li>
+  <li>An API token can't change your account. An administrator's token for <strong>View administration</strong> only reads the Control panel, never with its secrets; one for <strong>Administer</strong> changes it, but what can't be undone waits for your approval, and what hands over an account, opens a service, carries a password or deletes records is refused: the agent is told to leave it to you, in the browser. Either lasts at most 90 days and stops when the account is no longer an administrator. Sharing, deleting for good and most changes to the Control panel wait for your approval in the browser, every time: you see what it would do and decide.</li>
   <li>The <a href="logs.html">activity log</a> ends each change with the name of the token.</li>
   <li>What was moved to the trash can be restored, and replaced content stays in <a href="files.html">earlier versions</a> for as long as the server keeps them.</li>
   <li>Removing the token stops the agent at once.</li>

@@ -1779,7 +1779,19 @@ export interface NewAppPassword {
   app_password: AppPassword;
 }
 
-export type ApiPermission = "files.read" | "files.write" | "files.trash" | "files.purge" | "shares.read" | "shares.manage" | "access.manage" | "admin.read";
+export type ApiPermission =
+  | "files.read"
+  | "files.write"
+  | "files.trash"
+  | "files.purge"
+  | "shares.read"
+  | "shares.manage"
+  | "access.manage"
+  | "admin.read"
+  | "admin.users"
+  | "admin.spaces"
+  | "admin.storage"
+  | "admin.settings";
 
 /** An API token just made: the token itself is only returned this once */
 export interface NewApiToken {
@@ -1840,7 +1852,16 @@ export interface ApprovalDetails extends Approval {
   path: string;
   parameters: unknown;
   items: ApprovalItem[];
+  /** What of the Control panel it names, by name when it was asked for */
+  subjects?: ApprovalSubject[];
   trash_items?: number;
+}
+
+/** An account, group, space, storage location, webhook, backup or replica an approval names */
+export interface ApprovalSubject {
+  kind: "account" | "group" | "space" | "storage" | "webhook" | "backup" | "replica";
+  id: string;
+  name: string;
 }
 
 /** A command line waiting to be signed in through the browser */
