@@ -144,6 +144,13 @@ async fn an_mcp_client_signs_in_with_oauth_and_works_with_the_token_it_gets() {
     let (failed, refused) = call(&app, &token, "execute", json!({ "operation": "settings.email.update", "arguments": {} })).await;
     assert!(failed && refused["error"]["code"] == "browser_only", "{refused}");
 
+    // A batch is bounded, and so is a message
+    let batch: Vec<Value> = (0..21).map(|i| json!({ "jsonrpc": "2.0", "id": i, "method": "ping" })).collect();
+    let (_, _, refused) = rpc(&app, &token, Value::Array(batch)).await;
+    assert_eq!(refused["error"]["code"], -32600, "{refused}");
+    let huge = json!({ "jsonrpc": "2.0", "id": 1, "method": "ping", "params": { "pad": "x".repeat(MAX_MESSAGE) } });
+    assert_eq!(rpc(&app, &token, huge).await.0, StatusCode::PAYLOAD_TOO_LARGE);
+
     // Removed under API tokens: the client is signed out
     let (_, _, removed) = send(&app, "DELETE", "/api/auth/token", &[("authorization", format!("Bearer {token}"))], Body::empty()).await;
     assert_eq!(removed["ok"], true);
