@@ -26,7 +26,11 @@ test("an API token does what it was given, names itself in the history, and stop
   const refused = await request.post("/api/nodes/trash", { headers, data: { ids: [id] } });
   expect(refused.status()).toBe(403);
   expect((await refused.json()).code).toBe("token_permission");
-  expect((await request.get("/api/shares", { headers })).status()).toBe(401);
+  // Share links need a sharing permission; the account's own settings stay for a browser
+  const shares = await request.get("/api/shares", { headers });
+  expect(shares.status()).toBe(403);
+  expect((await shares.json()).code).toBe("token_permission");
+  expect((await request.get("/api/auth/sessions", { headers })).status()).toBe(401);
   const history = await (await page.request.get(`/api/nodes/${id}/activity`)).json();
   // (the folder was made in the browser's session, the rename by the token)
   const entry = history.find((h: { action: string }) => h.action === "rename");
