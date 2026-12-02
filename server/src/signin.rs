@@ -103,7 +103,7 @@ async fn me_of(st: &AppState, mut user: User, headers: &HeaderMap) -> AppResult<
     let sftp_keys = crate::sftp::settings::load(st).await?.keys();
     let content_search = crate::contentsearch::enabled(&mut *st.db.acquire().await?).await?;
     let avatar_url = sqlx::query_scalar(
-        "SELECT avatar_url FROM user_identities WHERE user_id = ? AND provider = 'oidc' AND avatar_url IS NOT NULL ORDER BY last_login_at DESC LIMIT 1",
+        "SELECT avatar_url FROM user_identities WHERE user_id = ? AND provider = 'oidc' AND avatar_url != '' ORDER BY last_login_at DESC LIMIT 1",
     )
     .bind(user.id)
     .fetch_optional(&st.db)

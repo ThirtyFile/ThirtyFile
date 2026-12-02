@@ -908,6 +908,16 @@ mod tests {
         assert_eq!(location(&r), "/files/abc");
         let (source,): (String,) = sqlx::query_as("SELECT source FROM users WHERE username = 'kim@example.com'").fetch_one(&env.st.db).await.unwrap();
         assert_eq!(source, "oidc");
+        let cookie = r
+            .headers()
+            .get_all(header::SET_COOKIE)
+            .iter()
+            .map(|value| value.to_str().unwrap().split(';').next().unwrap())
+            .find(|cookie| cookie.starts_with(crate::auth::SESSION_COOKIE))
+            .unwrap();
+        let user = env.session_user(cookie).await.unwrap();
+        let Json(me) = crate::signin::me(State(env.st.clone()), user, HeaderMap::new()).await.unwrap();
+        assert_eq!(me.avatar_url, None);
         *MOCK_BASE.lock() = None;
     }
 

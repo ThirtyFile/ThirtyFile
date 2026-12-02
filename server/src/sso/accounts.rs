@@ -20,7 +20,7 @@ pub(super) async fn sync_profile(st: &AppState, user_id: i64, provider: &str, id
         .bind(now())
         .bind(ident.verified_email())
         .bind(&ident.name)
-        .bind(&ident.avatar_url)
+        .bind(ident.avatar_url.as_deref().unwrap_or_default())
         .bind(provider)
         .bind(&ident.subject)
         .execute(&mut *tx)
