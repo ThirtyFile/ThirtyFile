@@ -111,7 +111,9 @@ pub async fn start(
     ];
     if provider != "github" {
         params.push(("nonce", nonce.as_str()));
-        // Let the user choose which account to use instead of automatically reusing the one currently signed in to the browser
+    }
+    // Generic OIDC issuers can reject the optional account selection prompt.
+    if matches!(provider.as_str(), "microsoft" | "google") {
         params.push(("prompt", "select_account"));
     }
     let url = format!("{}?{}", ep.authorize, encode(&params));
@@ -158,6 +160,7 @@ pub(super) struct Identity {
     /// The email is trustworthy (verified, and not something anyone can fill in themselves)
     pub(super) email_verified: bool,
     pub(super) name: String,
+    pub(super) avatar_url: Option<String>,
 }
 
 impl Identity {

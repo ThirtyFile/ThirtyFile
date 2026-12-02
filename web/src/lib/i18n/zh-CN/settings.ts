@@ -352,6 +352,7 @@ export default {
   "Name on the sign-in button": "登录按钮上的名称",
   "e.g. Company login": "例如：公司账号登录",
   "Issuer URL": "Issuer URL",
+  "Token endpoint authentication": "令牌端点认证方式",
   "e.g. 00000000-0000-0000-0000-000000000000 or contoso.onmicrosoft.com": "例如 00000000-0000-0000-0000-000000000000 或 contoso.onmicrosoft.com",
   "Recommended: only your company's Microsoft accounts can sign in, and accounts can be matched automatically by email. If left blank, accounts from any organization can try to sign in; because other organizations can set any email, users must then sign in first and link their account manually.": "建议填写：只允许公司的 Microsoft 账号登录，并可按邮箱自动匹配账号。留空时任何组织的账号都能尝试登录，由于其他组织可以自行设置邮箱，此时只能由用户登录后手动关联。",
   "You have unsaved changes": "有尚未保存的更改",

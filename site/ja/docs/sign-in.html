@@ -107,7 +107,9 @@
         <p>GitHub › Settings › Developer settings › OAuth Apps › New OAuth App を開きます。callback URL にリダイレクト先を入力し、クライアントシークレットを生成します。</p>
         <h3 id="oidc">OpenID Connect（Keycloak、Authentik、Authelia、Zitadel…）</h3>
         <p>ID プロバイダーにリダイレクト先を指定した confidential client（Web アプリ）を作り、クライアント ID とシークレットを控えます。ThirtyFile には <strong>Issuer URL</strong>（Keycloak なら <code>https://auth.example.com/realms/&lt;realm&gt;</code>）と「会社のサインイン」などの <strong>サインインボタン名</strong> を入力します。保存すると <code>&lt;issuer&gt;/.well-known/openid-configuration</code> から設定を読みます。issuer は https のアドレスで、設定文書内にも同じ issuer が必要です。</p>
-        <p>プロバイダーはメールアドレスを含め、確認済みとする必要があります（<code>email</code> のスコープと claim、<code>email_verified</code>）。そうでなければ本人によるリンクのみ可能です。許可ドメイン、ドメイン規則、リンク、自動アカウント作成はほかのプロバイダーと同じです。</p>
+        <p>プロバイダーのクライアント設定に合わせて<strong>トークンエンドポイントの認証方式</strong>を選択します。既定値は <code>client_secret_post</code> です。HTTP Basic ヘッダーで認証情報を渡す場合は <code>client_secret_basic</code> を選択してください。</p>
+        <p>アカウントを自動作成するには、ID トークンまたは UserInfo レスポンスにメールアドレスと <code>email_verified</code> が必要です。許可ドメイン、ドメイン規則、アカウントのリンクはほかのプロバイダーと同じです。</p>
+        <p>アカウントメニューは、ID トークンまたは UserInfo の <code>picture</code> を使用できます。既定では、issuer と同じオリジンの HTTPS 画像が使用できます。別の画像ホストを使用する場合は、その HTTPS オリジンを <code>THIRTYFILE_OIDC_AVATAR_ORIGINS</code> に追加してください。複数のオリジンはカンマで区切ります。</p>
         <h2 id="who">サインインできる人</h2>
         <p>初めてサインインする人への規則は、プロバイダーごとに設定します。</p>
         <div class="table-scroll"><table><thead><tr><th>規則</th><th>動作</th></tr></thead><tbody>

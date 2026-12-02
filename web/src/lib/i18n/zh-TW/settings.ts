@@ -352,6 +352,7 @@ export default {
   "Name on the sign-in button": "登入按鈕上的名稱",
   "e.g. Company login": "例如：公司帳號登入",
   "Issuer URL": "Issuer URL",
+  "Token endpoint authentication": "權杖端點驗證方式",
   "e.g. 00000000-0000-0000-0000-000000000000 or contoso.onmicrosoft.com": "例如 00000000-0000-0000-0000-000000000000 或 contoso.onmicrosoft.com",
   "Recommended: only your company's Microsoft accounts can sign in, and accounts can be matched automatically by email. If left blank, accounts from any organization can try to sign in; because other organizations can set any email, users must then sign in first and link their account manually.": "建議填寫：只允許公司的 Microsoft 帳號登入，並可依 email 自動對應帳號。留空時任何組織的帳號都能嘗試登入，因為其他組織可以自行設定 email，這時只能由使用者登入後手動連結。",
   "You have unsaved changes": "有尚未儲存的變更",

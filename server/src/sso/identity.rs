@@ -15,22 +15,20 @@ pub(super) fn http() -> Result<reqwest::Client, String> {
 pub(super) async fn fetch_identity(provider: &str, cfg: &ProviderConfig, code: &str, p: &Pending) -> Result<Identity, String> {
     let ep = endpoints(provider, cfg);
     let client = http()?;
-    let body = encode(&[
-        ("grant_type", "authorization_code"),
-        ("code", code),
-        ("redirect_uri", p.redirect_uri.as_str()),
-        ("client_id", cfg.client_id.trim()),
-        ("client_secret", cfg.client_secret.as_str()),
-        ("code_verifier", p.verifier.as_str()),
-    ]);
-    let res = client
-        .post(&ep.token)
-        .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
-        .header(header::ACCEPT, "application/json")
-        .body(body)
-        .send()
-        .await
-        .map_err(|e| format!("token exchange failed: {e}"))?;
+    let mut params = vec![("grant_type", "authorization_code"), ("code", code), ("redirect_uri", p.redirect_uri.as_str()), ("code_verifier", p.verifier.as_str())];
+    let request = client.post(&ep.token).header(header::CONTENT_TYPE, "application/x-www-form-urlencoded").header(header::ACCEPT, "application/json");
+    let client_id = cfg.client_id.trim();
+    let client_secret = cfg.client_secret.as_str();
+    let request = if provider == "oidc" && matches!(cfg.token_endpoint_auth_method, TokenEndpointAuthMethod::ClientSecretBasic) {
+        // OAuth 2.0 form-encodes each credential before applying HTTP Basic authentication.
+        let id: String = form_urlencoded::byte_serialize(client_id.as_bytes()).collect();
+        let secret: String = form_urlencoded::byte_serialize(client_secret.as_bytes()).collect();
+        request.basic_auth(id, Some(secret))
+    } else {
+        params.extend([("client_id", client_id), ("client_secret", client_secret)]);
+        request
+    };
+    let res = request.body(encode(&params)).send().await.map_err(|e| format!("token exchange failed: {e}"))?;
     let status = res.status();
     let token: Value = serde_json::from_str(&res.text().await.map_err(|e| e.to_string())?).map_err(|e| format!("malformed token response: {e}"))?;
     if !status.is_success() || token.get("error").is_some() {
@@ -52,15 +50,69 @@ pub(super) async fn fetch_identity(provider: &str, cfg: &ProviderConfig, code: &
         let email = Some(text("email")).filter(|e| e.contains('@')).unwrap_or_else(|| text("preferred_username"));
         let email = if email.contains('@') { email.to_ascii_lowercase() } else { String::new() };
         let email_verified = !email.is_empty() && ms_tenant_is_specific(&cfg.tenant) && ms_email_trusted(&claims);
-        Ok(Identity { subject, email_verified, email, name: clean_name(&text("name")) })
+        Ok(Identity { subject, email_verified, email, name: clean_name(&text("name")), avatar_url: None })
     } else {
-        Ok(Identity {
+        let mut identity = Identity {
             subject: text("sub"),
             email: text("email").to_ascii_lowercase(),
-            email_verified: claims.get("email_verified").is_some_and(|v| v.as_bool() == Some(true) || v.as_str() == Some("true")),
+            email_verified: email_verified(&claims),
             name: clean_name(&text("name")),
-        })
+            avatar_url: None,
+        };
+        if provider == "oidc" {
+            identity.avatar_url = avatar_url(&cfg.issuer, &text("picture"));
+            let needs_email = identity.email.is_empty() || !identity.email_verified;
+            if !identity.subject.is_empty()
+                && (needs_email || identity.name.is_empty() || identity.avatar_url.is_none())
+                && let Some(access_token) = token["access_token"].as_str()
+                && let Some(profile) = oidc_profile(cfg, access_token, &identity.subject).await
+            {
+                if needs_email && email_verified(&profile) {
+                    identity.email = profile["email"].as_str().unwrap_or_default().to_ascii_lowercase();
+                    identity.email_verified = !identity.email.is_empty();
+                }
+                if identity.name.is_empty() {
+                    identity.name = clean_name(profile["name"].as_str().unwrap_or_default());
+                }
+                if identity.avatar_url.is_none() {
+                    identity.avatar_url = avatar_url(&cfg.issuer, profile["picture"].as_str().unwrap_or_default());
+                }
+            }
+        }
+        Ok(identity)
     }
+}
+
+fn email_verified(claims: &Value) -> bool {
+    claims.get("email_verified").is_some_and(|v| v.as_bool() == Some(true) || v.as_str() == Some("true"))
+}
+
+/// UserInfo is supplemental. A failed request or a different subject can't change the ID token's identity.
+async fn oidc_profile(cfg: &ProviderConfig, access_token: &str, subject: &str) -> Option<Value> {
+    let fallback;
+    let endpoint = if let Some(endpoint) = cfg.userinfo_url.as_deref() {
+        endpoint
+    } else {
+        // Existing configurations may have cached the other endpoints before UserInfo was supported.
+        fallback = oidc_discovery(&cfg.issuer).await.ok()?;
+        oidc_userinfo_endpoint(&fallback)?
+    };
+    if endpoint.is_empty() {
+        return None;
+    }
+    static USERINFO_CLIENT: std::sync::OnceLock<reqwest::Client> = std::sync::OnceLock::new();
+    let client = if let Some(client) = USERINFO_CLIENT.get() {
+        client
+    } else {
+        let client = reqwest::Client::builder().timeout(HTTP_TIMEOUT).user_agent("ThirtyFile").redirect(reqwest::redirect::Policy::none()).build().ok()?;
+        USERINFO_CLIENT.get_or_init(|| client)
+    };
+    let response = client.get(endpoint).bearer_auth(access_token).send().await.ok()?;
+    if !response.status().is_success() {
+        return None;
+    }
+    let profile: Value = serde_json::from_str(&response.text().await.ok()?).ok()?;
+    (profile["sub"].as_str() == Some(subject)).then_some(profile)
 }
 
 /// Whether the email of someone signing in through a specific Microsoft tenant can be trusted to match an account. A
@@ -128,5 +180,5 @@ pub(super) async fn github_identity(client: &reqwest::Client, ep: &Endpoints, ac
         .and_then(|e| e["email"].as_str())
         .map(str::to_ascii_lowercase);
     let name = clean_name(user["name"].as_str().or(user["login"].as_str()).unwrap_or_default());
-    Ok(Identity { subject, email_verified: email.is_some(), email: email.unwrap_or_default(), name })
+    Ok(Identity { subject, email_verified: email.is_some(), email: email.unwrap_or_default(), name, avatar_url: None })
 }

@@ -58,6 +58,7 @@ export function AccountMenu({ usage }: { usage: string | null }) {
   const qc = useQueryClient();
   const style = useInterfaceStyle();
   const { dark, mode, canToggle, setMode } = useTheme();
+  const [failedAvatar, setFailedAvatar] = useState<string | null>(null);
   const [changingPassword, setChangingPassword] = useState(false);
   const [showLogins, setShowLogins] = useState(false);
   const [showAccounts, setShowAccounts] = useState(false);
@@ -100,9 +101,14 @@ export function AccountMenu({ usage }: { usage: string | null }) {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger render={<button type="button" className="flex items-center gap-2 rounded px-1 py-1 text-left hover:bg-muted" />}>
-          {/* The initial is a picture of the name, which follows: read once ("admin", not "a admin") */}
-          <span aria-hidden className="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand text-[11px] font-medium text-brand-foreground uppercase">
-            {me.username.slice(0, 1)}
+          <span
+            aria-hidden
+            className="relative flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand text-[11px] font-medium text-brand-foreground uppercase"
+          >
+            {(me.display_name || me.username).slice(0, 1)}
+            {me.avatar_url && failedAvatar !== me.avatar_url && (
+              <img alt="" className="absolute inset-0 size-full object-cover" src={me.avatar_url} referrerPolicy="no-referrer" onError={() => setFailedAvatar(me.avatar_url ?? null)} />
+            )}
           </span>
           <span className="min-w-0 flex-1 truncate text-xs" title={me.display_name ? me.username : undefined}>
             {me.display_name || me.username}

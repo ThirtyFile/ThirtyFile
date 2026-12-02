@@ -24,6 +24,7 @@ const provider = (enabled: boolean): SsoProviderSettings => ({
   tenant: "",
   name: "",
   issuer: "",
+  token_endpoint_auth_method: "client_secret_post",
   redirect_uri: "https://files.example.com/api/auth/sso/x/callback",
   provisioning: "link",
   allowed_domains: [],

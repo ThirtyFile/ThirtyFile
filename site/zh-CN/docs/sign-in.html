@@ -108,7 +108,9 @@
         <p>GitHub › Settings › Developer settings › OAuth Apps › New OAuth App。将重定向地址填写为 callback URL，然后生成 client secret。</p>
         <h3 id="oidc">OpenID Connect（Keycloak、Authentik、Authelia、Zitadel…）</h3>
         <p>在身份提供商中创建 confidential client（Web 应用），设置重定向地址，并记下 client ID 和 secret。在 ThirtyFile 中填写 <strong>Issuer URL</strong>（Keycloak 例如 <code>https://auth.example.com/realms/&lt;realm&gt;</code>）和<strong>登录按钮名称</strong>，例如“公司登录”。保存时，ThirtyFile 从 <code>&lt;issuer&gt;/.well-known/openid-configuration</code> 读取配置；issuer 必须使用 https，文档中的 issuer 必须与之相同。</p>
-        <p>提供商必须返回用户邮箱，并标记为已验证（<code>email</code> scope 和 claim，以及 <code>email_verified</code>），否则用户只能自行关联账号。允许域名、域名规则、关联和自动创建账号与其他提供商相同。</p>
+        <p>按身份提供商的客户端配置选择<strong>令牌端点认证方式</strong>。ThirtyFile 默认使用 <code>client_secret_post</code>。如果提供商要求通过 HTTP Basic 请求头传递凭证，请选择 <code>client_secret_basic</code>。</p>
+        <p>自动创建账号需要提供商在 ID token 或 UserInfo 响应中返回邮箱和 <code>email_verified</code>。允许的域名、域名规则和账号关联方式与其他提供商相同。</p>
+        <p>账号菜单可使用 ID token 或 UserInfo 中的 <code>picture</code>。默认允许加载来自 issuer 同一来源的 HTTPS 头像。如果提供商使用单独的图片服务器，请将其 HTTPS 来源加入 <code>THIRTYFILE_OIDC_AVATAR_ORIGINS</code>，多个来源用逗号分隔。</p>
         <h2 id="who">谁可以登录</h2>
         <p>每个提供商都可以分别设置首次登录规则：</p>
         <div class="table-scroll"><table>

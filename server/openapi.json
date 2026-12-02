@@ -4455,6 +4455,13 @@
       "Me": {
         "description": "The signed-in account, and what the web interface needs to know about the site",
         "properties": {
+          "avatar_url": {
+            "description": "The signed-in account's OpenID Connect picture, when available.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "can_create_drive": {
             "description": "Can create team spaces",
             "type": "boolean"
@@ -4613,6 +4620,7 @@
           "root_id",
           "must_change_password",
           "shared_root",
+          "avatar_url",
           "used_bytes",
           "personal_pending",
           "can_create_drive",

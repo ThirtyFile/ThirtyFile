@@ -352,6 +352,7 @@ export default {
   "Name on the sign-in button": "サインインボタンに表示する名前",
   "e.g. Company login": "例：会社のアカウントでサインイン",
   "Issuer URL": "Issuer URL",
+  "Token endpoint authentication": "トークンエンドポイントの認証方式",
   "e.g. 00000000-0000-0000-0000-000000000000 or contoso.onmicrosoft.com": "例：00000000-0000-0000-0000-000000000000 または contoso.onmicrosoft.com",
   "Recommended: only your company's Microsoft accounts can sign in, and accounts can be matched automatically by email. If left blank, accounts from any organization can try to sign in; because other organizations can set any email, users must then sign in first and link their account manually.": "推奨：入力すると会社の Microsoft アカウントのみがサインインでき、メールアドレスでアカウントを自動的に照合できます。空欄の場合はどの組織のアカウントでもサインインを試行できます。他の組織は任意のメールアドレスを設定できるため、その場合ユーザーは先にサインインしてから手動でアカウントをリンクする必要があります。",
   "You have unsaved changes": "保存されていない変更があります",
