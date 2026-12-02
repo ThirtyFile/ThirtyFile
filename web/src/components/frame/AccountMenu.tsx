@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { confirm } from "@/lib/confirm";
+import { hasDrafts } from "@/lib/drafts";
 import { leaveAfterSignOut } from "@/lib/signOut";
 import {
   BotIcon,
@@ -71,7 +73,13 @@ export function AccountMenu({ usage }: { usage: string | null }) {
   const [showNotifications, setShowNotifications] = useState(false);
 
   const logout = async () => {
-    await api.logout().catch(() => {});
+    if (hasDrafts() && !(await confirm({ title: t("Discard unsaved changes?"), confirmText: t("Sign out"), destructive: true }))) return;
+    try {
+      await api.logout();
+    } catch (error) {
+      toast.error(errorMessage(error, t("Sign out")));
+      return;
+    }
     leaveAfterSignOut(me.id);
   };
 

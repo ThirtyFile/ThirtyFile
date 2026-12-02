@@ -58,8 +58,8 @@ describe("after a session expired", () => {
 
   test("signing out leaves no upload records at all", async () => {
     const { leaveAfterSignOut } = await freshPage();
-    const assign = vi.fn<(url: string) => void>();
-    vi.stubGlobal("location", { ...window.location, assign });
+    const replace = vi.fn<(url: string) => void>();
+    vi.stubGlobal("location", { ...window.location, replace });
     localStorage.setItem("tf-last-user", "amy");
     leaveAfterSignOut(1);
     expect(Object.keys(localStorage).filter((k) => k.startsWith("tf-upload-tasks-") || k.startsWith("tus::"))).toEqual([]);
@@ -68,7 +68,7 @@ describe("after a session expired", () => {
     expect(localStorage.getItem("tf-column-widths-1")).toBeNull();
     // The sign-in screen asks for the account again
     expect(localStorage.getItem("tf-last-user")).toBeNull();
-    expect(assign).toHaveBeenCalledWith("/login?signed_out=1");
+    expect(replace).toHaveBeenCalledWith("/login?signed_out=1");
     vi.unstubAllGlobals();
   });
 });
