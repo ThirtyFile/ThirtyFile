@@ -107,6 +107,7 @@
             <tr><td><code>RUST_LOG</code></td><td><code>thirtyfile=info</code></td><td>日志详细程度，例如排查问题时设置 <code>thirtyfile=debug</code></td></tr>
             <tr><td><code>TZ</code></td><td><code>UTC</code></td><td>时区，例如 <code>Asia/Taipei</code></td></tr>
             <tr><td><code>THIRTYFILE_SECRET_KEY</code></td><td><code>/data</code> 中的 <code>secret.key</code></td><td>加密数据库所保存密码和密钥的密钥（存储位置、单点登录、电子邮件密码、两步验证、S3 Secret Key、签名密钥），为 64 个十六进制字符，例如由 <code>openssl rand -hex 32</code> 生成。未设置时，首次启动会创建 <code>/data/secret.key</code>。参阅<a href="backup.html#key">升级与备份</a></td></tr>
+            <tr><td><code>THIRTYFILE_OIDC_AVATAR_ORIGINS</code></td><td>（空）</td><td>OpenID Connect 账号头像可以来自的其他 https 来源，以逗号分隔，例如 <code>https://images.example.com</code>。Issuer 自身来源上的头像始终允许。参阅<a href="sign-in.html#oidc">单点登录</a></td></tr>
             <tr><td><code>THIRTYFILE_SECRET_KEY_FILE</code></td><td></td><td>从文件读取密钥，例如 Docker secret</td></tr>
             <tr><td><code>THIRTYFILE_ADDR</code></td><td><code>0.0.0.0:8080</code></td><td>容器内服务器监听的地址和端口。要更改电脑对外端口，应修改发布端口（<code>-p 9000:8080</code>）</td></tr>
             <tr><td><code>THIRTYFILE_SINGLE_USER</code></td><td><code>false</code></td><td>开启<a href="single-user.html">单人模式</a>：无需登录、只管理一个文件夹（<code>THIRTYFILE_FILES</code>），没有账号和分享。默认关闭</td></tr>

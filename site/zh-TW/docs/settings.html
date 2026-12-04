@@ -108,6 +108,7 @@
             <tr><td><code>RUST_LOG</code></td><td><code>thirtyfile=info</code></td><td>紀錄詳細程度，例如排查問題時設定 <code>thirtyfile=debug</code></td></tr>
             <tr><td><code>TZ</code></td><td><code>UTC</code></td><td>時區，例如 <code>Asia/Taipei</code></td></tr>
             <tr><td><code>THIRTYFILE_SECRET_KEY</code></td><td><code>/data</code> 中的 <code>secret.key</code></td><td>加密資料庫所儲存密碼和金鑰的金鑰（儲存位置、單一登入、電子郵件密碼、兩步驟驗證、S3 Secret Key、簽名金鑰），為 64 個十六進位字元，例如由 <code>openssl rand -hex 32</code> 產生。未設定時，首次啟動會建立 <code>/data/secret.key</code>。參閱<a href="backup.html#key">升級與備份</a></td></tr>
+            <tr><td><code>THIRTYFILE_OIDC_AVATAR_ORIGINS</code></td><td>（空白）</td><td>OpenID Connect 帳號頭像可以來自的其他 https 來源，以逗號分隔，例如 <code>https://images.example.com</code>。Issuer 本身來源上的頭像一律允許。參閱<a href="sign-in.html#oidc">單一登入</a></td></tr>
             <tr><td><code>THIRTYFILE_SECRET_KEY_FILE</code></td><td></td><td>從檔案讀取金鑰，例如 Docker secret</td></tr>
             <tr><td><code>THIRTYFILE_ADDR</code></td><td><code>0.0.0.0:8080</code></td><td>容器內伺服器監聽的位址與連接埠。要更改電腦對外埠，應修改對外開放的連接埠（<code>-p 9000:8080</code>）</td></tr>
             <tr><td><code>THIRTYFILE_SINGLE_USER</code></td><td><code>false</code></td><td>開啟<a href="single-user.html">單人模式</a>：不用登入、只管理一個資料夾（<code>THIRTYFILE_FILES</code>），沒有帳號與分享。預設關閉</td></tr>
