@@ -67,6 +67,32 @@ test("a delayed text save stays with its own file when switching two cached tabs
   expect(await (await page.request.get(`/api/files/${b}/content`)).text()).toBe("edited B");
 });
 
+test("signing out with unsaved edits asks once and returns to sign-in without a reload", async ({ page }) => {
+  const username = await signInAsNewUser(page, "sign-out-draft");
+  const folder = await makeFolder(page, "Sign out with a draft");
+  const id = await uploadFile(page, folder, "draft.txt", "original");
+  await page.goto(`/view/${id}`);
+  const editor = page.locator(".cm-content");
+  await expect(editor).toHaveText("original");
+  await editor.fill("unsaved edit");
+
+  const menu = page.getByRole("button", { name: username, exact: true });
+  const signOut = page.getByRole("menuitem", { name: "Sign out" });
+  const dialog = page.getByRole("dialog", { name: "Discard unsaved changes?" });
+  await menu.click();
+  await signOut.click();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(editor).toHaveText("unsaved edit");
+  expect((await page.request.get("/api/auth/me")).ok()).toBe(true);
+
+  page.on("dialog", (browserDialog) => browserDialog.dismiss());
+  await menu.click();
+  await signOut.click();
+  await dialog.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/login\?signed_out=1$/);
+  expect((await page.request.get("/api/auth/me")).status()).toBe(401);
+});
+
 test("formula bar and name box keep candidate selection inside an input method", async ({ page }) => {
   await signInAsNewUser(page, "ime-sheet");
   const dir = await makeFolder(page, "IME sheet");

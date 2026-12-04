@@ -70,6 +70,15 @@ export function hasDraft(nodeId: string) {
   return drafts.has(nodeId);
 }
 
+export function hasDrafts() {
+  return drafts.size > 0;
+}
+
+/** Release unsaved editor sessions before leaving the workspace after sign-out. */
+export function discardDrafts() {
+  for (const id of drafts.keys()) setDraft(id, null);
+}
+
 /** Redraw the unsaved-content markers on tabs */
 export function useDraftsVersion() {
   return useStore(version);
@@ -77,5 +86,5 @@ export function useDraftsVersion() {
 
 // While there's unsaved content, warn before closing or reloading the browser
 window.addEventListener("beforeunload", (e) => {
-  if (drafts.size > 0) e.preventDefault();
+  if (hasDrafts()) e.preventDefault();
 });

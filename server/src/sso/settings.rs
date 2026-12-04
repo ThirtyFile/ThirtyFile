@@ -14,6 +14,7 @@ pub(super) fn admin_view(st: &AppState, headers: &HeaderMap) -> Value {
             "tenant": c.tenant,
             "name": c.name,
             "issuer": c.issuer,
+            "token_endpoint_auth_method": c.token_endpoint_auth_method,
             "redirect_uri": redirect_uri(&base, p),
             "provisioning": c.provisioning,
             "allowed_domains": c.allowed_domains,
@@ -147,33 +148,47 @@ pub(super) async fn discover(new: &mut ProviderConfig, prev: &ProviderConfig) ->
         }
         return Ok(());
     }
-    let https = |u: &str| u.starts_with("https://") || (cfg!(test) && u.starts_with("http://127.0.0.1"));
-    if !https(&new.issuer) || new.issuer.contains(['?', '#', ' ']) {
+    if !oidc_endpoint(&new.issuer) || new.issuer.contains(['?', '#', ' ']) {
         return Err(AppError::bad_request("The issuer must be an https URL, e.g. https://auth.example.com/realms/staff"));
     }
-    if new.issuer == prev.issuer && !prev.authorize_url.is_empty() && !prev.token_url.is_empty() {
+    if new.issuer == prev.issuer && !prev.authorize_url.is_empty() && !prev.token_url.is_empty() && prev.userinfo_url.is_some() {
         new.authorize_url = prev.authorize_url.clone();
         new.token_url = prev.token_url.clone();
+        new.userinfo_url = prev.userinfo_url.clone();
         return Ok(());
     }
     let fail = |why: String| AppError::bad_request(format!("The OpenID Connect provider's settings couldn't be read: {why}"));
-    let url = format!("{}/.well-known/openid-configuration", new.issuer);
-    let res = http().map_err(fail)?.get(&url).send().await.map_err(|e| fail(e.to_string()))?;
-    if !res.status().is_success() {
-        return Err(fail(format!("{url} answered {}", res.status())));
-    }
-    let doc: Value = serde_json::from_str(&res.text().await.map_err(|e| fail(e.to_string()))?).map_err(|e| fail(e.to_string()))?;
-    let text = |k: &str| doc[k].as_str().unwrap_or_default().to_string();
-    if text("issuer").trim_end_matches('/') != new.issuer {
-        return Err(fail(format!("it names another issuer ({})", text("issuer"))));
-    }
-    let (authorize, token) = (text("authorization_endpoint"), text("token_endpoint"));
-    if !https(&authorize) || !https(&token) {
+    let doc = oidc_discovery(&new.issuer).await.map_err(fail)?;
+    let (authorize, token) = (doc["authorization_endpoint"].as_str().unwrap_or_default(), doc["token_endpoint"].as_str().unwrap_or_default());
+    if !oidc_endpoint(authorize) || !oidc_endpoint(token) {
         return Err(fail("its sign-in and token addresses must be https URLs".into()));
     }
-    new.authorize_url = authorize;
-    new.token_url = token;
+    new.authorize_url = authorize.to_string();
+    new.token_url = token.to_string();
+    new.userinfo_url = Some(oidc_userinfo_endpoint(&doc).unwrap_or_default().to_string());
     Ok(())
+}
+
+fn oidc_endpoint(value: &str) -> bool {
+    value.starts_with("https://") || (cfg!(test) && value.starts_with("http://127.0.0.1"))
+}
+
+pub(super) fn oidc_userinfo_endpoint(doc: &Value) -> Option<&str> {
+    doc["userinfo_endpoint"].as_str().filter(|url| oidc_endpoint(url))
+}
+
+pub(super) async fn oidc_discovery(issuer: &str) -> Result<Value, String> {
+    let url = format!("{issuer}/.well-known/openid-configuration");
+    let res = http()?.get(&url).send().await.map_err(|e| e.to_string())?;
+    if !res.status().is_success() {
+        return Err(format!("{url} answered {}", res.status()));
+    }
+    let doc: Value = serde_json::from_str(&res.text().await.map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+    let declared = doc["issuer"].as_str().unwrap_or_default();
+    if declared.trim_end_matches('/') != issuer {
+        return Err(format!("it names another issuer ({declared})"));
+    }
+    Ok(doc)
 }
 
 /// Domain rules: one per domain, valid domain, non-negative size, existing groups

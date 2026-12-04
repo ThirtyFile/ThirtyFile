@@ -3,7 +3,17 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CopyIcon, Loader2Icon, PlusIcon, Trash2Icon, TriangleAlertIcon } from "lucide-react";
 import { Link } from "react-router";
 import { toast } from "sonner";
-import { api, type PasswordSignIn, type SsoAdmin, type SsoDomainRule, type SsoProviderReq, type SsoProvisioning, type SsoSettings, type SsoSettingsReq } from "@/api";
+import {
+  api,
+  type OidcTokenAuthMethod,
+  type PasswordSignIn,
+  type SsoAdmin,
+  type SsoDomainRule,
+  type SsoProviderReq,
+  type SsoProvisioning,
+  type SsoSettings,
+  type SsoSettingsReq,
+} from "@/api";
 import { keys, queries } from "@/api/queryKeys";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -47,6 +57,7 @@ function toReq(s: SsoSettings): SsoSettingsReq {
     tenant: s[id].tenant,
     name: s[id].name,
     issuer: s[id].issuer,
+    token_endpoint_auth_method: s[id].token_endpoint_auth_method,
     provisioning: s[id].provisioning,
     allowed_domains: s[id].allowed_domains,
     defaults: s[id].defaults,
@@ -543,6 +554,19 @@ function SsoForm({ saved }: { saved: SsoSettings }) {
                 />
               </div>
             </div>
+            {id === "oidc" && (
+              <div className="grid gap-1.5">
+                <Label htmlFor="sso-oidc-token-auth">{t("Token endpoint authentication")}</Label>
+                <NativeSelect
+                  id="sso-oidc-token-auth"
+                  value={draft.oidc.token_endpoint_auth_method}
+                  onChange={(e) => setProvider("oidc", { token_endpoint_auth_method: e.target.value as OidcTokenAuthMethod })}
+                >
+                  <option value="client_secret_post">client_secret_post</option>
+                  <option value="client_secret_basic">client_secret_basic</option>
+                </NativeSelect>
+              </div>
+            )}
             <div className="grid gap-3 border-t pt-4">
               <div className="grid gap-1.5">
                 <Label htmlFor={`sso-${id}-provisioning`}>{t("Accounts that aren't linked yet")}</Label>

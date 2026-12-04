@@ -27,12 +27,12 @@ const SECURITY_HEADERS: [(header::HeaderName, &str); 3] =
 /// ourselves, allowed by hash: the theme bootstrap in index.html, the injected branding settings, and the Office previewer
 /// (`office-frame.js`), which the page inlines into a sandboxed srcdoc iframe; srcdoc documents inherit this policy,
 /// so that script has to be allowed here too. Everything else (styles, images, fonts, API calls) stays on this origin;
-/// blob:/data: are needed for previews and downloads generated in the browser.
-fn content_security_policy(html: &str) -> String {
+/// blob:/data: are needed for previews and downloads generated in the browser. Images may also use the OIDC avatar origins.
+fn content_security_policy(html: &str, avatar_sources: &str) -> String {
     let mut hashes = inline_script_hashes(html);
     hashes.extend(office_frame_hash().iter().cloned());
     format!(
-        "default-src 'self'; script-src 'self' {}; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; \
+        "default-src 'self'; script-src 'self' {}; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:{avatar_sources}; \
          media-src 'self' blob:; font-src 'self' blob: data:; connect-src 'self'; worker-src 'self' blob:; \
          frame-src 'self' blob:; object-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
         hashes.join(" ")
@@ -182,7 +182,7 @@ pub async fn serve(State(st): State<crate::state::AppState>, uri: Uri, headers: 
             {
                 html = html.replacen("</head>", &format!("  <script src=\"/{dict}\"></script>\n  </head>"), 1);
             }
-            let csp = content_security_policy(&html);
+            let csp = content_security_policy(&html, &crate::sso::avatar_image_sources(&st));
             // The page differs by who asks: their session and language cookies, and their browser's languages
             let vary = (header::VARY, "Cookie, Accept-Language".to_string());
             ([(header::CACHE_CONTROL, "no-cache".to_string()), (header::CONTENT_SECURITY_POLICY, csp), vary], SECURITY_HEADERS, Html(html)).into_response()
@@ -205,7 +205,7 @@ mod tests {
         let hashes = inline_script_hashes(html);
         assert_eq!(hashes.len(), 2, "two inline scripts, the external one is not hashed");
         assert_eq!(hashes[0], script_hash(r#"window.__TF_BRANDING__={"a":1}"#));
-        let csp = content_security_policy(html);
+        let csp = content_security_policy(html, "");
         assert!(csp.starts_with("default-src 'self'; script-src 'self' 'sha256-"));
         let script_src = csp.split(';').find(|d| d.trim().starts_with("script-src")).unwrap();
         assert!(!script_src.contains("unsafe-inline"), "no unsafe-inline for scripts: {script_src}");

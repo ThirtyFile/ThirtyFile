@@ -111,7 +111,9 @@
 
         <h3 id="oidc">OpenID Connect (Keycloak, Authentik, Authelia, Zitadel…)</h3>
         <p>Create a confidential client (a web application) in your identity provider with the redirect address, and note its client ID and secret. In ThirtyFile, enter the <strong>Issuer URL</strong> (for Keycloak, <code>https://auth.example.com/realms/&lt;realm&gt;</code>) and a <strong>name for the sign-in button</strong>, such as "Company login". When you save, ThirtyFile reads the provider's settings from <code>&lt;issuer&gt;/.well-known/openid-configuration</code>; the issuer must be an https address, and the document must name the same issuer.</p>
-        <p>The provider must include the person's email address and mark it as verified (the <code>email</code> scope and claim, and <code>email_verified</code>), otherwise people can only link the account themselves. Allowed domains, domain rules, linking and automatic accounts work as with the other providers.</p>
+        <p>Set <strong>Token endpoint authentication</strong> to match the client in your provider. ThirtyFile defaults to <code>client_secret_post</code>. Choose <code>client_secret_basic</code> if the provider expects credentials in an HTTP Basic header.</p>
+        <p>For automatic account creation, the provider must return the person's email and <code>email_verified</code> in the ID token or in its UserInfo response. Allowed domains, domain rules and linking work as with the other providers.</p>
+        <p>The account menu can use the provider's <code>picture</code> claim from the ID token or UserInfo. HTTPS pictures on the issuer's origin are allowed by default. If the provider uses a separate image host, add its HTTPS origin to <code>THIRTYFILE_OIDC_AVATAR_ORIGINS</code>. Separate multiple origins with commas.</p>
 
         <h2 id="who">Who may sign in</h2>
         <p>Each provider has its own rule for people who sign in for the first time:</p>
@@ -135,6 +137,9 @@
         <p>Anyone can link or unlink an account of each provider set up here (Microsoft, Google, GitHub or OpenID Connect) under <strong>Account menu › Sign-in methods</strong>. A linked account signs in without the password, so linking asks for the current password first, and with two-factor sign-in a code; accounts without a password link within 10 minutes of signing in. The person gets a notification, in the app and by email, for every account linked to theirs, including one matched by email.</p>
         <p>When a list of allowed domains is set, only an account whose email address the provider verified, in one of those domains, can be linked. Only verified addresses are kept with a linked account.</p>
         <div class="note">An account created by single sign-on has no password. Its last linked account can only be removed after an administrator gave it a password. When an administrator sets a new password for someone, their linked accounts are removed too: they link them again after signing in.</div>
+
+        <h2 id="sign-out">Signing out</h2>
+        <p>Choose Sign out from the account menu. If you have unsaved edits, ThirtyFile asks before discarding them. Signing out ends your ThirtyFile session and returns you to its sign-in page. Your identity provider may still have its own active session.</p>
 
         <h2 id="directory">Directory sign-in: LDAP and Active Directory</h2>
         <p>When your people are kept in Active Directory, OpenLDAP or FreeIPA and you have no OpenID provider, they can sign in with their directory password, and their accounts and groups follow the directory. Open <strong>Control panel › Directory sign-in</strong>, choose a kind of directory to start from, and fill in:</p>

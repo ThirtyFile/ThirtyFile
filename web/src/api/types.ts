@@ -1319,6 +1319,8 @@ export interface SsoProviderPolicy {
   groups: number[];
 }
 
+export type OidcTokenAuthMethod = "client_secret_post" | "client_secret_basic";
+
 export interface SsoProviderSettings extends SsoProviderPolicy {
   enabled: boolean;
   client_id: string;
@@ -1328,6 +1330,7 @@ export interface SsoProviderSettings extends SsoProviderPolicy {
   /** OpenID Connect: the name on the sign-in button, and the issuer URL */
   name: string;
   issuer: string;
+  token_endpoint_auth_method: OidcTokenAuthMethod;
   /** Redirect URI to enter in the provider's app settings */
   redirect_uri: string;
 }
@@ -1383,7 +1386,15 @@ export interface AuthOptions {
   passkeys: boolean;
 }
 
-export type SsoProviderReq = SsoProviderPolicy & { enabled: boolean; client_id: string; client_secret: string; tenant: string; name: string; issuer: string };
+export type SsoProviderReq = SsoProviderPolicy & {
+  enabled: boolean;
+  client_id: string;
+  client_secret: string;
+  tenant: string;
+  name: string;
+  issuer: string;
+  token_endpoint_auth_method: OidcTokenAuthMethod;
+};
 export interface SsoSettingsReq {
   microsoft: SsoProviderReq;
   google: SsoProviderReq;
@@ -1610,6 +1621,7 @@ export interface SharedItem extends Located {
 }
 
 export interface Me {
+  avatar_url?: string | null;
   guest: boolean;
   /** S3 buckets and FTP receive folders can be published now, and SSH keys sign in over SFTP */
   s3_enabled: boolean;

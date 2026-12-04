@@ -28,6 +28,8 @@ use crate::{
 pub struct Me {
     #[serde(flatten)]
     pub user: User,
+    /// The signed-in account's OpenID Connect picture, when available.
+    pub avatar_url: Option<String>,
     /// Used in their personal space (0 without one)
     pub used_bytes: i64,
     /// Their personal space is waiting for its storage location to be available (personal/)
@@ -100,8 +102,15 @@ async fn me_of(st: &AppState, mut user: User, headers: &HeaderMap) -> AppResult<
     let ftp_enabled = crate::ftp::config::load(st).await?.enabled;
     let sftp_keys = crate::sftp::settings::load(st).await?.keys();
     let content_search = crate::contentsearch::enabled(&mut *st.db.acquire().await?).await?;
+    let avatar_url = sqlx::query_scalar(
+        "SELECT avatar_url FROM user_identities WHERE user_id = ? AND provider = 'oidc' AND avatar_url != '' ORDER BY last_login_at DESC LIMIT 1",
+    )
+    .bind(user.id)
+    .fetch_optional(&st.db)
+    .await?;
     Ok(Me {
         user,
+        avatar_url,
         used_bytes,
         personal_pending,
         can_create_drive,

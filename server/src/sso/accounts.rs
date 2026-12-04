@@ -16,10 +16,11 @@ pub(super) async fn sync_profile(st: &AppState, user_id: i64, provider: &str, id
     let mut tx = crate::db::begin_write(&st.db).await?;
     // A later sign-in without a verified email (e.g. a multi-tenant Microsoft app) keeps the email recorded earlier:
     // only a verified one is kept, as it can match an account by its email (`MATCHING_USER`)
-    sqlx::query("UPDATE user_identities SET last_login_at = ?, email = COALESCE(NULLIF(?, ''), email), name = ? WHERE provider = ? AND subject = ?")
+    sqlx::query("UPDATE user_identities SET last_login_at = ?, email = COALESCE(NULLIF(?, ''), email), name = ?, avatar_url = ? WHERE provider = ? AND subject = ?")
         .bind(now())
         .bind(ident.verified_email())
         .bind(&ident.name)
+        .bind(ident.avatar_url.as_deref().unwrap_or_default())
         .bind(provider)
         .bind(&ident.subject)
         .execute(&mut *tx)

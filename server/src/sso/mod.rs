@@ -133,6 +133,14 @@ impl Default for DomainRule {
 /// Accounts one provider may create per hour: a misconfigured tenant or domain list can't flood the user list
 pub const MAX_CREATED_PER_HOUR: i64 = 50;
 
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TokenEndpointAuthMethod {
+    #[default]
+    ClientSecretPost,
+    ClientSecretBasic,
+}
+
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct ProviderConfig {
@@ -155,6 +163,9 @@ pub struct ProviderConfig {
     /// OpenID Connect: the endpoints its discovery document gave when the settings were saved
     pub authorize_url: String,
     pub token_url: String,
+    /// OpenID Connect: None in settings saved before UserInfo discovery was supported.
+    pub userinfo_url: Option<String>,
+    pub token_endpoint_auth_method: TokenEndpointAuthMethod,
 }
 
 impl ProviderConfig {
@@ -374,6 +385,37 @@ pub fn base_url(st: &AppState, headers: &HeaderMap) -> String {
     format!("{scheme}://{host}")
 }
 
+fn avatar_origins(issuer: &str) -> Vec<String> {
+    let configured = std::env::var("THIRTYFILE_OIDC_AVATAR_ORIGINS").unwrap_or_default();
+    std::iter::once(issuer)
+        .chain(configured.split(',').map(str::trim))
+        .filter_map(|value| reqwest::Url::parse(value).ok())
+        .filter(|url| url.scheme() == "https")
+        .map(|url| url.origin().ascii_serialization())
+        .collect()
+}
+
+fn avatar_url(issuer: &str, picture: &str) -> Option<String> {
+    let picture = picture.trim();
+    if picture.is_empty() || picture.len() > 2048 {
+        return None;
+    }
+    let url = reqwest::Url::parse(issuer).ok()?.join(picture).ok()?;
+    if url.scheme() != "https" || !url.username().is_empty() || url.password().is_some() || !avatar_origins(issuer).contains(&url.origin().ascii_serialization()) {
+        return None;
+    }
+    Some(url.to_string())
+}
+
+/// Origins the browser may load account pictures from.
+pub fn avatar_image_sources(st: &AppState) -> String {
+    let settings = st.part::<Memory>().settings.read();
+    if !settings.oidc.ready() {
+        return String::new();
+    }
+    avatar_origins(&settings.oidc.issuer).into_iter().map(|origin| format!(" {origin}")).collect()
+}
+
 fn redirect_uri(base: &str, provider: &str) -> String {
     format!("{base}/api/auth/sso/{provider}/callback")
 }
@@ -412,7 +454,9 @@ mod tests {
         claims: Value,
         gh_user: Value,
         gh_emails: Value,
+        oidc_userinfo: Value,
         last_form: String,
+        last_authorization: Option<String>,
     }
 
     fn jwt(claims: &Value) -> String {
@@ -421,14 +465,15 @@ mod tests {
 
     async fn mock_server() -> (Arc<Mutex<Mock>>, String) {
         let m = Arc::new(Mutex::new(Mock::default()));
-        let (m1, m2, m3) = (m.clone(), m.clone(), m.clone());
+        let (m1, m2, m3, m4) = (m.clone(), m.clone(), m.clone(), m.clone());
         let app = Router::new()
             .route(
                 "/{provider}/token",
-                rpost(move |body: String| {
+                rpost(move |headers: HeaderMap, body: String| {
                     let m = m1.clone();
                     async move {
                         let mut m = m.lock();
+                        m.last_authorization = headers.get(header::AUTHORIZATION).and_then(|value| value.to_str().ok()).map(str::to_string);
                         m.last_form = body;
                         Json(json!({ "access_token": "at", "id_token": jwt(&m.claims) }))
                     }
@@ -447,6 +492,18 @@ mod tests {
                     let m = m3.clone();
                     async move { Json(m.lock().gh_emails.clone()) }
                 }),
+            )
+            .route(
+                "/oidc/user",
+                rget(move |headers: HeaderMap| {
+                    let m = m4.clone();
+                    async move {
+                        if headers.get(header::AUTHORIZATION).and_then(|value| value.to_str().ok()) != Some("Bearer at") {
+                            return axum::http::StatusCode::UNAUTHORIZED.into_response();
+                        }
+                        Json(m.lock().oidc_userinfo.clone()).into_response()
+                    }
+                }),
             );
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base = format!("http://{}", listener.local_addr().unwrap());
@@ -455,6 +512,7 @@ mod tests {
             "issuer": format!("{base}/realm"),
             "authorization_endpoint": format!("{base}/oidc/authorize"),
             "token_endpoint": format!("{base}/oidc/token"),
+            "userinfo_endpoint": format!("{base}/oidc/user"),
         });
         let other = json!({ "issuer": "https://elsewhere.example", "authorization_endpoint": "https://elsewhere.example/a", "token_endpoint": "https://elsewhere.example/t" });
         let app = app
@@ -589,6 +647,9 @@ mod tests {
         let set = r.headers()[header::SET_COOKIE].to_str().unwrap();
         headers.insert(header::COOKIE, set.split(';').next().unwrap().parse().unwrap());
         assert!(url.contains("code_challenge_method=S256"), "{url}");
+        if provider == "oidc" {
+            assert_eq!(query_param(&url, "prompt"), "");
+        }
         assert_eq!(query_param(&url, "redirect_uri"), format!("http://drive.test/api/auth/sso/{provider}/callback"));
         let (state, nonce) = (query_param(&url, "state"), query_param(&url, "nonce"));
         m.lock().claims = make(&nonce);
@@ -834,6 +895,7 @@ mod tests {
         let _ = save(oidc(&format!("{base}/realm/"))).await.unwrap();
         let cfg = env.st.part::<Memory>().settings.read().oidc.clone();
         assert_eq!((cfg.issuer, cfg.authorize_url, cfg.token_url), (format!("{base}/realm"), format!("{base}/oidc/authorize"), format!("{base}/oidc/token")));
+        assert_eq!(cfg.userinfo_url, Some(format!("{base}/oidc/user")));
         let Json(list) = providers(State(env.st.clone())).await;
         assert!(list.as_array().unwrap().iter().any(|p| p["id"] == "oidc" && p["label"] == "Company login"), "{list}");
 
@@ -846,7 +908,65 @@ mod tests {
         assert_eq!(location(&r), "/files/abc");
         let (source,): (String,) = sqlx::query_as("SELECT source FROM users WHERE username = 'kim@example.com'").fetch_one(&env.st.db).await.unwrap();
         assert_eq!(source, "oidc");
+        let cookie = r
+            .headers()
+            .get_all(header::SET_COOKIE)
+            .iter()
+            .map(|value| value.to_str().unwrap().split(';').next().unwrap())
+            .find(|cookie| cookie.starts_with(crate::auth::SESSION_COOKIE))
+            .unwrap();
+        let user = env.session_user(cookie).await.unwrap();
+        let Json(me) = crate::signin::me(State(env.st.clone()), user, HeaderMap::new()).await.unwrap();
+        assert_eq!(me.avatar_url, None);
         *MOCK_BASE.lock() = None;
+    }
+
+    #[tokio::test]
+    async fn oidc_basic_auth_and_userinfo_can_supply_a_verified_profile() {
+        let _g = SERIAL.lock().await;
+        let env = testutil::env().await;
+        let (m, base) = mock_server().await;
+        *MOCK_BASE.lock() = Some(base.clone());
+        enable(&env, |settings| {
+            let oidc = &mut settings.oidc;
+            oidc.issuer = "https://login.example.test/realm".into();
+            oidc.userinfo_url = Some(format!("{base}/oidc/user"));
+            oidc.client_id = "client:id".into();
+            oidc.client_secret = "test secret+".into();
+            oidc.token_endpoint_auth_method = TokenEndpointAuthMethod::ClientSecretBasic;
+            oidc.provisioning = Provisioning::Create;
+        });
+
+        let claims = |nonce: &str| json!({"iss": "https://login.example.test/realm", "aud": "client:id", "exp": now() + 600, "nonce": nonce, "sub": "subject-1"});
+        let profile = |sub: &str, verified: bool| json!({"sub": sub, "email": "staff@example.test", "email_verified": verified, "name": "Staff", "picture": "/avatars/staff.png"});
+        for profile in [profile("other-subject", true), profile("subject-1", false)] {
+            m.lock().oidc_userinfo = profile;
+            let r = login(&env, &m, "oidc", None, claims).await;
+            assert!(location(&r).starts_with("/login?"), "{}", location(&r));
+        }
+        m.lock().oidc_userinfo = profile("subject-1", true);
+        let r = login(&env, &m, "oidc", None, claims).await;
+        assert_eq!(location(&r), "/files/abc");
+        {
+            use base64::engine::general_purpose::STANDARD;
+            let m = m.lock();
+            let expected = format!("Basic {}", STANDARD.encode("client%3Aid:test+secret%2B"));
+            assert_eq!(m.last_authorization.as_deref(), Some(expected.as_str()));
+            assert!(!form_urlencoded::parse(m.last_form.as_bytes()).any(|(key, _)| key == "client_id" || key == "client_secret"));
+        }
+        let (avatar,): (String,) =
+            sqlx::query_as("SELECT avatar_url FROM user_identities WHERE provider = 'oidc' AND subject = 'subject-1'").fetch_one(&env.st.db).await.unwrap();
+        assert_eq!(avatar, "https://login.example.test/avatars/staff.png");
+        *MOCK_BASE.lock() = None;
+    }
+
+    #[test]
+    fn oidc_avatar_urls_must_be_https_and_on_an_allowed_origin() {
+        let issuer = "https://login.example.test/realm";
+        assert_eq!(avatar_url(issuer, "/avatars/a.png").as_deref(), Some("https://login.example.test/avatars/a.png"));
+        assert!(avatar_url(issuer, "https://untrusted.example.test/a.png").is_none());
+        assert!(avatar_url(issuer, "http://login.example.test/a.png").is_none());
+        assert!(avatar_url(issuer, "https://user@login.example.test/a.png").is_none());
     }
 
     #[tokio::test]

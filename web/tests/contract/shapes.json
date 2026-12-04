@@ -374,6 +374,7 @@
     }
   },
   "Me": {
+    "avatar_url": null,
     "can_create_drive": false,
     "can_delete": false,
     "can_share": false,
@@ -692,7 +693,8 @@
       "name": "",
       "provisioning": "",
       "redirect_uri": "",
-      "tenant": ""
+      "tenant": "",
+      "token_endpoint_auth_method": ""
     },
     "google": {
       "allowed_domains": [],
@@ -711,7 +713,8 @@
       "name": "",
       "provisioning": "",
       "redirect_uri": "",
-      "tenant": ""
+      "tenant": "",
+      "token_endpoint_auth_method": ""
     },
     "max_created_per_hour": 0,
     "microsoft": {
@@ -731,7 +734,8 @@
       "name": "",
       "provisioning": "",
       "redirect_uri": "",
-      "tenant": ""
+      "tenant": "",
+      "token_endpoint_auth_method": ""
     },
     "oidc": {
       "allowed_domains": [],
@@ -750,7 +754,8 @@
       "name": "",
       "provisioning": "",
       "redirect_uri": "",
-      "tenant": ""
+      "tenant": "",
+      "token_endpoint_auth_method": ""
     },
     "password_sign_in": "",
     "public_url_set": false,

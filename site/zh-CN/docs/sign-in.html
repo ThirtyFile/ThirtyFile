@@ -108,7 +108,9 @@
         <p>GitHub › Settings › Developer settings › OAuth Apps › New OAuth App。将重定向地址填写为 callback URL，然后生成 client secret。</p>
         <h3 id="oidc">OpenID Connect（Keycloak、Authentik、Authelia、Zitadel…）</h3>
         <p>在身份提供商中创建 confidential client（Web 应用），设置重定向地址，并记下 client ID 和 secret。在 ThirtyFile 中填写 <strong>Issuer URL</strong>（Keycloak 例如 <code>https://auth.example.com/realms/&lt;realm&gt;</code>）和<strong>登录按钮名称</strong>，例如“公司登录”。保存时，ThirtyFile 从 <code>&lt;issuer&gt;/.well-known/openid-configuration</code> 读取配置；issuer 必须使用 https，文档中的 issuer 必须与之相同。</p>
-        <p>提供商必须返回用户邮箱，并标记为已验证（<code>email</code> scope 和 claim，以及 <code>email_verified</code>），否则用户只能自行关联账号。允许域名、域名规则、关联和自动创建账号与其他提供商相同。</p>
+        <p>按身份提供商的客户端配置选择<strong>令牌端点认证方式</strong>。ThirtyFile 默认使用 <code>client_secret_post</code>。如果提供商要求通过 HTTP Basic 请求头传递凭证，请选择 <code>client_secret_basic</code>。</p>
+        <p>自动创建账号需要提供商在 ID token 或 UserInfo 响应中返回邮箱和 <code>email_verified</code>。允许的域名、域名规则和账号关联方式与其他提供商相同。</p>
+        <p>账号菜单可使用 ID token 或 UserInfo 中的 <code>picture</code>。默认允许加载来自 issuer 同一来源的 HTTPS 头像。如果提供商使用单独的图片服务器，请将其 HTTPS 来源加入 <code>THIRTYFILE_OIDC_AVATAR_ORIGINS</code>，多个来源用逗号分隔。</p>
         <h2 id="who">谁可以登录</h2>
         <p>每个提供商都可以分别设置首次登录规则：</p>
         <div class="table-scroll"><table>
@@ -127,6 +129,9 @@
         <p>所有人都可在<strong>账号菜单 › 登录方式</strong>中关联或取消关联已配置提供商的账号（Microsoft、Google、GitHub 或 OpenID Connect）。关联后的账号可绕过本地密码登录，因此关联前需要当前密码，两步验证账号还需验证码；无密码账号须在登录后 10 分钟内关联。每次关联（包括按邮箱匹配）都会通过应用内通知和邮件告知用户。</p>
         <p>设置了允许域名列表时，只有提供商已验证的、位于该列表域名中的邮箱才能关联。关联账号只保存已验证的邮箱地址。</p>
         <div class="note">单点登录创建的账号没有密码。只有管理员先为其设置密码后，才能移除最后一个关联账号。管理员为用户设置新密码时，关联账号也会移除；用户登录后需重新关联。</div>
+        <h2 id="sign-out">退出登录</h2>
+        <p>在账号菜单中选择退出登录。如果有未保存的编辑，ThirtyFile 会先询问是否放弃。退出后，ThirtyFile 会结束当前会话并返回登录页。身份提供商自己的会话可能仍然有效。</p>
+
         <h2 id="directory">目录登录：LDAP 与 Active Directory</h2>
         <p>如果你的人员数据放在 Active Directory、OpenLDAP 或 FreeIPA，而且没有 OpenID 提供商，他们可以用目录的密码登录，账号和群组也会跟着目录走。打开<strong>控制台 › 目录登录</strong>，先选一种目录套用模板，然后填入：</p>
         <ul>

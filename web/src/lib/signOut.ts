@@ -1,5 +1,6 @@
 import { clearDownloads } from "@/downloads";
 import { cancelAll } from "@/uploads";
+import { discardDrafts } from "@/lib/drafts";
 import { forgetRecords, setRecoveryUser } from "@/lib/uploadRecovery";
 
 /** Account last used for a password sign-in, which the sign-in screen offers (pages/LoginPage.tsx) */
@@ -24,11 +25,12 @@ export const columnWidthsKey = (userId: number) => `${WIDTHS_STORAGE_PREFIX}-${u
  * in memory (unsaved drafts, open workbooks, the clipboard, file names in the transfer lists) survives.
  */
 export function leaveAfterSignOut(userId: number) {
-  cancelAll();
-  clearDownloads();
-  // Interrupted uploads that could be continued name files and folders too
-  forgetRecords(null, true);
   try {
+    discardDrafts();
+    cancelAll();
+    clearDownloads();
+    // Interrupted uploads that could be continued name files and folders too
+    forgetRecords(null, true);
     for (const key of Object.keys(localStorage)) {
       if (key.startsWith("tus::")) localStorage.removeItem(key);
     }
@@ -39,10 +41,11 @@ export function leaveAfterSignOut(userId: number) {
     // The next person isn't shown who was here
     localStorage.removeItem(LAST_USER);
   } catch {
-    // Storage blocked by the browser: nothing was kept there either
+    // The browser may block storage access. The server session has already ended.
+  } finally {
+    // Keep the only sign-in provider from sending the person straight back into the workspace.
+    window.location.replace("/login?signed_out=1");
   }
-  // (signed_out: the sign-in page doesn't send the person straight back through the only provider they just left)
-  window.location.assign("/login?signed_out=1");
 }
 
 /** Who last signed in in this browser (to tell whether what is kept below belongs to someone else) */

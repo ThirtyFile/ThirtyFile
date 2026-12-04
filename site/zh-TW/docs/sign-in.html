@@ -109,7 +109,9 @@
         <p>GitHub › Settings › Developer settings › OAuth Apps › New OAuth App。將重新導向位址填寫為 callback URL，然後產生 client secret。</p>
         <h3 id="oidc">OpenID Connect（Keycloak、Authentik、Authelia、Zitadel…）</h3>
         <p>在身分提供者中建立 confidential client（Web 應用程式），設定重新導向位址，並記下 client ID 和 secret。在 ThirtyFile 中填寫 <strong>Issuer URL</strong>（Keycloak 例如 <code>https://auth.example.com/realms/&lt;realm&gt;</code>）和<strong>登入按鈕名稱</strong>，例如「公司登入」。儲存時，ThirtyFile 從 <code>&lt;issuer&gt;/.well-known/openid-configuration</code> 讀取設定；issuer 必須使用 https，文件中的 issuer 必須與之相同。</p>
-        <p>提供者必須回傳使用者的電子郵件地址，並標記為已驗證（<code>email</code> scope 和 claim，以及 <code>email_verified</code>），否則使用者只能自行關聯帳號。允許網域、網域規則、關聯和自動建立帳號與其他提供者相同。</p>
+        <p>依身分提供者的用戶端設定選擇<strong>權杖端點驗證方式</strong>。ThirtyFile 預設使用 <code>client_secret_post</code>。如果提供者要求透過 HTTP Basic 標頭傳送憑證，請選擇 <code>client_secret_basic</code>。</p>
+        <p>自動建立帳號需要提供者在 ID token 或 UserInfo 回應中傳回電子郵件地址和 <code>email_verified</code>。允許的網域、網域規則和帳號關聯方式與其他提供者相同。</p>
+        <p>帳號選單可以使用 ID token 或 UserInfo 中的 <code>picture</code>。預設允許載入來自 issuer 同一來源的 HTTPS 頭像。如果提供者使用獨立的圖片主機，請將其 HTTPS 來源加入 <code>THIRTYFILE_OIDC_AVATAR_ORIGINS</code>，多個來源以逗號分隔。</p>
         <h2 id="who">誰可以登入</h2>
         <p>每個提供者都可以分別設定首次登入規則：</p>
         <div class="table-scroll"><table>
@@ -128,6 +130,9 @@
         <p>所有人都可在<strong>帳號選單 › 登入方式</strong>中關聯或取消關聯已設定提供者的帳號（Microsoft、Google、GitHub 或 OpenID Connect）。關聯後的帳號可繞過本機密碼登入，因此關聯前需要目前密碼，兩步驟驗證帳號還需驗證碼；無密碼帳號須在登入後 10 分鐘內關聯。每次關聯（包括按電子郵件比對）都會透過應用程式內通知和郵件告知使用者。</p>
         <p>設定了允許網域清單時，只有提供者已驗證的、位於該清單網域中的電子郵件信箱才能關聯。關聯帳號只儲存已驗證的電子郵件位址。</p>
         <div class="note">單一登入建立的帳號沒有密碼。只有管理員先為其設定密碼後，才能移除最後一個關聯帳號。管理員為使用者設定新密碼時，關聯帳號也會移除；使用者登入後需重新關聯。</div>
+        <h2 id="sign-out">登出</h2>
+        <p>在帳號選單中選擇登出。如果有未儲存的編輯，ThirtyFile 會先詢問是否捨棄。登出後，ThirtyFile 會結束目前的工作階段並返回登入頁面。身分提供者自己的工作階段可能仍然有效。</p>
+
         <h2 id="directory">目錄登入：LDAP 與 Active Directory</h2>
         <p>如果你的人員資料放在 Active Directory、OpenLDAP 或 FreeIPA，而且沒有 OpenID 供應商，他們可以用目錄的密碼登入，帳號和群組也會跟著目錄走。開啟<strong>控制台 › 目錄登入</strong>，先選一種目錄套用範本，然後填入：</p>
         <ul>
