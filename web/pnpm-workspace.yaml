@@ -1,6 +1,9 @@
 # GHSA-68fv-2mgg-jv7q: keep all transitive source-map consumers on the patched release.
 overrides:
   "source-map-js@<1.2.2": 1.2.2
+  # The editor's parsers have to share one copy: a syntax tree made by one copy can't be read by another, and opening
+  # HTML, Markdown, PHP or Vue then fails (tests/unit/editorLanguages.test.ts)
+  "@lezer/common": ^1.5.7
 catalog:
   # Vite+ and the packages it is built from, which have to be one release each. `vite` is the alias of Vite+'s core that
   # the plugins and the tests import; `vite-plus` and `vite` move together (scripts/check-toolchain.mjs) and are raised
