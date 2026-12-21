@@ -44,7 +44,7 @@ jobs:
       # Use the same native tool and fresh, revision-logged advisory database as the release gate.
       - run: rustup toolchain install
         working-directory: server
-      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
           tool: cargo-deny
       - run: bash "$RUNNER_TEMP/check-rust-dependencies.sh" advisories
@@ -77,7 +77,7 @@ jobs:
           output: trivy.sarif
           severity: CRITICAL,HIGH,MEDIUM
           ignore-unfixed: true
-      - uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+      - uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: trivy.sarif
           category: image-latest
