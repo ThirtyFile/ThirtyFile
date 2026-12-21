@@ -23,7 +23,7 @@
 # The output is platform-independent, so multi-platform builds only build it once on the build machine's platform.
 # Dependabot updates the tag and digest; the version is the same major and minor release as .node-version, which the
 # workflows and `vp env` read (scripts/check-toolchain.mjs fails when they differ)
-FROM --platform=$BUILDPLATFORM node:26.15.0-alpine3.24@sha256:5ad993aa6dbdfde1ee44f2e9d3cfba127e9985815965d4269b7ade77b54a8392 AS web
+FROM --platform=$BUILDPLATFORM node:26.15.1-alpine3.24@sha256:dd6f241b9c59c6b93629e3b597f4581a834bce342b9834a68cd6cb264abe113f AS web
 ARG BUILDKIT_SBOM_SCAN_STAGE=true
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 # Node no longer includes corepack (since version 25), which installs the pnpm version named in package.json and checks
@@ -89,7 +89,7 @@ RUN --mount=type=cache,id=cargo-registry,target=/usr/local/cargo/registry,sharin
 # ───────────── 3) Runtime files ─────────────
 # Everything the runtime image contains besides the server, prepared on the build machine's platform: the runtime
 # stage is empty (scratch) and runs no commands, so building it for another architecture needs no emulation
-FROM --platform=$BUILDPLATFORM alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS rootfs
+FROM --platform=$BUILDPLATFORM alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS rootfs
 # ca-certificates: certificate validation for S3, single sign-on and FTPS (without it every https connection fails)
 # tzdata: allows setting the time zone with TZ (log exports, archive file names)
 # passwd/group: names for user 1000 and root (the server switches user by number and doesn't read them itself)
